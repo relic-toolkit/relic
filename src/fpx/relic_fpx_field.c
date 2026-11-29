@@ -333,6 +333,14 @@ int fp7_field_get_qnr(void) {
 	return core_get()->qnr7;
 }
 
+void fp7_field_get_frb(fp_t c, int i) {
+	/* The i-th power of the 42nd root of unity, as its order is 42. */
+	fp_set_dig(c, 1);
+	for (int j = 0; j < (i % 42); j++) {
+		fp_mul(c, c, core_get()->fp7_z);
+	}
+}
+
 void fp7_field_init(void) {
 	bn_t e;
 	fp_t t;
@@ -370,6 +378,14 @@ void fp7_field_init(void) {
 			fp_set_dig(ctx->fp7_p[0], 1);
 			for (int i = 1; i < 7; i++) {
 				fp_mul(ctx->fp7_p[i], ctx->fp7_p[i - 1], t);
+			}
+			/* The 42nd root of unity E^((p - 1)/42), if p = 1 mod 42. */
+			fp_zero(ctx->fp7_z);
+			bn_mod_dig(&rem, e, 6);
+			if (ctx->qnr7 != 0 && rem == 0) {
+				bn_div_dig(e, e, 6);
+				fp_set_dig(ctx->fp7_z, ctx->qnr7);
+				fp_exp(ctx->fp7_z, ctx->fp7_z, e);
 			}
 		}
 	} RLC_CATCH_ANY {

@@ -2206,6 +2206,14 @@
 #define fp7_st		RLC_PREFIX(fp7_st)
 #define fp7_t			RLC_PREFIX(fp7_t)
 #define dv7_t			RLC_PREFIX(dv7_t)
+#undef fp21_t
+#undef dv21_t
+#define fp21_t		RLC_PREFIX(fp21_t)
+#define dv21_t		RLC_PREFIX(dv21_t)
+#undef fp42_t
+#undef dv42_t
+#define fp42_t		RLC_PREFIX(fp42_t)
+#define dv42_t		RLC_PREFIX(dv42_t)
 #undef fp6_st
 #undef fp6_t
 #undef dv6_t
@@ -2515,6 +2523,7 @@
 
 #undef fp7_field_init
 #undef fp7_field_get_qnr
+#undef fp7_field_get_frb
 #undef fp7_copy
 #undef fp7_copy_sec
 #undef fp7_zero
@@ -2547,6 +2556,7 @@
 
 #define fp7_field_init 	RLC_PREFIX(fp7_field_init)
 #define fp7_field_get_qnr 	RLC_PREFIX(fp7_field_get_qnr)
+#define fp7_field_get_frb 	RLC_PREFIX(fp7_field_get_frb)
 #define fp7_copy 	RLC_PREFIX(fp7_copy)
 #define fp7_copy_sec 	RLC_PREFIX(fp7_copy_sec)
 #define fp7_zero 	RLC_PREFIX(fp7_zero)
@@ -3176,6 +3186,162 @@
 #define fp18_upk 	RLC_PREFIX(fp18_upk)
 #define fp18_pck_max 	RLC_PREFIX(fp18_pck_max)
 #define fp18_upk_max 	RLC_PREFIX(fp18_upk_max)
+
+#undef fp21_copy
+#undef fp21_copy_sec
+#undef fp21_zero
+#undef fp21_is_zero
+#undef fp21_rand
+#undef fp21_print
+#undef fp21_size_bin
+#undef fp21_read_bin
+#undef fp21_write_bin
+#undef fp21_cmp
+#undef fp21_cmp_dig
+#undef fp21_set_dig
+#undef fp21_add
+#undef fp21_add_dig
+#undef fp21_sub
+#undef fp21_sub_dig
+#undef fp21_neg
+#undef fp21_dbl
+#undef fp21_mul_dig
+#undef fp21_mul_fp
+#undef fp21_mul_unr
+#undef fp21_mul_basic
+#undef fp21_mul_lazyr
+#undef fp21_mul_art
+#undef fp21_sqr_unr
+#undef fp21_sqr_basic
+#undef fp21_sqr_lazyr
+#undef fp21_inv
+#undef fp21_inv_sim
+#undef fp21_exp
+#undef fp21_frb
+
+#define fp21_copy 	RLC_PREFIX(fp21_copy)
+#define fp21_copy_sec 	RLC_PREFIX(fp21_copy_sec)
+#define fp21_zero 	RLC_PREFIX(fp21_zero)
+#define fp21_is_zero 	RLC_PREFIX(fp21_is_zero)
+#define fp21_rand 	RLC_PREFIX(fp21_rand)
+#define fp21_print 	RLC_PREFIX(fp21_print)
+#define fp21_size_bin 	RLC_PREFIX(fp21_size_bin)
+#define fp21_read_bin 	RLC_PREFIX(fp21_read_bin)
+#define fp21_write_bin 	RLC_PREFIX(fp21_write_bin)
+#define fp21_cmp 	RLC_PREFIX(fp21_cmp)
+#define fp21_cmp_dig 	RLC_PREFIX(fp21_cmp_dig)
+#define fp21_set_dig 	RLC_PREFIX(fp21_set_dig)
+#define fp21_add 	RLC_PREFIX(fp21_add)
+#define fp21_add_dig 	RLC_PREFIX(fp21_add_dig)
+#define fp21_sub 	RLC_PREFIX(fp21_sub)
+#define fp21_sub_dig 	RLC_PREFIX(fp21_sub_dig)
+#define fp21_neg 	RLC_PREFIX(fp21_neg)
+#define fp21_dbl 	RLC_PREFIX(fp21_dbl)
+#define fp21_mul_dig 	RLC_PREFIX(fp21_mul_dig)
+#define fp21_mul_fp 	RLC_PREFIX(fp21_mul_fp)
+#define fp21_mul_unr 	RLC_PREFIX(fp21_mul_unr)
+#define fp21_mul_basic 	RLC_PREFIX(fp21_mul_basic)
+#define fp21_mul_lazyr 	RLC_PREFIX(fp21_mul_lazyr)
+#define fp21_mul_art 	RLC_PREFIX(fp21_mul_art)
+#define fp21_sqr_unr 	RLC_PREFIX(fp21_sqr_unr)
+#define fp21_sqr_basic 	RLC_PREFIX(fp21_sqr_basic)
+#define fp21_sqr_lazyr 	RLC_PREFIX(fp21_sqr_lazyr)
+#define fp21_inv 	RLC_PREFIX(fp21_inv)
+#define fp21_inv_sim 	RLC_PREFIX(fp21_inv_sim)
+#define fp21_exp 	RLC_PREFIX(fp21_exp)
+#define fp21_frb 	RLC_PREFIX(fp21_frb)
+
+#undef fp42_copy
+#undef fp42_copy_sec
+#undef fp42_zero
+#undef fp42_is_zero
+#undef fp42_rand
+#undef fp42_print
+#undef fp42_size_bin
+#undef fp42_read_bin
+#undef fp42_write_bin
+#undef fp42_cmp
+#undef fp42_cmp_dig
+#undef fp42_set_dig
+#undef fp42_add
+#undef fp42_sub
+#undef fp42_neg
+#undef fp42_dbl
+#undef fp42_mul_unr
+#undef fp42_mul_basic
+#undef fp42_mul_lazyr
+#undef fp42_mul_art
+#undef fp42_sqr_unr
+#undef fp42_sqr_basic
+#undef fp42_sqr_lazyr
+#undef fp42_sqr_cyc_basic
+#undef fp42_sqr_cyc_lazyr
+#undef fp42_sqr_pck_basic
+#undef fp42_sqr_pck_lazyr
+#undef fp42_cub_cyc_basic
+#undef fp42_cub_cyc_lazyr
+#undef fp42_test_cyc
+#undef fp42_conv_cyc
+#undef fp42_back_cyc
+#undef fp42_back_cyc_sim
+#undef fp42_inv
+#undef fp42_inv_cyc
+#undef fp42_frb
+#undef fp42_exp
+#undef fp42_exp_dig
+#undef fp42_exp_cyc
+#undef fp42_exp_cyc_sim
+#undef fp42_exp_cyc_sps
+#undef fp42_pck
+#undef fp42_upk
+#undef fp42_pck_max
+#undef fp42_upk_max
+
+#define fp42_copy 	RLC_PREFIX(fp42_copy)
+#define fp42_copy_sec 	RLC_PREFIX(fp42_copy_sec)
+#define fp42_zero 	RLC_PREFIX(fp42_zero)
+#define fp42_is_zero 	RLC_PREFIX(fp42_is_zero)
+#define fp42_rand 	RLC_PREFIX(fp42_rand)
+#define fp42_print 	RLC_PREFIX(fp42_print)
+#define fp42_size_bin 	RLC_PREFIX(fp42_size_bin)
+#define fp42_read_bin 	RLC_PREFIX(fp42_read_bin)
+#define fp42_write_bin 	RLC_PREFIX(fp42_write_bin)
+#define fp42_cmp 	RLC_PREFIX(fp42_cmp)
+#define fp42_cmp_dig 	RLC_PREFIX(fp42_cmp_dig)
+#define fp42_set_dig 	RLC_PREFIX(fp42_set_dig)
+#define fp42_add 	RLC_PREFIX(fp42_add)
+#define fp42_sub 	RLC_PREFIX(fp42_sub)
+#define fp42_neg 	RLC_PREFIX(fp42_neg)
+#define fp42_dbl 	RLC_PREFIX(fp42_dbl)
+#define fp42_mul_unr 	RLC_PREFIX(fp42_mul_unr)
+#define fp42_mul_basic 	RLC_PREFIX(fp42_mul_basic)
+#define fp42_mul_lazyr 	RLC_PREFIX(fp42_mul_lazyr)
+#define fp42_mul_art 	RLC_PREFIX(fp42_mul_art)
+#define fp42_sqr_unr 	RLC_PREFIX(fp42_sqr_unr)
+#define fp42_sqr_basic 	RLC_PREFIX(fp42_sqr_basic)
+#define fp42_sqr_lazyr 	RLC_PREFIX(fp42_sqr_lazyr)
+#define fp42_sqr_cyc_basic 	RLC_PREFIX(fp42_sqr_cyc_basic)
+#define fp42_sqr_cyc_lazyr 	RLC_PREFIX(fp42_sqr_cyc_lazyr)
+#define fp42_sqr_pck_basic 	RLC_PREFIX(fp42_sqr_pck_basic)
+#define fp42_sqr_pck_lazyr 	RLC_PREFIX(fp42_sqr_pck_lazyr)
+#define fp42_cub_cyc_basic 	RLC_PREFIX(fp42_cub_cyc_basic)
+#define fp42_cub_cyc_lazyr 	RLC_PREFIX(fp42_cub_cyc_lazyr)
+#define fp42_test_cyc 	RLC_PREFIX(fp42_test_cyc)
+#define fp42_conv_cyc 	RLC_PREFIX(fp42_conv_cyc)
+#define fp42_back_cyc 	RLC_PREFIX(fp42_back_cyc)
+#define fp42_back_cyc_sim 	RLC_PREFIX(fp42_back_cyc_sim)
+#define fp42_inv 	RLC_PREFIX(fp42_inv)
+#define fp42_inv_cyc 	RLC_PREFIX(fp42_inv_cyc)
+#define fp42_frb 	RLC_PREFIX(fp42_frb)
+#define fp42_exp 	RLC_PREFIX(fp42_exp)
+#define fp42_exp_dig 	RLC_PREFIX(fp42_exp_dig)
+#define fp42_exp_cyc 	RLC_PREFIX(fp42_exp_cyc)
+#define fp42_exp_cyc_sim 	RLC_PREFIX(fp42_exp_cyc_sim)
+#define fp42_exp_cyc_sps 	RLC_PREFIX(fp42_exp_cyc_sps)
+#define fp42_pck 	RLC_PREFIX(fp42_pck)
+#define fp42_upk 	RLC_PREFIX(fp42_upk)
+#define fp42_pck_max 	RLC_PREFIX(fp42_pck_max)
+#define fp42_upk_max 	RLC_PREFIX(fp42_upk_max)
 
 #undef fp24_copy
 #undef fp24_copy_sec

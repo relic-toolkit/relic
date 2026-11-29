@@ -6640,6 +6640,1305 @@ static int compression18(void) {
 	return code;
 }
 
+static int memory21(void) {
+	err_t e = ERR_CAUGHT;
+	int code = RLC_ERR;
+	fp21_t a;
+
+	fp21_null(a);
+
+	RLC_TRY {
+		TEST_CASE("memory can be allocated") {
+			fp21_new(a);
+			fp21_free(a);
+		} TEST_END;
+	} RLC_CATCH(e) {
+		switch (e) {
+			case ERR_NO_MEMORY:
+				util_print("FATAL ERROR!\n");
+				RLC_ERROR(end);
+				break;
+		}
+	}
+	(void)a;
+	code = RLC_OK;
+  end:
+	return code;
+}
+
+static int util21(void) {
+	int code = RLC_ERR;
+	uint8_t bin[21 * RLC_FP_BYTES];
+	fp21_t a, b, c;
+	dig_t d;
+
+	fp21_null_all(a, b, c);
+
+	RLC_TRY {
+		fp21_new_all(a, b, c);
+
+		TEST_CASE("comparison is consistent") {
+			fp21_rand(a);
+			fp21_rand(b);
+			if (fp21_cmp(a, b) != RLC_EQ) {
+				TEST_ASSERT(fp21_cmp(b, a) == RLC_NE, end);
+			}
+		}
+		TEST_END;
+
+		TEST_CASE("copy and comparison are consistent") {
+			fp21_rand(a);
+			fp21_rand(b);
+			fp21_rand(c);
+			if (fp21_cmp(a, c) != RLC_EQ) {
+				fp21_copy(c, a);
+				TEST_ASSERT(fp21_cmp(c, a) == RLC_EQ, end);
+			}
+			if (fp21_cmp(b, c) != RLC_EQ) {
+				fp21_copy(c, b);
+				TEST_ASSERT(fp21_cmp(b, c) == RLC_EQ, end);
+			}
+		}
+		TEST_END;
+
+		TEST_CASE("negation is consistent") {
+			fp21_rand(a);
+			fp21_neg(b, a);
+			if (fp21_cmp(a, b) != RLC_EQ) {
+				TEST_ASSERT(fp21_cmp(b, a) == RLC_NE, end);
+			}
+			fp21_neg(b, b);
+			TEST_ASSERT(fp21_cmp(a, b) == RLC_EQ, end);
+		}
+		TEST_END;
+
+		TEST_CASE("assignment to zero and comparison are consistent") {
+			do {
+				fp21_rand(a);
+			} while (fp21_is_zero(a));
+			fp21_zero(c);
+			TEST_ASSERT(fp21_cmp(a, c) == RLC_NE, end);
+			TEST_ASSERT(fp21_cmp(c, a) == RLC_NE, end);
+		}
+		TEST_END;
+
+		TEST_CASE("assignment to random and comparison are consistent") {
+			do {
+				fp21_rand(a);
+			} while (fp21_is_zero(a));
+			fp21_zero(c);
+			TEST_ASSERT(fp21_cmp(a, c) == RLC_NE, end);
+		}
+		TEST_END;
+
+		TEST_CASE("assignment to zero and zero test are consistent") {
+			fp21_zero(a);
+			TEST_ASSERT(fp21_is_zero(a), end);
+		}
+		TEST_END;
+
+		TEST_CASE("assignment to a constant and comparison are consistent") {
+			rand_bytes((uint8_t *)&d, (RLC_DIG / 8));
+			fp21_set_dig(a, d);
+			TEST_ASSERT(fp21_cmp_dig(a, d) == RLC_EQ, end);
+		}
+		TEST_END;
+
+		TEST_CASE("reading and writing a finite field element are consistent") {
+			fp21_rand(a);
+			fp21_write_bin(bin, sizeof(bin), a, 0);
+			TEST_ASSERT(fp21_read_bin(b, bin, sizeof(bin)) == RLC_OK, end);
+			TEST_ASSERT(fp21_cmp(a, b) == RLC_EQ, end);
+		}
+		TEST_END;
+
+		TEST_CASE("getting the size of a prime field element is correct") {
+			fp21_rand(a);
+			TEST_ASSERT(fp21_size_bin(a, 0) == 21 * RLC_FP_BYTES, end);
+		}
+		TEST_END;
+
+		TEST_CASE("constant-time copy is correct") {
+			fp21_rand(a);
+			fp21_rand(b);
+			fp21_copy(c, b);
+			fp21_copy_sec(b, a, 0);
+			TEST_ASSERT(fp21_cmp(b, c) == RLC_EQ, end);
+			fp21_copy_sec(b, a, 1);
+			TEST_ASSERT(fp21_cmp(b, a) == RLC_EQ, end);
+		} TEST_END;
+	}
+	RLC_CATCH_ANY {
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	fp21_free_all(a, b, c);
+	return code;
+}
+
+static int addition21(void) {
+	int code = RLC_ERR;
+	fp21_t a, b, c, d, e;
+
+	fp21_null_all(a, b, c, d, e);
+
+	RLC_TRY {
+		fp21_new_all(a, b, c, d, e);
+
+		TEST_CASE("addition is commutative") {
+			fp21_rand(a);
+			fp21_rand(b);
+			fp21_add(d, a, b);
+			fp21_add(e, b, a);
+			TEST_ASSERT(fp21_cmp(d, e) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("addition is associative") {
+			fp21_rand(a);
+			fp21_rand(b);
+			fp21_rand(c);
+			fp21_add(d, a, b);
+			fp21_add(d, d, c);
+			fp21_add(e, b, c);
+			fp21_add(e, a, e);
+			TEST_ASSERT(fp21_cmp(d, e) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("addition has identity") {
+			fp21_rand(a);
+			fp21_zero(d);
+			fp21_add(e, a, d);
+			TEST_ASSERT(fp21_cmp(e, a) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("addition has inverse") {
+			fp21_rand(a);
+			fp21_neg(d, a);
+			fp21_add(e, a, d);
+			TEST_ASSERT(fp21_is_zero(e), end);
+		} TEST_END;
+	}
+	RLC_CATCH_ANY {
+		util_print("FATAL ERROR!\n");
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	fp21_free_all(a, b, c, d, e);
+	return code;
+}
+
+static int subtraction21(void) {
+	int code = RLC_ERR;
+	fp21_t a, b, c, d;
+
+	fp21_null_all(a, b, c, d);
+
+	RLC_TRY {
+		fp21_new_all(a, b, c, d);
+
+		TEST_CASE("subtraction is anti-commutative") {
+			fp21_rand(a);
+			fp21_rand(b);
+			fp21_sub(c, a, b);
+			fp21_sub(d, b, a);
+			fp21_neg(d, d);
+			TEST_ASSERT(fp21_cmp(c, d) == RLC_EQ, end);
+		}
+		TEST_END;
+
+		TEST_CASE("subtraction has identity") {
+			fp21_rand(a);
+			fp21_zero(c);
+			fp21_sub(d, a, c);
+			TEST_ASSERT(fp21_cmp(d, a) == RLC_EQ, end);
+		}
+		TEST_END;
+
+		TEST_CASE("subtraction has inverse") {
+			fp21_rand(a);
+			fp21_sub(c, a, a);
+			TEST_ASSERT(fp21_is_zero(c), end);
+		}
+		TEST_END;
+	}
+	RLC_CATCH_ANY {
+		util_print("FATAL ERROR!\n");
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	fp21_free_all(a, b, c, d);
+	return code;
+}
+
+static int doubling21(void) {
+	int code = RLC_ERR;
+	fp21_t a, b, c;
+
+	fp21_null_all(a, b, c);
+
+	RLC_TRY {
+		fp21_new_all(a, b, c);
+
+		TEST_CASE("doubling is correct") {
+			fp21_rand(a);
+			fp21_dbl(b, a);
+			fp21_add(c, a, a);
+			TEST_ASSERT(fp21_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+	}
+	RLC_CATCH_ANY {
+		util_print("FATAL ERROR!\n");
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	fp21_free_all(a, b, c);
+	return code;
+}
+
+static int multiplication21(void) {
+	int code = RLC_ERR;
+	fp21_t a, b, c, d, e, f;
+
+	fp21_null_all(a, b, c, d, e, f);
+
+	RLC_TRY {
+		fp21_new_all(a, b, c, d, e, f);
+
+		TEST_CASE("multiplication is commutative") {
+			fp21_rand(a);
+			fp21_rand(b);
+			fp21_mul(d, a, b);
+			fp21_mul(e, b, a);
+			TEST_ASSERT(fp21_cmp(d, e) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("multiplication by a prime field element is consistent") {
+			fp21_rand(a);
+			fp21_zero(b);
+			fp_rand(b[0][0]);
+			fp21_mul(c, a, b);
+			fp21_mul_fp(d, a, b[0][0]);
+			TEST_ASSERT(fp21_cmp(c, d) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("multiplication is associative") {
+			fp21_rand(a);
+			fp21_rand(b);
+			fp21_rand(c);
+			fp21_mul(d, a, b);
+			fp21_mul(d, d, c);
+			fp21_mul(e, b, c);
+			fp21_mul(e, a, e);
+			TEST_ASSERT(fp21_cmp(d, e) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("multiplication is distributive") {
+			fp21_rand(a);
+			fp21_rand(b);
+			fp21_rand(c);
+			fp21_add(d, a, b);
+			fp21_mul(d, c, d);
+			fp21_mul(e, c, a);
+			fp21_mul(f, c, b);
+			fp21_add(e, e, f);
+			TEST_ASSERT(fp21_cmp(d, e) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("multiplication has identity") {
+			fp21_set_dig(d, 1);
+			fp21_mul(e, a, d);
+			TEST_ASSERT(fp21_cmp(e, a) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("multiplication has zero property") {
+			fp21_zero(d);
+			fp21_mul(e, a, d);
+			TEST_ASSERT(fp21_is_zero(e), end);
+		} TEST_END;
+
+		TEST_CASE("multiplication by adjoined root is correct") {
+			fp21_rand(a);
+			fp21_zero(b);
+			fp7_set_dig(b[1], 1);
+			fp21_mul(c, a, b);
+			fp21_mul_art(d, a);
+			TEST_ASSERT(fp21_cmp(c, d) == RLC_EQ, end);
+		} TEST_END;
+
+#if FPX_RDC == FPX_BASIC | !defined(RLC_STRIP)
+		TEST_CASE("basic multiplication is correct") {
+			fp21_rand(a);
+			fp21_rand(b);
+			fp21_mul(c, a, b);
+			fp21_mul_basic(d, a, b);
+			TEST_ASSERT(fp21_cmp(c, d) == RLC_EQ, end);
+		} TEST_END;
+#endif
+
+#if FPX_RDC == FPX_LAZYR || !defined(RLC_STRIP)
+		TEST_CASE("lazy-reduced multiplication is correct") {
+			fp21_rand(a);
+			fp21_rand(b);
+			fp21_mul(c, a, b);
+			fp21_mul_lazyr(d, a, b);
+			TEST_ASSERT(fp21_cmp(c, d) == RLC_EQ, end);
+		} TEST_END;
+#endif
+	}
+	RLC_CATCH_ANY {
+		util_print("FATAL ERROR!\n");
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	fp21_free_all(a, b, c, d, e, f);
+	return code;
+}
+
+static int squaring21(void) {
+	int code = RLC_ERR;
+	fp21_t a, b, c;
+
+	fp21_null_all(a, b, c);
+
+	RLC_TRY {
+		fp21_new_all(a, b, c);
+
+		TEST_CASE("squaring is correct") {
+			fp21_rand(a);
+			fp21_mul(b, a, a);
+			fp21_sqr(c, a);
+			TEST_ASSERT(fp21_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+
+#if FPX_RDC == FPX_BASIC | !defined(RLC_STRIP)
+		TEST_CASE("basic squaring is correct") {
+			fp21_rand(a);
+			fp21_sqr(b, a);
+			fp21_sqr_basic(c, a);
+			TEST_ASSERT(fp21_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+#endif
+
+#if FPX_RDC == FPX_LAZYR || !defined(RLC_STRIP)
+		TEST_CASE("lazy-reduced squaring is correct") {
+			fp21_rand(a);
+			fp21_sqr(b, a);
+			fp21_sqr_lazyr(c, a);
+			TEST_ASSERT(fp21_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+#endif
+	}
+	RLC_CATCH_ANY {
+		util_print("FATAL ERROR!\n");
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	fp21_free_all(a, b, c);
+	return code;
+}
+
+static int inversion21(void) {
+	int code = RLC_ERR;
+	fp21_t a, b, c, d[2];
+
+	fp21_null_all(a, b, c, d[0], d[1]);
+
+	RLC_TRY {
+		fp21_new_all(a, b, c, d[0], d[1]);
+
+		TEST_CASE("inversion is correct") {
+			do {
+				fp21_rand(a);
+			} while (fp21_is_zero(a));
+			fp21_inv(b, a);
+			fp21_mul(c, a, b);
+			TEST_ASSERT(fp21_cmp_dig(c, 1) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("simultaneous inversion is correct") {
+			do {
+				fp21_rand(a);
+				fp21_rand(b);
+			} while (fp21_is_zero(a) || fp21_is_zero(b));
+			fp21_copy(d[0], a);
+			fp21_copy(d[1], b);
+			fp21_inv(a, a);
+			fp21_inv(b, b);
+			fp21_inv_sim(d, d, 2);
+			TEST_ASSERT(fp21_cmp(d[0], a) == RLC_EQ &&
+					fp21_cmp(d[1], b) == RLC_EQ, end);
+		} TEST_END;
+	}
+	RLC_CATCH_ANY {
+		util_print("FATAL ERROR!\n");
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	fp21_free_all(a, b, c, d[0], d[1]);
+	return code;
+}
+
+static int exponentiation21(void) {
+	int code = RLC_ERR;
+	fp21_t a, b, c;
+	bn_t d;
+
+	fp21_null_all(a, b, c);
+	bn_null(d);
+
+	RLC_TRY {
+		fp21_new_all(a, b, c);
+		bn_new(d);
+
+		TEST_CASE("exponentiation is correct") {
+			fp21_rand(a);
+			bn_zero(d);
+			fp21_exp(c, a, d);
+			TEST_ASSERT(fp21_cmp_dig(c, 1) == RLC_EQ, end);
+			bn_set_dig(d, 1);
+			fp21_exp(c, a, d);
+			TEST_ASSERT(fp21_cmp(c, a) == RLC_EQ, end);
+			bn_rand(d, RLC_POS, RLC_FP_BITS);
+			fp21_exp(b, a, d);
+			bn_neg(d, d);
+			fp21_exp(c, a, d);
+			fp21_inv(c, c);
+			TEST_ASSERT(fp21_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("frobenius and exponentiation are consistent") {
+			fp21_rand(a);
+			fp21_frb(b, a, 0);
+			TEST_ASSERT(fp21_cmp(a, b) == RLC_EQ, end);
+			fp21_frb(b, a, 1);
+			d->sign = RLC_POS;
+			d->used = RLC_FP_DIGS;
+			dv_copy(d->dp, fp_prime_get(), RLC_FP_DIGS);
+			fp21_exp(c, a, d);
+			TEST_ASSERT(fp21_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+	}
+	RLC_CATCH_ANY {
+		util_print("FATAL ERROR!\n");
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	fp21_free_all(a, b, c);
+	bn_free(d);
+	return code;
+}
+
+static int memory42(void) {
+	err_t e = ERR_CAUGHT;
+	int code = RLC_ERR;
+	fp42_t a;
+
+	fp42_null(a);
+
+	RLC_TRY {
+		TEST_CASE("memory can be allocated") {
+			fp42_new(a);
+			fp42_free(a);
+		} TEST_END;
+	} RLC_CATCH(e) {
+		switch (e) {
+			case ERR_NO_MEMORY:
+				util_print("FATAL ERROR!\n");
+				RLC_ERROR(end);
+				break;
+		}
+	}
+	(void)a;
+	code = RLC_OK;
+  end:
+	return code;
+}
+
+static int util42(void) {
+	int code = RLC_ERR;
+	uint8_t bin[42 * RLC_FP_BYTES];
+	fp42_t a, b, c;
+	dig_t d;
+
+	fp42_null_all(a, b, c);
+
+	RLC_TRY {
+		fp42_new_all(a, b, c);
+
+		TEST_CASE("comparison is consistent") {
+			fp42_rand(a);
+			fp42_rand(b);
+			if (fp42_cmp(a, b) != RLC_EQ) {
+				TEST_ASSERT(fp42_cmp(b, a) == RLC_NE, end);
+			}
+		}
+		TEST_END;
+
+		TEST_CASE("copy and comparison are consistent") {
+			fp42_rand(a);
+			fp42_rand(b);
+			fp42_rand(c);
+			if (fp42_cmp(a, c) != RLC_EQ) {
+				fp42_copy(c, a);
+				TEST_ASSERT(fp42_cmp(c, a) == RLC_EQ, end);
+			}
+			if (fp42_cmp(b, c) != RLC_EQ) {
+				fp42_copy(c, b);
+				TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+			}
+		}
+		TEST_END;
+
+		TEST_CASE("negation is consistent") {
+			fp42_rand(a);
+			fp42_neg(b, a);
+			if (fp42_cmp(a, b) != RLC_EQ) {
+				TEST_ASSERT(fp42_cmp(b, a) == RLC_NE, end);
+			}
+			fp42_neg(b, b);
+			TEST_ASSERT(fp42_cmp(a, b) == RLC_EQ, end);
+		}
+		TEST_END;
+
+		TEST_CASE("assignment to zero and comparison are consistent") {
+			do {
+				fp42_rand(a);
+			} while (fp42_is_zero(a));
+			fp42_zero(c);
+			TEST_ASSERT(fp42_cmp(a, c) == RLC_NE, end);
+			TEST_ASSERT(fp42_cmp(c, a) == RLC_NE, end);
+		}
+		TEST_END;
+
+		TEST_CASE("assignment to zero and comparison are consistent") {
+			do {
+				fp42_rand(a);
+			} while (fp42_is_zero(a));
+			fp42_zero(c);
+			TEST_ASSERT(fp42_cmp(a, c) == RLC_NE, end);
+			TEST_ASSERT(fp42_cmp(c, a) == RLC_NE, end);
+		}
+		TEST_END;
+
+		TEST_CASE("assignment to random and comparison are consistent") {
+			do {
+				fp42_rand(a);
+			} while (fp42_is_zero(a));
+			fp42_zero(c);
+			TEST_ASSERT(fp42_cmp(a, c) == RLC_NE, end);
+		}
+		TEST_END;
+
+		TEST_CASE("assignment to zero and zero test are consistent") {
+			fp42_zero(a);
+			TEST_ASSERT(fp42_is_zero(a), end);
+		}
+		TEST_END;
+
+		TEST_CASE("assignment to a constant and comparison are consistent") {
+			rand_bytes((uint8_t *)&d, (RLC_DIG / 8));
+			fp42_set_dig(a, d);
+			TEST_ASSERT(fp42_cmp_dig(a, d) == RLC_EQ, end);
+		}
+		TEST_END;
+
+		TEST_CASE("reading and writing a finite field element are consistent") {
+			fp42_rand(a);
+			fp42_write_bin(bin, sizeof(bin), a, 0);
+			TEST_ASSERT(fp42_read_bin(b, bin, sizeof(bin)) == RLC_OK, end);
+			TEST_ASSERT(fp42_cmp(a, b) == RLC_EQ, end);
+		}
+		TEST_END;
+
+		TEST_CASE("getting the size of a finite field element is correct") {
+			fp42_rand(a);
+			TEST_ASSERT(fp42_size_bin(a, 0) == 42 * RLC_FP_BYTES, end);
+		}
+		TEST_END;
+
+		TEST_CASE("constant-time copy is correct") {
+			fp42_rand(a);
+			fp42_rand(b);
+			fp42_copy(c, b);
+			fp42_copy_sec(b, a, 0);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+			fp42_copy_sec(b, a, 1);
+			TEST_ASSERT(fp42_cmp(b, a) == RLC_EQ, end);
+		} TEST_END;
+	}
+	RLC_CATCH_ANY {
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	fp42_free_all(a, b, c);
+	return code;
+}
+
+static int addition42(void) {
+	int code = RLC_ERR;
+	fp42_t a, b, c, d, e;
+
+	fp42_null_all(a, b, c, d, e);
+
+	RLC_TRY {
+		fp42_new_all(a, b, c, d, e);
+
+		TEST_CASE("addition is commutative") {
+			fp42_rand(a);
+			fp42_rand(b);
+			fp42_add(d, a, b);
+			fp42_add(e, b, a);
+			TEST_ASSERT(fp42_cmp(d, e) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("addition is associative") {
+			fp42_rand(a);
+			fp42_rand(b);
+			fp42_rand(c);
+			fp42_add(d, a, b);
+			fp42_add(d, d, c);
+			fp42_add(e, b, c);
+			fp42_add(e, a, e);
+			TEST_ASSERT(fp42_cmp(d, e) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("addition has identity") {
+			fp42_rand(a);
+			fp42_zero(d);
+			fp42_add(e, a, d);
+			TEST_ASSERT(fp42_cmp(e, a) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("addition has inverse") {
+			fp42_rand(a);
+			fp42_neg(d, a);
+			fp42_add(e, a, d);
+			TEST_ASSERT(fp42_is_zero(e), end);
+		} TEST_END;
+
+		TEST_CASE("doubling is correct") {
+			fp42_rand(a);
+			fp42_dbl(b, a);
+			fp42_add(c, a, a);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+	}
+	RLC_CATCH_ANY {
+		util_print("FATAL ERROR!\n");
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	fp42_free_all(a, b, c, d, e);
+	return code;
+}
+
+static int subtraction42(void) {
+	int code = RLC_ERR;
+	fp42_t a, b, c, d;
+
+	RLC_TRY {
+		fp42_new_all(a, b, c, d);
+
+		TEST_CASE("subtraction is anti-commutative") {
+			fp42_rand(a);
+			fp42_rand(b);
+			fp42_sub(c, a, b);
+			fp42_sub(d, b, a);
+			fp42_neg(d, d);
+			TEST_ASSERT(fp42_cmp(c, d) == RLC_EQ, end);
+		}
+		TEST_END;
+
+		TEST_CASE("subtraction has identity") {
+			fp42_rand(a);
+			fp42_zero(c);
+			fp42_sub(d, a, c);
+			TEST_ASSERT(fp42_cmp(d, a) == RLC_EQ, end);
+		}
+		TEST_END;
+
+		TEST_CASE("subtraction has inverse") {
+			fp42_rand(a);
+			fp42_sub(c, a, a);
+			TEST_ASSERT(fp42_is_zero(c), end);
+		}
+		TEST_END;
+	}
+	RLC_CATCH_ANY {
+		util_print("FATAL ERROR!\n");
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	fp42_free_all(a, b, c, d);
+	return code;
+}
+
+static int multiplication42(void) {
+	int code = RLC_ERR;
+	fp42_t a, b, c, d, e, f;
+
+	RLC_TRY {
+		fp42_new_all(a, b, c, d, e, f);
+
+		TEST_CASE("multiplication is commutative") {
+			fp42_rand(a);
+			fp42_rand(b);
+			fp42_mul(d, a, b);
+			fp42_mul(e, b, a);
+			TEST_ASSERT(fp42_cmp(d, e) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("multiplication is associative") {
+			fp42_rand(a);
+			fp42_rand(b);
+			fp42_rand(c);
+			fp42_mul(d, a, b);
+			fp42_mul(d, d, c);
+			fp42_mul(e, b, c);
+			fp42_mul(e, a, e);
+			TEST_ASSERT(fp42_cmp(d, e) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("multiplication is distributive") {
+			fp42_rand(a);
+			fp42_rand(b);
+			fp42_rand(c);
+			fp42_add(d, a, b);
+			fp42_mul(d, c, d);
+			fp42_mul(e, c, a);
+			fp42_mul(f, c, b);
+			fp42_add(e, e, f);
+			TEST_ASSERT(fp42_cmp(d, e) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("multiplication has identity") {
+			fp42_set_dig(d, 1);
+			fp42_mul(e, a, d);
+			TEST_ASSERT(fp42_cmp(e, a) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("multiplication has zero property") {
+			fp42_zero(d);
+			fp42_mul(e, a, d);
+			TEST_ASSERT(fp42_is_zero(e), end);
+		} TEST_END;
+
+#if FPX_RDC == FPX_BASIC | !defined(RLC_STRIP)
+		TEST_CASE("basic multiplication is correct") {
+			fp42_rand(a);
+			fp42_rand(b);
+			fp42_mul(c, a, b);
+			fp42_mul_basic(d, a, b);
+			TEST_ASSERT(fp42_cmp(c, d) == RLC_EQ, end);
+		} TEST_END;
+#endif
+
+#if FPX_RDC == FPX_LAZYR || !defined(RLC_STRIP)
+		TEST_CASE("lazy-reduced multiplication is correct") {
+			fp42_rand(a);
+			fp42_rand(b);
+			fp42_mul(c, a, b);
+			fp42_mul_lazyr(d, a, b);
+			TEST_ASSERT(fp42_cmp(c, d) == RLC_EQ, end);
+		} TEST_END;
+#endif
+	} RLC_CATCH_ANY {
+		util_print("FATAL ERROR!\n");
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	fp42_free_all(a, b, c, d, e, f);
+	return code;
+}
+
+static int squaring42(void) {
+	int code = RLC_ERR;
+	fp42_t a, b, c;
+
+	fp42_null_all(a, b, c);
+
+	RLC_TRY {
+		fp42_new_all(a, b, c);
+
+		TEST_CASE("squaring is correct") {
+			fp42_rand(a);
+			fp42_mul(b, a, a);
+			fp42_sqr(c, a);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+
+#if FPX_RDC == FPX_BASIC | !defined(RLC_STRIP)
+		TEST_CASE("basic squaring is correct") {
+			fp42_rand(a);
+			fp42_sqr(b, a);
+			fp42_sqr_basic(c, a);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+#endif
+
+#if FPX_RDC == FPX_LAZYR || !defined(RLC_STRIP)
+		TEST_CASE("lazy-reduced squaring is correct") {
+			fp42_rand(a);
+			fp42_sqr(b, a);
+			fp42_sqr_lazyr(c, a);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+#endif
+	}
+	RLC_CATCH_ANY {
+		util_print("FATAL ERROR!\n");
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	fp42_free_all(a, b, c);
+	return code;
+}
+
+static int cyclotomic42(void) {
+	int code = RLC_ERR;
+	fp42_t a, b, c, d[2], e[2];
+	bn_t f, h;
+
+	fp42_null_all(a, b, c, d[0], d[1], e[0], e[1]);
+	bn_null_all(f, h);
+
+	RLC_TRY {
+		fp42_new_all(a, b, c, d[0], d[1], e[0], e[1]);
+		bn_new_all(f, h);
+
+		TEST_CASE("cyclotomic test is correct") {
+			fp42_rand(a);
+			fp42_conv_cyc(a, a);
+			TEST_ASSERT(fp42_test_cyc(a) == 1, end);
+			fp42_zero(a);
+			TEST_ASSERT(fp42_test_cyc(a) == 0, end);
+		} TEST_END;
+
+		TEST_CASE("compression in cyclotomic subgroup is correct") {
+			fp42_rand(a);
+			fp42_conv_cyc(a, a);
+			fp42_back_cyc(c, a);
+			TEST_ASSERT(fp42_cmp(a, c) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("simultaneous decompression in cyclotomic subgroup is correct") {
+			fp42_rand(d[0]);
+			fp42_rand(d[1]);
+			fp42_conv_cyc(d[0], d[0]);
+			fp42_conv_cyc(d[1], d[1]);
+			fp42_back_cyc_sim(e, d, 2);
+			TEST_ASSERT(fp42_cmp(d[0], e[0]) == RLC_EQ &&
+					fp42_cmp(d[1], e[1]) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("cyclotomic squaring is correct") {
+			fp42_rand(a);
+			fp42_conv_cyc(a, a);
+			fp42_sqr(b, a);
+			fp42_sqr_cyc(c, a);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("cyclotomic cubing is correct") {
+			fp42_rand(a);
+			fp42_conv_cyc(a, a);
+			fp42_sqr(b, a);
+			fp42_mul(b, b, a);
+			fp42_cub_cyc(c, a);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+			fp42_cub_cyc(a, a);
+			TEST_ASSERT(fp42_cmp(a, c) == RLC_EQ, end);
+		} TEST_END;
+
+#if FPX_RDC == FPX_BASIC || !defined(RLC_STRIP)
+		TEST_CASE("basic cyclotomic cubing is correct") {
+			fp42_rand(a);
+			fp42_conv_cyc(a, a);
+			fp42_cub_cyc(b, a);
+			fp42_cub_cyc_basic(c, a);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+#endif
+
+#if FPX_RDC == FPX_LAZYR || !defined(RLC_STRIP)
+		TEST_CASE("lazy-reduced cyclotomic cubing is correct") {
+			fp42_rand(a);
+			fp42_conv_cyc(a, a);
+			fp42_cub_cyc(b, a);
+			fp42_cub_cyc_lazyr(c, a);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+			fp42_cub_cyc_lazyr(a, a);
+			TEST_ASSERT(fp42_cmp(a, c) == RLC_EQ, end);
+		} TEST_END;
+#endif
+
+#if FPX_RDC == FPX_BASIC || !defined(RLC_STRIP)
+		TEST_CASE("basic cyclotomic squaring is correct") {
+			fp42_rand(a);
+			fp42_conv_cyc(a, a);
+			fp42_sqr_cyc(b, a);
+			fp42_sqr_cyc_basic(c, a);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+#endif
+
+#if FPX_RDC == FPX_LAZYR || !defined(RLC_STRIP)
+		TEST_CASE("lazy-reduced cyclotomic squaring is correct") {
+			fp42_rand(a);
+			fp42_conv_cyc(a, a);
+			fp42_sqr_cyc(b, a);
+			fp42_sqr_cyc_lazyr(c, a);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+#endif
+
+		TEST_CASE("compressed squaring is correct") {
+			fp42_rand(a);
+			fp42_conv_cyc(a, a);
+			fp2_zero(b[0][0]);
+			fp2_zero(b[1][1]);
+			fp2_zero(c[0][0]);
+			fp2_zero(c[1][1]);
+			fp42_sqr(b, a);
+			fp42_sqr_pck(c, a);
+			fp42_back_cyc(c, c);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+
+#if FPX_RDC == FPX_BASIC || !defined(RLC_STRIP)
+		TEST_CASE("basic compressed squaring is correct") {
+			fp42_rand(a);
+			fp42_conv_cyc(a, a);
+			fp2_zero(b[0][0]);
+			fp2_zero(b[1][1]);
+			fp2_zero(c[0][0]);
+			fp2_zero(c[1][1]);
+			fp42_sqr_pck(b, a);
+			fp42_sqr_pck_basic(c, a);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+#endif
+
+#if FPX_RDC == FPX_LAZYR || !defined(RLC_STRIP)
+		TEST_CASE("lazy-reduced compressed squaring is correct") {
+			fp42_rand(a);
+			fp42_conv_cyc(a, a);
+			fp2_zero(b[0][0]);
+			fp2_zero(b[1][1]);
+			fp2_zero(c[0][0]);
+			fp2_zero(c[1][1]);
+			fp42_sqr_pck(b, a);
+			fp42_sqr_pck_lazyr(c, a);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+#endif
+
+		TEST_CASE("cyclotomic exponentiation is correct") {
+			fp42_rand(a);
+			fp42_conv_cyc(a, a);
+			bn_zero(f);
+			fp42_exp_cyc(c, a, f);
+			TEST_ASSERT(fp42_cmp_dig(c, 1) == RLC_EQ, end);
+			bn_set_dig(f, 1);
+			fp42_exp_cyc(c, a, f);
+			TEST_ASSERT(fp42_cmp(c, a) == RLC_EQ, end);
+			bn_rand(f, RLC_POS, RLC_FP_BITS);
+			fp42_exp(b, a, f);
+			fp42_exp_cyc(c, a, f);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+			bn_rand(f, RLC_POS, RLC_FP_BITS);
+			fp42_exp_cyc(b, a, f);
+			bn_neg(f, f);
+			fp42_exp_cyc(c, a, f);
+			fp42_inv_cyc(c, c);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+			/* Try sparse exponents as well. */
+			bn_set_2b(f, RLC_FP_BITS - 1);
+			bn_set_bit(f, RLC_FP_BITS / 2, 1);
+			bn_set_bit(f, 0, 1);
+			fp42_rand(a);
+			fp42_conv_cyc(a, a);
+			fp42_exp_cyc(b, a, f);
+			bn_neg(f, f);
+			fp42_exp_cyc(c, a, f);
+			fp42_inv_cyc(c, c);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+			/* And exponents whose NAF is sparser, ending in -1 or 1. */
+			for (int s = -1; s <= 1; s += 2) {
+				bn_set_2b(f, RLC_FP_BITS - 1 - RLC_FP_BITS / 2);
+				bn_sub_dig(f, f, 1);
+				bn_lsh(f, f, RLC_FP_BITS / 2);
+				if (s < 0) {
+					bn_sub_dig(f, f, 1);
+				} else {
+					bn_add_dig(f, f, 1);
+				}
+				fp42_exp(b, a, f);
+				fp42_exp_cyc(c, a, f);
+				TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+				bn_neg(f, f);
+				fp42_exp_cyc(c, a, f);
+				fp42_inv_cyc(c, c);
+				TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+			}
+		} TEST_END;
+
+		TEST_CASE("sparse cyclotomic exponentiation is correct") {
+			int g[3] = {0, 0, RLC_FP_BITS - 1};
+			do {
+				bn_rand(f, RLC_POS, RLC_DIG);
+				g[1] = f->dp[0] % RLC_FP_BITS;
+			} while (g[1] == 0 || g[1] == RLC_FP_BITS - 1);
+			bn_set_2b(f, RLC_FP_BITS - 1);
+			bn_set_bit(f, g[1], 1);
+			bn_set_bit(f, 0, 1);
+			fp42_rand(a);
+			fp42_conv_cyc(a, a);
+			fp42_exp(b, a, f);
+			fp42_exp_cyc_sps(c, a, g, 3, RLC_POS);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+			g[0] = 0;
+			fp42_exp_cyc_sps(c, a, g, 0, RLC_POS);
+			TEST_ASSERT(fp42_cmp_dig(c, 1) == RLC_EQ, end);
+			g[0] = 0;
+			fp42_exp_cyc_sps(c, a, g, 1, RLC_POS);
+			TEST_ASSERT(fp42_cmp(c, a) == RLC_EQ, end);
+			g[0] = -1;
+			fp42_exp_cyc_sps(b, a, g, 1, RLC_POS);
+			fp42_inv(b, b);
+			fp42_sqr_cyc(c, a);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("simultaneous cyclotomic exponentiation is correct") {
+			fp42_rand(a);
+			fp42_conv_cyc(a, a);
+			fp42_rand(b);
+			fp42_conv_cyc(b, b);
+			bn_rand(f, RLC_POS, RLC_FP_BITS);
+			bn_rand(h, RLC_NEG, RLC_FP_BITS);
+			fp42_exp_cyc_sim(c, a, f, b, h);
+			fp42_exp_cyc(a, a, f);
+			fp42_exp_cyc(b, b, h);
+			fp42_mul(b, a, b);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+	}
+	RLC_CATCH_ANY {
+		util_print("FATAL ERROR!\n");
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	fp42_free_all(a, b, c, d[0], d[1], e[0], e[1]);
+	bn_free_all(f, h);
+	return code;
+}
+
+static int inversion42(void) {
+	int code = RLC_ERR;
+	fp42_t a, b, c;
+
+	fp42_null_all(a, b, c);
+
+	RLC_TRY {
+		fp42_new_all(a, b, c);
+
+		TEST_CASE("inversion is correct") {
+			do {
+				fp42_rand(a);
+			} while (fp42_is_zero(a));
+			fp42_inv(b, a);
+			fp42_mul(c, a, b);
+			TEST_ASSERT(fp42_cmp_dig(c, 1) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("inversion of a unitary element is correct") {
+			do {
+				fp42_rand(a);
+			} while (fp42_is_zero(a));
+			fp42_conv_cyc(a, a);
+			fp42_inv(b, a);
+			fp42_inv_cyc(c, a);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+	}
+	RLC_CATCH_ANY {
+		util_print("FATAL ERROR!\n");
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	fp42_free_all(a, b, c);
+	return code;
+}
+
+static int exponentiation42(void) {
+	int code = RLC_ERR;
+	fp42_t a, b, c;
+	bn_t d;
+
+	fp42_null_all(a, b, c);
+	bn_null(d);
+
+	RLC_TRY {
+		fp42_new_all(a, b, c);
+		bn_new(d);
+
+		TEST_CASE("exponentiation is correct") {
+			fp42_rand(a);
+			bn_zero(d);
+			fp42_exp(c, a, d);
+			TEST_ASSERT(fp42_cmp_dig(c, 1) == RLC_EQ, end);
+			bn_set_dig(d, 1);
+			fp42_exp(c, a, d);
+			TEST_ASSERT(fp42_cmp(c, a) == RLC_EQ, end);
+			bn_rand(d, RLC_POS, RLC_FP_BITS);
+			fp42_exp(b, a, d);
+			bn_neg(d, d);
+			fp42_exp(c, a, d);
+			fp42_inv(c, c);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("frobenius and exponentiation are consistent") {
+			fp42_rand(a);
+			fp42_frb(b, a, 0);
+			TEST_ASSERT(fp42_cmp(a, b) == RLC_EQ, end);
+			fp42_frb(b, a, 1);
+			d->sign = RLC_POS;
+			d->used = RLC_FP_DIGS;
+			dv_copy(d->dp, fp_prime_get(), RLC_FP_DIGS);
+			fp42_exp(c, a, d);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("exponentiation by a digit is correct") {
+			fp42_rand(a);
+			bn_rand(d, RLC_POS, RLC_DIG);
+			fp42_exp(b, a, d);
+			fp42_exp_dig(c, a, d->dp[0]);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+			fp42_conv_cyc(a, a);
+			fp42_exp(b, a, d);
+			fp42_exp_dig(c, a, d->dp[0]);
+			TEST_ASSERT(fp42_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+	}
+	RLC_CATCH_ANY {
+		util_print("FATAL ERROR!\n");
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	fp42_free_all(a, b, c);
+	bn_free(d);
+	return code;
+}
+
+static int compression42(void) {
+	int r, code = RLC_ERR;
+	uint8_t bin[42 * RLC_FP_BYTES];
+	fp42_t a, b, c;
+
+	fp42_null_all(a, b, c);
+
+	RLC_TRY {
+		fp42_new_all(a, b, c);
+
+		TEST_CASE("compression is consistent") {
+			fp42_rand(a);
+			fp42_pck(b, a);
+			TEST_ASSERT(fp42_upk(c, b) == 1, end);
+			TEST_ASSERT(fp42_cmp(a, c) == RLC_EQ, end);
+			fp42_rand(a);
+			fp42_conv_cyc(a, a);
+			fp42_pck(b, a);
+			TEST_ASSERT(fp7_is_zero(b[0][0]) && fp7_is_zero(b[1][1]), end);
+			TEST_ASSERT(fp42_upk(c, b) == 1, end);
+			TEST_ASSERT(fp42_cmp(a, c) == RLC_EQ, end);
+			fp42_set_dig(a, 1);
+			fp42_pck(b, a);
+			TEST_ASSERT(fp42_upk(c, b) == 1, end);
+			TEST_ASSERT(fp42_cmp(a, c) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("compression at the maximum rate is consistent") {
+			fp42_rand(a);
+			fp42_conv_cyc(a, a);
+			fp42_pck_max(b, a);
+			TEST_ASSERT(fp21_is_zero(b[1]), end);
+			TEST_ASSERT(fp42_upk_max(c, b) == 1, end);
+			TEST_ASSERT(fp42_cmp(a, c) == RLC_EQ, end);
+			fp42_set_dig(a, 1);
+			fp42_pck_max(b, a);
+			TEST_ASSERT(fp42_upk_max(c, b) == 1, end);
+			TEST_ASSERT(fp42_cmp(a, c) == RLC_EQ, end);
+			fp42_rand(a);
+			fp42_pck_max(b, a);
+			TEST_ASSERT(fp42_upk_max(c, b) == 1, end);
+			TEST_ASSERT(fp42_cmp(a, c) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("compression is consistent with reading and writing") {
+			fp42_rand(a);
+			fp42_conv_cyc(a, a);
+			fp42_write_bin(bin, 28 * RLC_FP_BYTES, a, 1);
+			TEST_ASSERT(fp42_read_bin(b, bin, 28 * RLC_FP_BYTES) == RLC_OK,
+				end);
+			TEST_ASSERT(fp42_cmp(a, b) == RLC_EQ, end);
+			fp42_set_dig(a, 1);
+			fp42_write_bin(bin, 28 * RLC_FP_BYTES, a, 1);
+			TEST_ASSERT(fp42_read_bin(b, bin, 28 * RLC_FP_BYTES) == RLC_OK,
+				end);
+			TEST_ASSERT(fp42_cmp(a, b) == RLC_EQ, end);
+		}
+		TEST_END;
+
+		TEST_CASE("reading an invalid compressed element fails") {
+			/* Replacing a coefficient leaves the cyclotomic subgroup. */
+			fp42_rand(a);
+			fp42_conv_cyc(a, a);
+			fp42_write_bin(bin, 28 * RLC_FP_BYTES, a, 1);
+			fp7_rand(b[0][0]);
+			fp7_write_bin(bin, 7 * RLC_FP_BYTES, b[0][0], 0);
+			r = RLC_ERR;
+			TEST_ERR(r = fp42_read_bin(b, bin, 28 * RLC_FP_BYTES));
+			TEST_ASSERT(r == RLC_ERR && err_get_code() == RLC_ERR, end);
+		}
+		TEST_END;
+
+		TEST_CASE("getting the size of a compressed field element is correct") {
+			fp42_rand(a);
+			TEST_ASSERT(fp42_size_bin(a, 0) == 42 * RLC_FP_BYTES, end);
+			fp42_conv_cyc(a, a);
+			TEST_ASSERT(fp42_size_bin(a, 1) == 28 * RLC_FP_BYTES, end);
+		}
+		TEST_END;
+	}
+	RLC_CATCH_ANY {
+		util_print("FATAL ERROR!\n");
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	fp42_free_all(a, b, c);
+	return code;
+}
+
 static int memory24(void) {
 	err_t e = ERR_CAUGHT;
 	int code = RLC_ERR;
@@ -9112,6 +10411,116 @@ int main(void) {
 			core_clean();
 			return 1;
 		}
+	}
+
+	/* Only execute these if the prime supports the extensions of degree 21
+	 * and 42 above the septic one, so that p = 1 mod 42. */
+	{
+		fp_t z;
+		fp_null(z);
+		fp_new(z);
+		fp7_field_get_frb(z, 1);
+		if (fp7_field_get_qnr() && !fp_is_zero(z)) {
+			util_print("\n-- Extensions of degree 21 and 42\n");
+			util_banner("Arithmetic:", 1);
+
+			if (memory21() != RLC_OK) {
+				core_clean();
+				return 1;
+			}
+
+			if (util21() != RLC_OK) {
+				core_clean();
+				return 1;
+			}
+
+			if (addition21() != RLC_OK) {
+				core_clean();
+				return 1;
+			}
+
+			if (subtraction21() != RLC_OK) {
+				core_clean();
+				return 1;
+			}
+
+			if (doubling21() != RLC_OK) {
+				core_clean();
+				return 1;
+			}
+
+			if (multiplication21() != RLC_OK) {
+				core_clean();
+				return 1;
+			}
+
+			if (squaring21() != RLC_OK) {
+				core_clean();
+				return 1;
+			}
+
+			if (inversion21() != RLC_OK) {
+				core_clean();
+				return 1;
+			}
+
+			if (exponentiation21() != RLC_OK) {
+				core_clean();
+				return 1;
+			}
+
+			if (memory42() != RLC_OK) {
+				core_clean();
+				return 1;
+			}
+
+			if (util42() != RLC_OK) {
+				core_clean();
+				return 1;
+			}
+
+			if (addition42() != RLC_OK) {
+				core_clean();
+				return 1;
+			}
+
+			if (subtraction42() != RLC_OK) {
+				core_clean();
+				return 1;
+			}
+
+			if (multiplication42() != RLC_OK) {
+				core_clean();
+				return 1;
+			}
+
+			if (squaring42() != RLC_OK) {
+				core_clean();
+				return 1;
+			}
+
+			if (cyclotomic42() != RLC_OK) {
+				core_clean();
+				return 1;
+			}
+
+			if (inversion42() != RLC_OK) {
+				core_clean();
+				return 1;
+			}
+
+			if (exponentiation42() != RLC_OK) {
+				core_clean();
+				return 1;
+			}
+
+			if (compression42() != RLC_OK) {
+				core_clean();
+				return 1;
+			}
+
+		}
+		fp_free(z);
 	}
 
 	/* Only execute these if the prime supports the septic extension. */

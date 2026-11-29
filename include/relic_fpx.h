@@ -221,6 +221,32 @@ typedef fp9_t fp18_t[2];
 typedef dv9_t dv18_t[2];
 
 /**
+ * Represents an extension field element of degree 21.
+ *
+ * This extension is constructed with the basis {1, t, t^2}, where t^3 = v is
+ * an adjoined root in the underlying septic extension.
+ */
+typedef fp7_t fp21_t[3];
+
+/**
+ * Represents a double-precision extension field element of degree 21.
+ */
+typedef dv7_t dv21_t[3];
+
+/**
+ * Represents an extension field element of degree 42.
+ *
+ * This extension is constructed with the basis {1, w}, where w^2 = t is an
+ * adjoined root in the underlying extension of degree 21.
+ */
+typedef fp21_t fp42_t[2];
+
+/**
+ * Represents a double-precision extension field element of degree 42.
+ */
+typedef dv21_t dv42_t[2];
+
+/**
  * Represents a 24-degree extension field element.
  *
  * This extension is constructed with the basis {1, t, t^2}, where t^3 = v is an
@@ -1293,6 +1319,221 @@ typedef dv18_t dv54_t[3];
 #define fp18_sqr_pck(C, A)		fp18_sqr_pck_basic(C, A)
 #elif FPX_RDC == FPX_LAZYR
 #define fp18_sqr_pck(C, A)		fp18_sqr_pck_lazyr(C, A)
+#endif
+
+/**
+ * Initializes a double-precision degree-21 extension field with null.
+ *
+ * @param[out] A			- the octic extension element to initialize.
+ */
+#define dv21_null(A)															\
+		dv7_null(A[0]); dv7_null(A[1]);	dv7_null(A[2]);						\
+
+/**
+ * Allocates a double-precision degree-21 extension field element.
+ *
+ * @param[out] A			- the new degree-21 extension field element.
+ */
+#define dv21_new(A)															\
+		dv7_new(A[0]); dv7_new(A[1]); dv7_new(A[2]);						\
+
+/**
+ * Frees a double-precision degree-21 extension field element.
+ *
+ * @param[out] A			- the degree-21 extension field element to free.
+ */
+#define dv21_free(A)															\
+		dv7_free(A[0]); dv7_free(A[1]); dv7_free(A[2]);						\
+
+/**
+ * Initializes a nonic extension field with null.
+ *
+ * @param[out] A			- the nonic extension element to initialize.
+ */
+#define fp21_null(A)															\
+		fp7_null(A[0]); fp7_null(A[1]); fp7_null(A[2]);						\
+
+/**
+ * Allocates a nonic extension field element.
+ *
+ * @param[out] A			- the new nonic extension field element.
+ */
+#define fp21_new(A)															\
+		fp7_new(A[0]); fp7_new(A[1]); fp7_new(A[2]);						\
+
+/**
+ * Frees a nonic extension field element.
+ *
+ * @param[out] A			- the nonic extension field element to free.
+ */
+#define fp21_free(A)															\
+		fp7_free(A[0]); fp7_free(A[1]); fp7_free(A[2]);						\
+
+/**
+ * Initializes, allocates or frees up to sixteen elements of this extension
+ * field at once, in order. The dv21_ variants act on double-precision ones.
+ *
+ * @param[in,out] ...		- the extension field elements.
+ */
+/** @{ */
+#define dv21_null_all(...)	RLC_EACH(dv21_null, __VA_ARGS__)
+#define dv21_new_all(...)		RLC_EACH(dv21_new, __VA_ARGS__)
+#define dv21_free_all(...)	RLC_EACH(dv21_free, __VA_ARGS__)
+#define fp21_null_all(...)	RLC_EACH(fp21_null, __VA_ARGS__)
+#define fp21_new_all(...)		RLC_EACH(fp21_new, __VA_ARGS__)
+#define fp21_free_all(...)	RLC_EACH(fp21_free, __VA_ARGS__)
+/** @} */
+
+/**
+ * Multiplies two degree-21 extension field elements. Computes C = A * B.
+ *
+ * @param[out] C			- the result.
+ * @param[in] A				- the first degree-21 extension field element.
+ * @param[in] B				- the second degree-21 extension field element.
+ */
+#if FPX_RDC == FPX_BASIC
+#define fp21_mul(C, A, B)	fp21_mul_basic(C, A, B)
+#elif FPX_RDC == FPX_LAZYR
+#define fp21_mul(C, A, B)	fp21_mul_lazyr(C, A, B)
+#endif
+
+/**
+ * Squares a degree-21 extension field element. Computes C = A * A.
+ *
+ * @param[out] C			- the result.
+ * @param[in] A				- the degree-21 extension field element to square.
+ */
+#if FPX_RDC == FPX_BASIC
+#define fp21_sqr(C, A)		fp21_sqr_basic(C, A)
+#elif FPX_RDC == FPX_LAZYR
+#define fp21_sqr(C, A)		fp21_sqr_lazyr(C, A)
+#endif
+
+/**
+ * Initializes a double-precision sextic extension field with null.
+ *
+ * @param[out] A			- the sextic extension element to initialize.
+ */
+#define dv42_null(A)														\
+		dv21_null(A[0]); dv21_null(A[1]);										\
+
+/**
+ * Allocates a double-precision sextic extension field element.
+ *
+ * @param[out] A			- the new sextic extension field element.
+ */
+#define dv42_new(A)															\
+		dv21_new(A[0]); dv21_new(A[1]);										\
+
+/**
+ * Frees a double-precision sextic extension field element.
+ *
+ * @param[out] A			- the sextic extension field element to free.
+ */
+#define dv42_free(A)														\
+		dv21_free(A[0]); dv21_free(A[1]);										\
+
+/**
+ * Initializes an degree-42 extension field with null.
+ *
+ * @param[out] A			- the degree-42 extension element to initialize.
+ */
+#define fp42_null(A)														\
+		fp21_null(A[0]); fp21_null(A[1]);										\
+
+/**
+ * Allocates an degree-42 extension field element.
+ *
+ * @param[out] A			- the new degree-42 extension field element.
+ */
+#define fp42_new(A)															\
+		fp21_new(A[0]); fp21_new(A[1]);										\
+
+/**
+ * Frees an degree-42 extension field element.
+ *
+ * @param[out] A			- the degree-42 extension field element to free.
+ */
+#define fp42_free(A)														\
+		fp21_free(A[0]); fp21_free(A[1]);										\
+
+/**
+ * Initializes, allocates or frees up to sixteen elements of this extension
+ * field at once, in order. The dv42_ variants act on double-precision ones.
+ *
+ * @param[in,out] ...		- the extension field elements.
+ */
+/** @{ */
+#define dv42_null_all(...)	RLC_EACH(dv42_null, __VA_ARGS__)
+#define dv42_new_all(...)		RLC_EACH(dv42_new, __VA_ARGS__)
+#define dv42_free_all(...)	RLC_EACH(dv42_free, __VA_ARGS__)
+#define fp42_null_all(...)	RLC_EACH(fp42_null, __VA_ARGS__)
+#define fp42_new_all(...)		RLC_EACH(fp42_new, __VA_ARGS__)
+#define fp42_free_all(...)	RLC_EACH(fp42_free, __VA_ARGS__)
+/** @} */
+
+/**
+ * Multiplies two degree-42 extension field elements. Computes C = A * B.
+ *
+ * @param[out] C			- the result.
+ * @param[in] A				- the first degree-42 extension field element.
+ * @param[in] B				- the second degree-42 extension field element.
+ */
+#if FPX_RDC == FPX_BASIC
+#define fp42_mul(C, A, B)		fp42_mul_basic(C, A, B)
+#elif FPX_RDC == FPX_LAZYR
+#define fp42_mul(C, A, B)		fp42_mul_lazyr(C, A, B)
+#endif
+
+/**
+ * Squares an degree-42 extension field element. Computes C = A * A.
+ *
+ * @param[out] C			- the result.
+ * @param[in] A				- the degree-42 extension field element to square.
+ */
+#if FPX_RDC == FPX_BASIC
+#define fp42_sqr(C, A)			fp42_sqr_basic(C, A)
+#elif FPX_RDC == FPX_LAZYR
+#define fp42_sqr(C, A)			fp42_sqr_lazyr(C, A)
+#endif
+
+/**
+ * Squares an degree-42 extension field element in the cyclotomic subgroup.
+ * Computes C = A * A.
+ *
+ * @param[out] C			- the result.
+ * @param[in] A				- the an degree-42 extension field element to square.
+ */
+#if FPX_RDC == FPX_BASIC
+#define fp42_sqr_cyc(C, A)		fp42_sqr_cyc_basic(C, A)
+#elif FPX_RDC == FPX_LAZYR
+#define fp42_sqr_cyc(C, A)		fp42_sqr_cyc_lazyr(C, A)
+#endif
+
+/**
+ * Cubes a degree-42 extension field element in the cyclotomic subgroup.
+ * Computes C = A * A * A.
+ *
+ * @param[out] C			- the result.
+ * @param[in] A				- the degree-42 extension field element to cube.
+ */
+#if FPX_RDC == FPX_BASIC
+#define fp42_cub_cyc(C, A)		fp42_cub_cyc_basic(C, A)
+#elif FPX_RDC == FPX_LAZYR
+#define fp42_cub_cyc(C, A)		fp42_cub_cyc_lazyr(C, A)
+#endif
+
+/**
+ * Squares an degree-42 extension field element in the cyclotomic subgroup in
+ * compressed form. Computes C = A * A.
+ *
+ * @param[out] C			- the result.
+ * @param[in] A				- the degree-42 extension field element to square.
+ */
+#if FPX_RDC == FPX_BASIC
+#define fp42_sqr_pck(C, A)		fp42_sqr_pck_basic(C, A)
+#elif FPX_RDC == FPX_LAZYR
+#define fp42_sqr_pck(C, A)		fp42_sqr_pck_lazyr(C, A)
 #endif
 
 /**
@@ -2501,6 +2742,16 @@ void fp7_field_init(void);
  * zero if the prime does not support the extension.
  */
 int fp7_field_get_qnr(void);
+
+/**
+ * Returns a power of the 42nd root of unity E^((p - 1)/42), whose i-th power
+ * the i-th Frobenius map multiplies the adjoined root w^j by, with w^42 = E,
+ * in the extensions of degree 21 and 42 above the septic one.
+ *
+ * @param[out] c			- the result.
+ * @param[in] i				- the power.
+ */
+void fp7_field_get_frb(fp_t c, int i);
 
 /**
  * Copies the second argument to the first argument.
@@ -5290,6 +5541,696 @@ void fp18_pck_max(fp18_t c, const fp18_t a);
  * @return if the decompression was successful
  */
 int fp18_upk_max(fp18_t c, const fp18_t a);
+
+/**
+ * Copies the second argument to the first argument.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-21 extension field element to copy.
+ */
+void fp21_copy(fp21_t c, const fp21_t a);
+
+/**
+ * Conditionally copies the second argument to the first argument.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-21 extension field element to copy.
+ * @param[in] bit			- the condition bit to evaluate.
+ */
+void fp21_copy_sec(fp21_t c, const fp21_t a, dig_t bit);
+
+/**
+ * Assigns zero to a degree-21 extension field element.
+ *
+ * @param[out] a			- the degree-21 extension field element to zero.
+ */
+void fp21_zero(fp21_t a);
+
+/**
+ * Tests if a degree-21 extension field element is zero or not.
+ *
+ * @param[in] a				- the degree-21 extension field element to test.
+ * @return 1 if the argument is zero, 0 otherwise.
+ */
+int fp21_is_zero(const fp21_t a);
+
+/**
+ * Assigns a random value to a degree-21 extension field element.
+ *
+ * @param[out] a			- the degree-21 extension field element to assign.
+ */
+void fp21_rand(fp21_t a);
+
+/**
+ * Prints a degree-21 extension field element to standard output.
+ *
+ * @param[in] a				- the degree-21 extension field element to print.
+ */
+void fp21_print(const fp21_t a);
+
+/**
+ * Returns the number of bytes necessary to store a quadratic extension field
+ * element.
+ *
+ * @param[in] a				- the extension field element.
+ * @param[in] pack			- the flag to indicate compression.
+ * @return the number of bytes.
+ */
+int fp21_size_bin(const fp21_t a, int pack);
+
+/**
+ * Reads a quadratic extension field element from a byte vector in big-endian
+ * format.
+ *
+ * @param[out] a			- the result.
+ * @param[in] bin			- the byte vector.
+ * @param[in] len			- the buffer capacity.
+ * @return RLC_OK if no errors occurred, RLC_ERR otherwise.
+ * @throw ERR_NO_VALID		- if the encoded element is invalid.
+ * @throw ERR_NO_BUFFER		- if the buffer capacity is not correct.
+ */
+int fp21_read_bin(fp21_t a, const uint8_t *bin, size_t len);
+
+/**
+ * Writes a degree-21 extension field element to a byte vector in big-endian
+ * format.
+ *
+ * @param[out] bin			- the byte vector.
+ * @param[in] len			- the buffer capacity.
+ * @param[in] a				- the extension field element to write.
+ * @param[in] pack			- the flag to indicate compression.
+ * @throw ERR_NO_BUFFER		- if the buffer capacity is not correct.
+ */
+void fp21_write_bin(uint8_t *bin, size_t len, const fp21_t a, int pack);
+
+/**
+ * Returns the result of a comparison between two degree-21 extension field
+ * elements.
+ *
+ * @param[in] a				- the first degree-21 extension field element.
+ * @param[in] b				- the second degree-21 extension field element.
+ * @return RLC_EQ if a == b, and RLC_NE otherwise.
+ */
+int fp21_cmp(const fp21_t a, const fp21_t b);
+
+/**
+ * Returns the result of a signed comparison between a degree-21 extension field
+ * element and a digit.
+ *
+ * @param[in] a				- the degree-21 extension field element.
+ * @param[in] b				- the digit.
+ * @return RLC_EQ if a == b, and RLC_NE otherwise.
+ */
+int fp21_cmp_dig(const fp21_t a, const dig_t b);
+
+/**
+ * Assigns a degree-21 extension field element to a digit.
+ *
+ * @param[in] a				- the degree-21 extension field element.
+ * @param[in] b				- the digit.
+ */
+void fp21_set_dig(fp21_t a, const dig_t b);
+
+/**
+ * Adds two degree-21 extension field elements. Computes c = a + b.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the first degree-21 extension field element.
+ * @param[in] b				- the second degree-21 extension field element.
+ */
+void fp21_add(fp21_t c, const fp21_t a, const fp21_t b);
+
+/**
+ * Adds a degree-21 extension field element and a digit. Computes c = a + b.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-21 extension field element.
+ * @param[in] b				- the digit to add.
+ */
+void fp21_add_dig(fp21_t c, const fp21_t a, dig_t b);
+
+/**
+ * Subtracts a degree-21 extension field element from another. Computes
+ * c = a - b.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-21 extension field element.
+ * @param[in] b				- the degree-21 extension field element.
+ */
+void fp21_sub(fp21_t c, const fp21_t a, const fp21_t b);
+
+/**
+ * Subtracts a degree-21 extension field element and a digit. Computes c = a - b.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-21 extension field element.
+ * @param[in] b				- the digit to subtract.
+ */
+void fp21_sub_dig(fp21_t c, const fp21_t a, dig_t b);
+
+/**
+ * Negates a degree-21 extension field element. Computes c = -a.
+ *
+ * @param[out] c			- the result.
+ * @param[out] a			- the degree-21 extension field element to negate.
+ */
+void fp21_neg(fp21_t c, const fp21_t a);
+
+/**
+ * Doubles a degree-21 extension field element. Computes c = 2 * a.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-21 extension field element to double.
+ */
+void fp21_dbl(fp21_t c, const fp21_t a);
+
+/**
+ * Multiplies a degree-21 extension field element by a digit. Computes c = a * b.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-21 extension field element.
+ * @param[in] b				- the digit to multiply.
+ */
+void fp21_mul_dig(fp21_t c, const fp21_t a, dig_t b);
+
+/**
+ * Multiplies an element of an extension field by a prime field element.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the extension field element.
+ * @param[in] b				- the prime field element.
+ */
+void fp21_mul_fp(fp21_t c, const fp21_t a, const fp_t b);
+
+/**
+ * Multiples two degree-21 extension field elements without performing modular
+ * reduction.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-21 extension field element.
+ * @param[in] b				- the degree-21 extension field element.
+ */
+void fp21_mul_unr(dv21_t c, const fp21_t a, const fp21_t b);
+
+/**
+ * Multiples two degree-21 extension field elements.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-21 extension field element.
+ * @param[in] b				- the degree-21 extension field element.
+ */
+void fp21_mul_basic(fp21_t c, const fp21_t a, const fp21_t b);
+
+/**
+ * Multiples two degree-21 extension field elements using lazy reduction.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-21 extension field element.
+ * @param[in] b				- the degree-21 extension field element.
+ */
+void fp21_mul_lazyr(fp21_t c, const fp21_t a, const fp21_t b);
+
+/**
+ * Multiplies a degree-21 extension field element by the adjoined root.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-21 extension field element to multiply.
+ */
+void fp21_mul_art(fp21_t c, const fp21_t a);
+
+/**
+ * Computes the square of a degree-21 extension field element without performing
+ * modular reduction.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-21 extension field element to square.
+ */
+void fp21_sqr_unr(dv21_t c, const fp21_t a);
+
+/**
+ * Computes the squares of a degree-21 extension field element using basic
+ * arithmetic.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-21 extension field element to square.
+ */
+void fp21_sqr_basic(fp21_t c, const fp21_t a);
+
+/**
+ * Computes the square of a degree-21 extension field element using lazy reduction.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-21 extension field element to square.
+ */
+void fp21_sqr_lazyr(fp21_t c, const fp21_t a);
+
+/**
+ * Inverts a degree-21 extension field element. Computes c = 1/a.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-21 extension field element to invert.
+ */
+void fp21_inv(fp21_t c, const fp21_t a);
+
+/**
+ * Inverts multiple noinc extension field elements simultaneously.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-21 extension field elements to invert.
+ * @param[in] n				- the number of elements.
+ */
+void fp21_inv_sim(fp21_t *c, const fp21_t *a, int n);
+
+/**
+ * Computes a power of a degree-21 extension field element. Computes c = a^b.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-21 extension element to exponentiate.
+ * @param[in] b				- the exponent.
+ */
+void fp21_exp(fp21_t c, const fp21_t a, const bn_t b);
+
+/**
+ * Computes a power of the Frobenius endomorphism of a degree-21 extension field
+ * element. Computes c = a^p^i.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- a degree-21 extension field element.
+ * @param[in] i				- the power of the Frobenius map.
+ */
+void fp21_frb(fp21_t c, const fp21_t a, int i);
+
+
+/**
+ * Copies the second argument to the first argument.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-42 extension field element to copy.
+ */
+void fp42_copy(fp42_t c, const fp42_t a);
+
+/**
+ * Conditionally copies the second argument to the first argument.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-42 extension field element to copy.
+ * @param[in] bit			- the condition bit to evaluate.
+ */
+void fp42_copy_sec(fp42_t c, const fp42_t a, dig_t bit);
+
+/**
+ * Assigns zero to an degree-42 extension field element.
+ *
+ * @param[out] a			- the degree-42 extension field element to zero.
+ */
+void fp42_zero(fp42_t a);
+
+/**
+ * Tests if an degree-42 extension field element is zero or not.
+ *
+ * @param[in] a				- the degree-42 extension field element to test.
+ * @return 1 if the argument is zero, 0 otherwise.
+ */
+int fp42_is_zero(const fp42_t a);
+
+/**
+ * Assigns a random value to an degree-42 extension field element.
+ *
+ * @param[out] a			- the degree-42 extension field element to assign.
+ */
+void fp42_rand(fp42_t a);
+
+/**
+ * Prints an degree-42 extension field element to standard output.
+ *
+ * @param[in] A				- the degree-42 extension field element to print.
+ */
+void fp42_print(const fp42_t a);
+
+/**
+ * Returns the number of bytes necessary to store a degree-42 extension field
+ * element.
+ *
+ * @param[in] a				- the extension field element.
+ * @param[in] pack			- the flag to indicate compression.
+ * @return the number of bytes.
+ */
+int fp42_size_bin(const fp42_t a, int pack);
+
+/**
+ * Reads a degree-42 extension field element from a byte vector in big-endian
+ * format.
+ *
+ * @param[out] a			- the result.
+ * @param[in] bin			- the byte vector.
+ * @param[in] len			- the buffer capacity.
+ * @return RLC_OK if no errors occurred, RLC_ERR otherwise.
+ * @throw ERR_NO_VALID		- if the encoded element is invalid.
+ * @throw ERR_NO_BUFFER		- if the buffer capacity is not correct.
+ */
+int fp42_read_bin(fp42_t a, const uint8_t *bin, size_t len);
+
+/**
+ * Writes a degree-42 extension field element to a byte vector in big-endian
+ * format.
+ *
+ * @param[out] bin			- the byte vector.
+ * @param[in] len			- the buffer capacity.
+ * @param[in] a				- the extension field element to write.
+ * @param[in] pack			- the flag to indicate compression.
+ * @throw ERR_NO_BUFFER		- if the buffer capacity is not correct.
+ */
+void fp42_write_bin(uint8_t *bin, size_t len, const fp42_t a, int pack);
+
+/**
+ * Returns the result of a comparison between two degree-42 extension field
+ * elements.
+ *
+ * @param[in] a				- the first degree-42 extension field element.
+ * @param[in] b				- the second degree-42 extension field element.
+ * @return RLC_EQ if a == b, and RLC_NE otherwise.
+ */
+int fp42_cmp(const fp42_t a, const fp42_t b);
+
+/**
+ * Returns the result of a signed comparison between an degree-42 extension
+ * field element and a digit.
+ *
+ * @param[in] a				- the degree-42 extension field element.
+ * @param[in] b				- the digit.
+ * @return RLC_EQ if a == b, and RLC_NE otherwise.
+ */
+int fp42_cmp_dig(const fp42_t a, const dig_t b);
+
+/**
+ * Assigns an degree-42 extension field element to a digit.
+ *
+ * @param[in] a				- the degree-42 extension field element.
+ * @param[in] b				- the digit.
+ */
+void fp42_set_dig(fp42_t a, const dig_t b);
+
+/**
+ * Adds two degree-42 extension field elements. Computes c = a + b.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the first degree-42 extension field element.
+ * @param[in] b				- the second degree-42 extension field element.
+ */
+void fp42_add(fp42_t c, const fp42_t a, const fp42_t b);
+
+/**
+ * Subtracts an degree-42 extension field element from another. Computes
+ * c = a - b.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the first degree-42 extension field element.
+ * @param[in] b				- the second degree-42 extension field element.
+ */
+void fp42_sub(fp42_t c, const fp42_t a, const fp42_t b);
+
+/**
+ * Negates an degree-42 extension field element.
+ *
+ * @param[out] c			- the result.
+ * @param[out] a			- the degree-42 extension field element to negate.
+ */
+void fp42_neg(fp42_t c, const fp42_t a);
+
+/**
+ * Doubles an degree-42 extension field element. Computes c = 2 * a.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-42 extension field element to double.
+ */
+void fp42_dbl(fp42_t c, const fp42_t a);
+
+/**
+ * Multiples two degree-42 extension field elements without performing modular
+ * reduction.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-42 extension field element.
+ * @param[in] b				- the degree-42 extension field element.
+ */
+void fp42_mul_unr(dv42_t c, const fp42_t a, const fp42_t b);
+
+/**
+ * Multiples two degree-42 extension field elements using basic arithmetic.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-42 extension field element.
+ * @param[in] b				- the degree-42 extension field element.
+ */
+void fp42_mul_basic(fp42_t c, const fp42_t a, const fp42_t b);
+
+/**
+ * Multiples two degree-42 extension field elements using lazy reduction.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-42 extension field element.
+ * @param[in] b				- the degree-42 extension field element.
+ */
+void fp42_mul_lazyr(fp42_t c, const fp42_t a, const fp42_t b);
+
+/**
+ * Multiplies an degree-42 extension field element by the adjoined root.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-42 extension field element to multiply.
+ */
+void fp42_mul_art(fp42_t c, const fp42_t a);
+
+/**
+ * Computes the square of an degree-42 extension field element without performing
+ * modular reduction.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-42 extension field element to square.
+ */
+void fp42_sqr_unr(dv42_t c, const fp42_t a);
+
+/**
+ * Computes the square of an degree-42 extension field element using basic
+ * arithmetic.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-42 extension field element to square.
+ */
+void fp42_sqr_basic(fp42_t c, const fp42_t a);
+
+/**
+ * Computes the square of an degree-42 extension field element using lazy
+ * reduction.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-42 extension field element to square.
+ */
+void fp42_sqr_lazyr(fp42_t c, const fp42_t a);
+
+/**
+ * Computes the square of a cyclotomic dodecic extension field element using
+ * basic arithmetic.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the cyclotomic extension element to square.
+ */
+void fp42_sqr_cyc_basic(fp42_t c, const fp42_t a);
+
+/**
+ * Computes the square of a cyclotomic dodecic extension field element using
+ * lazy reduction.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the cyclotomic extension element to square.
+ */
+void fp42_sqr_cyc_lazyr(fp42_t c, const fp42_t a);
+
+/**
+ * Computes the square of a compressed cyclotomic extension field element.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the cyclotomic extension element to square.
+ */
+void fp42_sqr_pck_basic(fp42_t c, const fp42_t a);
+
+/**
+ * Computes the square of a compressed cyclotomic extension field element using
+ * lazy reduction.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the cyclotomic extension element to square.
+ */
+void fp42_sqr_pck_lazyr(fp42_t c, const fp42_t a);
+
+/**
+ * Computes the cube of a cyclotomic degree-42 extension field element using
+ * basic arithmetic.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the cyclotomic extension element to cube.
+ */
+void fp42_cub_cyc_basic(fp42_t c, const fp42_t a);
+
+/**
+ * Computes the cube of a cyclotomic degree-42 extension field element using
+ * lazy reduction.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the cyclotomic extension element to cube.
+ */
+void fp42_cub_cyc_lazyr(fp42_t c, const fp42_t a);
+
+/**
+ * Tests if an degree-42 extension field element belongs to the cyclotomic
+ * subgroup.
+ *
+ * A cyclotomic element is one raised to the (p^9 - 1)(p^3 + 1)-th power.
+ *
+ * @param[in] a				- the degree-42 extension field element to test.
+ * @return 1 if the extension field element is in the subgroup, 0 otherwise.
+ */
+int fp42_test_cyc(const fp42_t a);
+
+/**
+ * Converts an degree-42 field element to a cyclotomic element.
+ * Computes c = a^(p^9 - 1)*(p^3 + 1).
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-42 extension field element.
+ */
+void fp42_conv_cyc(fp42_t c, const fp42_t a);
+
+/**
+ * Decompresses a compressed cyclotomic extension field element.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-42 field element to decompress.
+ */
+void fp42_back_cyc(fp42_t c, const fp42_t a);
+
+/**
+ * Decompresses multiple compressed cyclotomic extension field elements.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-42 field elements to decompress.
+ * @param[in] n				- the number of field elements to decompress.
+ */
+void fp42_back_cyc_sim(fp42_t *c, const fp42_t *a, int n);
+
+/**
+ * Inverts an degree-42 extension field element. Computes c = 1/a.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-42 extension field element to invert.
+ */
+void fp42_inv(fp42_t c, const fp42_t a);
+
+/**
+ * Computes the inverse of a cyclotomic degree-42 extension field element.
+ * For unitary elements, this is equivalent to computing the conjugate.
+ * A unitary element is one previously raised to the (p^9 - 1)-th power.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-42 extension field element to invert.
+ */
+void fp42_inv_cyc(fp42_t c, const fp42_t a);
+
+/**
+ * Computes the Frobenius endomorphism of an degree-42 extension element.
+ * Computes c = a^(p^i).
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- an degree-42 extension field element.
+ * @param[in] i				- the power of the Frobenius map.
+ */
+void fp42_frb(fp42_t c, const fp42_t a, int i);
+
+/**
+ * Computes a power of an degree-42 extension field element.
+ * Faster formulas are used if the field element is cyclotomic.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the basis.
+ * @param[in] b				- the exponent.
+ */
+void fp42_exp(fp42_t c, const fp42_t a, const bn_t b);
+
+/**
+ * Computes a power of a degree-42 extension field element by a small exponent.
+ * Faster formulas are used if the extension field element is cyclotomic.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the basis.
+ * @param[in] b				- the exponent.
+ */
+void fp42_exp_dig(fp42_t c, const fp42_t a, dig_t b);
+
+/**
+ * Computes a power of a cyclotomic degree-42 extension field element.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the basis.
+ * @param[in] b				- the exponent.
+ */
+void fp42_exp_cyc(fp42_t c, const fp42_t a, const bn_t b);
+
+/**
+ * Computes a power of two cyclotomic degree-42 extension field elements.
+ *
+ * @param[out] e			- the result.
+ * @param[in] a				- the first element to exponentiate.
+ * @param[in] b				- the first exponent.
+ * @param[in] c				- the second element to exponentiate.
+ * @param[in] d				- the second exponent.
+ */
+void fp42_exp_cyc_sim(fp42_t e, const fp42_t a, const bn_t b, const fp42_t c,
+		const bn_t d);
+
+/**
+ * Computes a power of a cyclotomic degree-42 extension field element.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the basis.
+ * @param[in] b				- the exponent in sparse form.
+ * @param[in] l				- the length of the exponent in sparse form.
+ * @param[in] s				- the sign of the exponent.
+ */
+void fp42_exp_cyc_sps(fp42_t c, const fp42_t a, const int *b, size_t l, int s);
+
+/**
+ * Compresses a degree-42 extension field element.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-42 extension field element to compress.
+ */
+void fp42_pck(fp42_t c, const fp42_t a);
+
+/**
+ * Decompresses a degree-42 extension field element.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-42 extension field element to decompress.
+ * @return if the decompression was successful
+ */
+int fp42_upk(fp42_t c, const fp42_t a);
+
+/**
+ * Compresses a degree-42 extension field element at the maximum rate.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-42 extension field element to compress.
+ */
+void fp42_pck_max(fp42_t c, const fp42_t a);
+
+/**
+ * Decompresses a degree-42 extension field element at the maximum rate.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the degree-42 extension field element to decompress.
+ * @return if the decompression was successful
+ */
+int fp42_upk_max(fp42_t c, const fp42_t a);
 
 /**
  * Copies the second argument to the first argument.

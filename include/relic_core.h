@@ -525,6 +525,9 @@ typedef struct _ctx_t {
 	dis_t qnr7;
 	fp_st fp7_p[7];
 	/** @} */
+	/** The 42nd root of unity E^((p - 1)/42), for the Frobenius in the
+	 * extensions of degree 21 and 42 above the septic one. */
+	fp_st fp7_z;
 	int frb4;
 	fp2_st fp4_p1;
 	/** The constant fp4_p1 squared and cubed, for fp4_mul_frb(). */

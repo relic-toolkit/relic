@@ -76,6 +76,7 @@
 #define TMPL_FPX_MUL_FP_fp2(C, A, B)	fp2_mul_fp(C, A, B)
 #define TMPL_FPX_MUL_FP_fp3(C, A, B)	fp3_mul_fp(C, A, B)
 #define TMPL_FPX_MUL_FP_fp4(C, A, B)	fp4_mul_fp(C, A, B)
+#define TMPL_FPX_MUL_FP_fp7(C, A, B)	fp7_mul_fp(C, A, B)
 
 /**
  * Defines a template for addition, subtraction and multiplication by a digit in

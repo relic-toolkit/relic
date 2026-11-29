@@ -2804,6 +2804,332 @@ static void arith18(void) {
 	bn_free(e);
 }
 
+static void arith21(void) {
+	fp21_t a, b, c;
+	bn_t d;
+
+	fp21_new_all(a, b, c);
+	bn_new(d);
+
+	BENCH_RUN("fp21_add") {
+		fp21_rand(a);
+		fp21_rand(b);
+		BENCH_ADD(fp21_add(c, a, b));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp21_sub") {
+		fp21_rand(a);
+		fp21_rand(b);
+		BENCH_ADD(fp21_sub(c, a, b));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp21_dbl") {
+		fp21_rand(a);
+		BENCH_ADD(fp21_dbl(c, a));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp21_mul") {
+		fp21_rand(a);
+		fp21_rand(b);
+		BENCH_ADD(fp21_mul(c, a, b));
+	}
+	BENCH_END;
+
+#if FPX_RDC == FPX_BASIC || !defined(RLC_STRIP)
+	BENCH_RUN("fp21_mul_basic") {
+		fp21_rand(a);
+		fp21_rand(b);
+		BENCH_ADD(fp21_mul_basic(c, a, b));
+	}
+	BENCH_END;
+#endif
+
+#if FPX_RDC == FPX_LAZYR || !defined(RLC_STRIP)
+	BENCH_RUN("fp21_mul_lazyr") {
+		fp21_rand(a);
+		fp21_rand(b);
+		BENCH_ADD(fp21_mul_lazyr(c, a, b));
+	}
+	BENCH_END;
+#endif
+
+	BENCH_RUN("fp21_mul_art") {
+		fp21_rand(a);
+		BENCH_ADD(fp21_mul_art(c, a));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp21_sqr") {
+		fp21_rand(a);
+		BENCH_ADD(fp21_sqr(c, a));
+	}
+	BENCH_END;
+
+#if FPX_RDC == FPX_BASIC || !defined(RLC_STRIP)
+	BENCH_RUN("fp21_sqr_basic") {
+		fp21_rand(a);
+		BENCH_ADD(fp21_sqr_basic(c, a));
+	}
+	BENCH_END;
+#endif
+
+#if FPX_RDC == FPX_LAZYR || !defined(RLC_STRIP)
+	BENCH_RUN("fp21_sqr_lazyr") {
+		fp21_rand(a);
+		BENCH_ADD(fp21_sqr_lazyr(c, a));
+	}
+	BENCH_END;
+#endif
+
+	BENCH_RUN("fp21_inv") {
+		fp21_rand(a);
+		BENCH_ADD(fp21_inv(c, a));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp21_exp") {
+		fp21_rand(a);
+		d->used = RLC_FP_DIGS;
+		dv_copy(d->dp, fp_prime_get(), RLC_FP_DIGS);
+		BENCH_ADD(fp21_exp(c, a, d));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp21_frb") {
+		fp21_rand(a);
+		BENCH_ADD(fp21_frb(c, a, 1));
+	}
+	BENCH_END;
+
+	fp21_free_all(a, b, c);
+}
+
+static void arith42(void) {
+	fp42_t a, b, c, d[2];
+	bn_t e;
+
+	fp42_new_all(a, b, c, d[0], d[1]);
+	bn_new(e);
+
+	BENCH_RUN("fp42_add") {
+		fp42_rand(a);
+		fp42_rand(b);
+		BENCH_ADD(fp42_add(c, a, b));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp42_sub") {
+		fp42_rand(a);
+		fp42_rand(b);
+		BENCH_ADD(fp42_sub(c, a, b));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp42_mul") {
+		fp42_rand(a);
+		fp42_rand(b);
+		BENCH_ADD(fp42_mul(c, a, b));
+	}
+	BENCH_END;
+
+#if FPX_RDC == FPX_BASIC || !defined(RLC_STRIP)
+	BENCH_RUN("fp42_mul_basic") {
+		fp42_rand(a);
+		fp42_rand(b);
+		BENCH_ADD(fp42_mul_basic(c, a, b));
+	}
+	BENCH_END;
+#endif
+
+#if FPX_RDC == FPX_LAZYR || !defined(RLC_STRIP)
+	BENCH_RUN("fp42_mul_lazyr") {
+		fp42_rand(a);
+		fp42_rand(b);
+		BENCH_ADD(fp42_mul_lazyr(c, a, b));
+	}
+	BENCH_END;
+#endif
+
+	BENCH_RUN("fp42_sqr") {
+		fp42_rand(a);
+		BENCH_ADD(fp42_sqr(c, a));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp42_sqr_cyc") {
+		fp42_rand(a);
+		BENCH_ADD(fp42_sqr_cyc(c, a));
+	}
+	BENCH_END;
+
+#if FPX_RDC == FPX_BASIC || !defined(RLC_STRIP)
+	BENCH_RUN("fp42_sqr_cyc_basic") {
+		fp42_rand(a);
+		fp42_rand(b);
+		BENCH_ADD(fp42_sqr_cyc_basic(c, a));
+	}
+	BENCH_END;
+#endif
+
+#if FPX_RDC == FPX_LAZYR || !defined(RLC_STRIP)
+	BENCH_RUN("fp42_sqr_cyc_lazyr") {
+		fp42_rand(a);
+		fp42_rand(b);
+		BENCH_ADD(fp42_sqr_cyc_lazyr(c, a));
+	}
+	BENCH_END;
+#endif
+
+	BENCH_RUN("fp42_sqr_pck") {
+		fp42_rand(a);
+		BENCH_ADD(fp42_sqr_pck(c, a));
+	}
+	BENCH_END;
+
+#if FPX_RDC == FPX_BASIC || !defined(RLC_STRIP)
+	BENCH_RUN("fp42_sqr_pck_basic") {
+		fp42_rand(a);
+		fp42_rand(b);
+		BENCH_ADD(fp42_sqr_pck_basic(c, a));
+	}
+	BENCH_END;
+#endif
+
+#if FPX_RDC == FPX_LAZYR || !defined(RLC_STRIP)
+	BENCH_RUN("fp42_sqr_pck_lazyr") {
+		fp42_rand(a);
+		fp42_rand(b);
+		BENCH_ADD(fp42_sqr_pck_lazyr(c, a));
+	}
+	BENCH_END;
+#endif
+
+	BENCH_RUN("fp42_test_cyc") {
+		fp42_rand(a);
+		fp42_conv_cyc(a, a);
+		BENCH_ADD(fp42_test_cyc(a));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp42_conv_cyc") {
+		fp42_rand(a);
+		BENCH_ADD(fp42_conv_cyc(c, a));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp42_back_cyc") {
+		fp42_rand(a);
+		BENCH_ADD(fp42_back_cyc(c, a));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp42_back_cyc (2)") {
+		fp42_rand(d[0]);
+		fp42_rand(d[1]);
+		BENCH_ADD(fp42_back_cyc_sim(d, d, 2));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp42_inv") {
+		fp42_rand(a);
+		BENCH_ADD(fp42_inv(c, a));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp42_inv_cyc") {
+		fp42_rand(a);
+		BENCH_ADD(fp42_inv_cyc(c, a));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp42_exp") {
+		fp42_rand(a);
+		bn_rand(e, RLC_POS, RLC_FP_BITS);
+		BENCH_ADD(fp42_exp(c, a, e));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp42_exp (cyc)") {
+		fp42_rand(a);
+		fp42_conv_cyc(a, a);
+		bn_rand(e, RLC_POS, RLC_FP_BITS);
+		BENCH_ADD(fp42_exp(c, a, e));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp42_exp_cyc (param or sparse)") {
+		fp42_rand(a);
+		fp42_conv_cyc(a, a);
+		bn_zero(e);
+		fp_prime_get_par(e);
+		if (bn_is_zero(e)) {
+			bn_set_2b(e, RLC_FP_BITS - 1);
+			bn_set_bit(e, RLC_FP_BITS / 2, 1);
+			bn_set_bit(e, 0, 1);
+		}
+		BENCH_ADD(fp42_exp_cyc(c, a, e));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp42_exp_cyc_sps (param)") {
+		const int *k;
+		int l;
+		k = fp_prime_get_par_sps(&l);
+		fp42_rand(a);
+		BENCH_ADD(fp42_exp_cyc_sps(c, a, k, l, RLC_POS));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp42_exp_dig") {
+		fp42_rand(a);
+		bn_rand(e, RLC_POS, RLC_DIG);
+		BENCH_ADD(fp42_exp_dig(c, a, e->dp[0]));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp42_frb") {
+		fp42_rand(a);
+		BENCH_ADD(fp42_frb(c, a, 1));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp42_pck") {
+		fp42_rand(a);
+		fp42_conv_cyc(a, a);
+		BENCH_ADD(fp42_pck(c, a));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp42_upk") {
+		fp42_rand(a);
+		fp42_conv_cyc(a, a);
+		fp42_pck(a, a);
+		BENCH_ADD(fp42_upk(c, a));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp42_pck_max") {
+		fp42_rand(a);
+		fp42_conv_cyc(a, a);
+		BENCH_ADD(fp42_pck_max(c, a));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp42_upk_max") {
+		fp42_rand(a);
+		fp42_conv_cyc(a, a);
+		fp42_pck_max(a, a);
+		BENCH_ADD(fp42_upk_max(c, a));
+	}
+	BENCH_END;
+
+	fp42_free_all(a, b, c, d[0], d[1]);
+	bn_free(e);
+}
+
 static void memory24(void) {
 	fp24_t a[RLC_BENCH];
 
@@ -3927,6 +4253,22 @@ int main(void) {
 		util_banner("Septic extension:", 0);
 		util_banner("Arithmetic:", 1);
 		arith7();
+	}
+
+	{
+		fp_t z;
+		fp_null(z);
+		fp_new(z);
+		fp7_field_get_frb(z, 1);
+		if (fp7_field_get_qnr() && !fp_is_zero(z)) {
+			util_banner("Extension of degree 21:", 0);
+			util_banner("Arithmetic:", 1);
+			arith21();
+			util_banner("Extension of degree 42:", 0);
+			util_banner("Arithmetic:", 1);
+			arith42();
+		}
+		fp_free(z);
 	}
 
 	if (fp_prime_get_qnr()) {
