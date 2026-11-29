@@ -1679,7 +1679,8 @@ int exponentiation(void) {
 			/* A zero, a negative and a Frobenius-friendly short exponent. */
 			bn_zero(k[1]);
 			bn_neg(k[2], k[2]);
-			bn_rand_frb(k[3], &(core_get()->par), n, 89);
+			ep_curve_frbase(d);
+			bn_rand_frb(k[3], d, n, 89);
 			for (int m = 0; m <= 5; m++) {
 				gt_set_unity(b);
 				for (int j = 0; j < m; j++) {

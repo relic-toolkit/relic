@@ -358,6 +358,9 @@ int cp_amore_ask(bn_t *r, g1_t *c, g2_t x, g2_t d, g1_t u, g2_t v,
 		bn_mul(t, t, s);
 		bn_mod(t, t, n);
 		g2_mul_gen(v, t);
+		/* The blinding factor is no longer needed, so b keeps the base of
+		 * the Frobenius decomposition that the server uses in G_T. */
+		ep_curve_frbase(b);
 
 		if (m == 1) {
 			g1_add(c[0], p[0], u);
@@ -366,7 +369,7 @@ int cp_amore_ask(bn_t *r, g1_t *c, g2_t x, g2_t d, g1_t u, g2_t v,
 			if (ep_curve_is_pairf() == EP_BN || ep_curve_embed() <= 2) {
 				bn_rand(r[0], RLC_POS, eps);
 			} else {
-				bn_rand_frb(r[0], &(core_get()->par), n, eps);
+				bn_rand_frb(r[0], b, n, eps);
 			}
 			g2_mul(d, q[0], r[0]);
 			g2_sub(d, v, d);
@@ -389,7 +392,7 @@ int cp_amore_ask(bn_t *r, g1_t *c, g2_t x, g2_t d, g1_t u, g2_t v,
 				if (ep_curve_is_pairf() == EP_BN || ep_curve_embed() <= 2) {
 					bn_rand(r[i], RLC_POS, eps);
 				} else {
-					bn_rand_frb(r[i], &(core_get()->par), n, eps);
+					bn_rand_frb(r[i], b, n, eps);
 				}
 				g1_mul_sim(c[i], p[i], r[i], u, o[i]);
 				if (g1_is_infty(c[i])) {

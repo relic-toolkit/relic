@@ -542,7 +542,8 @@ static void arith2(void) {
 	BENCH_RUN("g2_mul (frb)") {
 		g2_rand(p);
 		pc_get_ord(n);
-		bn_rand_frb(k, &(core_get()->par), n, RLC_DIG);
+		ep_curve_frbase(l);
+		bn_rand_frb(k, l, n, RLC_DIG);
 		BENCH_ADD(g2_mul(q, p, k));
 	}
 	BENCH_END;
@@ -747,7 +748,8 @@ static void arith(void) {
 	BENCH_RUN("gt_exp (frb)") {
 		gt_rand(a);
 		pc_get_ord(d);
-		bn_rand_frb(e, &(core_get()->par), d, RLC_DIG);
+		ep_curve_frbase(f);
+		bn_rand_frb(e, f, d, RLC_DIG);
 		BENCH_ADD(gt_exp(c, a, e));
 	}
 	BENCH_END;
