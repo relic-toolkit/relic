@@ -1172,6 +1172,8 @@ TMPL_TEST_EPX(ep2, fp2)
 
 TMPL_TEST_EPX(ep3, fp3)
 
+TMPL_TEST_EPX(ep7, fp7)
+
 TMPL_TEST_EPX(ep4, fp4)
 
 TMPL_TEST_EPX(ep8, fp8)
@@ -1251,7 +1253,7 @@ static int hashing2(void) {
 }
 
 int main(void) {
-	int r0, r1, r2, r3, r4;
+	int r0, r1, r2, r3, r4, r5;
 
 	if (core_init() != RLC_OK) {
 		core_clean();
@@ -1392,6 +1394,69 @@ int main(void) {
 		}
 
 		if (test_ep3_hashing() != RLC_OK) {
+			core_clean();
+			return 1;
+		}
+	}
+
+	if ((r5 = ep7_curve_is_twist())) {
+		ep_param_print();
+
+		util_banner("Utilities:", 1);
+
+		if (test_ep7_memory() != RLC_OK) {
+			core_clean();
+			return 1;
+		}
+
+		if (test_ep7_util() != RLC_OK) {
+			core_clean();
+			return 1;
+		}
+
+		util_banner("Arithmetic:", 1);
+
+		if (test_ep7_addition() != RLC_OK) {
+			core_clean();
+			return 1;
+		}
+
+		if (test_ep7_subtraction() != RLC_OK) {
+			core_clean();
+			return 1;
+		}
+
+		if (test_ep7_doubling() != RLC_OK) {
+			core_clean();
+			return 1;
+		}
+
+		if (test_ep7_frobenius() != RLC_OK) {
+			core_clean();
+			return 1;
+		}
+
+		if (test_ep7_multiplication() != RLC_OK) {
+			core_clean();
+			return 1;
+		}
+
+		if (test_ep7_fixed() != RLC_OK) {
+			core_clean();
+			return 1;
+		}
+
+		if (test_ep7_simultaneous() != RLC_OK) {
+			core_clean();
+			return 1;
+		}
+
+		if (test_ep7_compression() != RLC_OK) {
+			core_clean();
+			return 1;
+		}
+
+		if (test_ep7_hashing() != RLC_OK) {
 			core_clean();
 			return 1;
 		}
@@ -1587,7 +1652,7 @@ int main(void) {
 		}
 	}
 
-	if (!r0 && !r1 && !r2 && !r3 && !r4) {
+	if (!r0 && !r1 && !r2 && !r3 && !r4 && !r5) {
 		RLC_THROW(ERR_NO_CURVE);
 		core_clean();
 		return 0;

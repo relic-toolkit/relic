@@ -406,6 +406,30 @@ typedef struct _ctx_t {
 	ep3_st *ep3_ptr[RLC_EP_TABLE];
 #endif /* EP_PRECO */
 	/** The generator of the elliptic curve. */
+	ep7_t ep7_g;
+	/** The 'a' coefficient of the curve. */
+	fp7_t ep7_a;
+	/** The 'b' coefficient of the curve. */
+	fp7_t ep7_b;
+	/** The order of the group of points in the elliptic curve. */
+	bn_st ep7_r;
+	/** The cofactor of the group order in the elliptic curve. */
+	bn_st ep7_h;
+	/** The constants needed for Frobenius, in the prime field. */
+	fp_st ep7_frb[2];
+	/** Optimization identifier for the a-coefficient. */
+	int ep7_opt_a;
+	/** Optimization identifier for the b-coefficient. */
+	int ep7_opt_b;
+	/** Flag that stores if the prime curve is a twist. */
+	int ep7_is_twist;
+#ifdef EP_PRECO
+	/** Precomputation table for generator multiplication.*/
+	ep7_st ep7_pre[RLC_EP_TABLE];
+	/** Array of pointers to the precomputation table. */
+	ep7_st *ep7_ptr[RLC_EP_TABLE];
+#endif /* EP_PRECO */
+	/** The generator of the elliptic curve. */
 	ep4_t ep4_g;
 	/** The 'a' coefficient of the curve. */
 	fp4_t ep4_a;

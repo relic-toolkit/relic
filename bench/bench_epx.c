@@ -546,6 +546,8 @@ TMPL_BENCH_EPX(ep3, fp3)
 
 TMPL_BENCH_EPX(ep4, fp4)
 
+TMPL_BENCH_EPX(ep7, fp7)
+
 TMPL_BENCH_EPX(ep8, fp8)
 
 TMPL_BENCH_EPX(ep9, fp9)
@@ -579,7 +581,7 @@ static void arith2(void) {
 }
 
 int main(void) {
-	int r0, r1, r2, r3, r4;
+	int r0, r1, r2, r3, r4, r5;
 	if (core_init() != RLC_OK) {
 		core_clean();
 		return 1;
@@ -630,6 +632,17 @@ int main(void) {
 		bench_ep4_arith();
 	}
 
+	if ((r5 = ep7_curve_is_twist())) {
+		ep_param_print();
+
+		util_banner("Utilities:", 1);
+		bench_ep7_memory();
+		bench_ep7_util();
+
+		util_banner("Arithmetic:", 1);
+		bench_ep7_arith();
+	}
+
 	if ((r3 = ep8_curve_is_twist())) {
 		ep_param_print();
 
@@ -652,7 +665,7 @@ int main(void) {
 		bench_ep9_arith();
 	}
 
-	if (!r0 && !r2 && !r1 && !r3 && !r4) {
+	if (!r0 && !r2 && !r1 && !r3 && !r4 && !r5) {
 		RLC_THROW(ERR_NO_CURVE);
 		core_clean();
 		return 0;

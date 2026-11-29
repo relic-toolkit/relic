@@ -165,6 +165,10 @@ echo "#undef ep3_st"
 echo "#undef ep3_t"
 echo "#define ep3_st		RLC_PREFIX(ep3_st)"
 echo "#define ep3_t			RLC_PREFIX(ep3_t)"
+echo "#undef ep7_st"
+echo "#undef ep7_t"
+echo "#define ep7_st		RLC_PREFIX(ep7_st)"
+echo "#define ep7_t			RLC_PREFIX(ep7_t)"
 echo
 REDEF2 epx ep3
 
@@ -187,6 +191,7 @@ echo "#undef ep9_t"
 echo "#define ep9_st		RLC_PREFIX(ep9_st)"
 echo "#define ep9_t			RLC_PREFIX(ep9_t)"
 echo
+REDEF2 epx ep7
 REDEF2 epx ep9
 
 echo "#undef fp2_st"

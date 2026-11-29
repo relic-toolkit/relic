@@ -1652,6 +1652,10 @@
 #undef ep3_t
 #define ep3_st		RLC_PREFIX(ep3_st)
 #define ep3_t			RLC_PREFIX(ep3_t)
+#undef ep7_st
+#undef ep7_t
+#define ep7_st		RLC_PREFIX(ep7_st)
+#define ep7_t			RLC_PREFIX(ep7_t)
 
 #undef ep3_curve_init
 #undef ep3_curve_clean
@@ -2059,6 +2063,136 @@
 #undef ep9_t
 #define ep9_st		RLC_PREFIX(ep9_st)
 #define ep9_t			RLC_PREFIX(ep9_t)
+
+#undef ep7_curve_init
+#undef ep7_curve_clean
+#undef ep7_curve_get_a
+#undef ep7_curve_get_b
+#undef ep7_curve_opt_a
+#undef ep7_curve_opt_b
+#undef ep7_curve_mul_a
+#undef ep7_curve_mul_b
+#undef ep7_curve_is_twist
+#undef ep7_curve_get_gen
+#undef ep7_curve_get_tab
+#undef ep7_curve_get_ord
+#undef ep7_curve_get_cof
+#undef ep7_curve_set
+#undef ep7_curve_set_twist
+#undef ep7_is_infty
+#undef ep7_set_infty
+#undef ep7_copy
+#undef ep7_copy_sec
+#undef ep7_swap_sec
+#undef ep7_cmp
+#undef ep7_rand
+#undef ep7_blind
+#undef ep7_rhs
+#undef ep7_on_curve
+#undef ep7_tab
+#undef ep7_print
+#undef ep7_size_bin
+#undef ep7_read_bin
+#undef ep7_write_bin
+#undef ep7_neg
+#undef ep7_add_basic
+#undef ep7_add_slp_basic
+#undef ep7_add_projc
+#undef ep7_add_jacob
+#undef ep7_sub
+#undef ep7_dbl_basic
+#undef ep7_dbl_slp_basic
+#undef ep7_dbl_projc
+#undef ep7_dbl_jacob
+#undef ep7_mul_basic
+#undef ep7_mul_monty
+#undef ep7_mul_lwnaf
+#undef ep7_mul_lwreg
+#undef ep7_mul_gen
+#undef ep7_mul_dig
+#undef ep7_mul_cof
+#undef ep7_mul_pre_basic
+#undef ep7_mul_pre_lwreg
+#undef ep7_mul_pre_combd
+#undef ep7_mul_fix_basic
+#undef ep7_mul_fix_lwreg
+#undef ep7_mul_fix_combd
+#undef ep7_mul_sim
+#undef ep7_mul_sim_lot
+#undef ep7_mul_sim_gen
+#undef ep7_mul_sim_dig
+#undef ep7_norm
+#undef ep7_norm_sim
+#undef ep7_map
+#undef ep7_frb
+#undef ep7_psi
+#undef ep7_pck
+#undef ep7_upk
+
+#define ep7_curve_init 	RLC_PREFIX(ep7_curve_init)
+#define ep7_curve_clean 	RLC_PREFIX(ep7_curve_clean)
+#define ep7_curve_get_a 	RLC_PREFIX(ep7_curve_get_a)
+#define ep7_curve_get_b 	RLC_PREFIX(ep7_curve_get_b)
+#define ep7_curve_opt_a 	RLC_PREFIX(ep7_curve_opt_a)
+#define ep7_curve_opt_b 	RLC_PREFIX(ep7_curve_opt_b)
+#define ep7_curve_mul_a 	RLC_PREFIX(ep7_curve_mul_a)
+#define ep7_curve_mul_b 	RLC_PREFIX(ep7_curve_mul_b)
+#define ep7_curve_is_twist 	RLC_PREFIX(ep7_curve_is_twist)
+#define ep7_curve_get_gen 	RLC_PREFIX(ep7_curve_get_gen)
+#define ep7_curve_get_tab 	RLC_PREFIX(ep7_curve_get_tab)
+#define ep7_curve_get_ord 	RLC_PREFIX(ep7_curve_get_ord)
+#define ep7_curve_get_cof 	RLC_PREFIX(ep7_curve_get_cof)
+#define ep7_curve_set 	RLC_PREFIX(ep7_curve_set)
+#define ep7_curve_set_twist 	RLC_PREFIX(ep7_curve_set_twist)
+#define ep7_is_infty 	RLC_PREFIX(ep7_is_infty)
+#define ep7_set_infty 	RLC_PREFIX(ep7_set_infty)
+#define ep7_copy 	RLC_PREFIX(ep7_copy)
+#define ep7_copy_sec 	RLC_PREFIX(ep7_copy_sec)
+#define ep7_swap_sec 	RLC_PREFIX(ep7_swap_sec)
+#define ep7_cmp 	RLC_PREFIX(ep7_cmp)
+#define ep7_rand 	RLC_PREFIX(ep7_rand)
+#define ep7_blind 	RLC_PREFIX(ep7_blind)
+#define ep7_rhs 	RLC_PREFIX(ep7_rhs)
+#define ep7_on_curve 	RLC_PREFIX(ep7_on_curve)
+#define ep7_tab 	RLC_PREFIX(ep7_tab)
+#define ep7_print 	RLC_PREFIX(ep7_print)
+#define ep7_size_bin 	RLC_PREFIX(ep7_size_bin)
+#define ep7_read_bin 	RLC_PREFIX(ep7_read_bin)
+#define ep7_write_bin 	RLC_PREFIX(ep7_write_bin)
+#define ep7_neg 	RLC_PREFIX(ep7_neg)
+#define ep7_add_basic 	RLC_PREFIX(ep7_add_basic)
+#define ep7_add_slp_basic 	RLC_PREFIX(ep7_add_slp_basic)
+#define ep7_add_projc 	RLC_PREFIX(ep7_add_projc)
+#define ep7_add_jacob 	RLC_PREFIX(ep7_add_jacob)
+#define ep7_sub 	RLC_PREFIX(ep7_sub)
+#define ep7_dbl_basic 	RLC_PREFIX(ep7_dbl_basic)
+#define ep7_dbl_slp_basic 	RLC_PREFIX(ep7_dbl_slp_basic)
+#define ep7_dbl_projc 	RLC_PREFIX(ep7_dbl_projc)
+#define ep7_dbl_jacob 	RLC_PREFIX(ep7_dbl_jacob)
+#define ep7_mul_basic 	RLC_PREFIX(ep7_mul_basic)
+#define ep7_mul_monty 	RLC_PREFIX(ep7_mul_monty)
+#define ep7_mul_lwnaf 	RLC_PREFIX(ep7_mul_lwnaf)
+#define ep7_mul_lwreg 	RLC_PREFIX(ep7_mul_lwreg)
+#define ep7_mul_gen 	RLC_PREFIX(ep7_mul_gen)
+#define ep7_mul_dig 	RLC_PREFIX(ep7_mul_dig)
+#define ep7_mul_cof 	RLC_PREFIX(ep7_mul_cof)
+#define ep7_mul_pre_basic 	RLC_PREFIX(ep7_mul_pre_basic)
+#define ep7_mul_pre_lwreg 	RLC_PREFIX(ep7_mul_pre_lwreg)
+#define ep7_mul_pre_combd 	RLC_PREFIX(ep7_mul_pre_combd)
+#define ep7_mul_fix_basic 	RLC_PREFIX(ep7_mul_fix_basic)
+#define ep7_mul_fix_lwreg 	RLC_PREFIX(ep7_mul_fix_lwreg)
+#define ep7_mul_fix_combd 	RLC_PREFIX(ep7_mul_fix_combd)
+#define ep7_mul_sim 	RLC_PREFIX(ep7_mul_sim)
+#define ep7_mul_sim_lot 	RLC_PREFIX(ep7_mul_sim_lot)
+#define ep7_mul_sim_gen 	RLC_PREFIX(ep7_mul_sim_gen)
+#define ep7_mul_sim_dig 	RLC_PREFIX(ep7_mul_sim_dig)
+#define ep7_norm 	RLC_PREFIX(ep7_norm)
+#define ep7_norm_sim 	RLC_PREFIX(ep7_norm_sim)
+#define ep7_map 	RLC_PREFIX(ep7_map)
+#define ep7_frb 	RLC_PREFIX(ep7_frb)
+#define ep7_psi 	RLC_PREFIX(ep7_psi)
+#define ep7_pck 	RLC_PREFIX(ep7_pck)
+#define ep7_upk 	RLC_PREFIX(ep7_upk)
 
 #undef ep9_curve_init
 #undef ep9_curve_clean

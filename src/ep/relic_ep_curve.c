@@ -622,6 +622,8 @@ int ep_curve_embed(void) {
 		case EP_B24:
 		case EP_CP24:
 			return 24;
+		case EP_B42:
+			return 42;
 		case EP_B48:
 			return 48;
 		case EP_SG54:
@@ -646,6 +648,9 @@ int ep_curve_frdim(void) {
 		case 16:
 		case 24:
 			return 8;
+			break;
+		case 42:
+			return 12;
 			break;
 		case 48:
 			return 16;

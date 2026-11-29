@@ -140,6 +140,30 @@ typedef ep3_st *ep3_t;
 #endif
 
 /**
+ * Represents an elliptic curve point over a septic extension over a prime
+ * field.
+ */
+typedef struct {
+	/** The first coordinate. */
+	fp7_t x;
+	/** The second coordinate. */
+	fp7_t y;
+	/** The third coordinate (projective representation). */
+	fp7_t z;
+	/** Flag to indicate the coordinate system of this point. */
+	int coord;
+} ep7_st;
+
+/**
+ * Pointer to an elliptic curve point over a septic extension field.
+ */
+#if RLC_ALLOC == RLC_AUTO
+typedef ep7_st ep7_t[1];
+#else
+typedef ep7_st *ep7_t;
+#endif
+
+/**
  * Represents an elliptic curve point over an octic extension over a prime
  * field.
  */
@@ -366,6 +390,67 @@ typedef iso2_st *iso2_t;
 #define ep3_null_all(...)	RLC_EACH(ep3_null, __VA_ARGS__)
 #define ep3_new_all(...)		RLC_EACH(ep3_new, __VA_ARGS__)
 #define ep3_free_all(...)	RLC_EACH(ep3_free, __VA_ARGS__)
+/** @} */
+
+/**
+ * Initializes a point on an elliptic curve with a null value.
+ *
+ * @param[out] A				- the point to initialize.
+ */
+#define ep7_null(A)				RLC_NULL(A)
+
+/**
+ * Calls a function to allocate a point on an elliptic curve.
+ *
+ * @param[out] A				- the new point.
+ * @throw ERR_NO_MEMORY			- if there is no available memory.
+ */
+#if RLC_ALLOC == RLC_DYNAMIC
+#define ep7_new(A)															\
+	A = (ep7_t)calloc(1, sizeof(ep7_st));									\
+	if (A == NULL) {														\
+		RLC_THROW(ERR_NO_MEMORY);											\
+	}																		\
+	fp7_null((A)->x);														\
+	fp7_null((A)->y);														\
+	fp7_null((A)->z);														\
+	fp7_new((A)->x);														\
+	fp7_new((A)->y);														\
+	fp7_new((A)->z);														\
+
+#elif RLC_ALLOC == RLC_AUTO
+#define ep7_new(A)				/* empty */
+
+#endif
+
+/**
+ * Calls a function to clean and free a point on an elliptic curve.
+ *
+ * @param[out] A				- the point to free.
+ */
+#if RLC_ALLOC == RLC_DYNAMIC
+#define ep7_free(A)															\
+	if (A != NULL) {														\
+		fp7_free((A)->x);													\
+		fp7_free((A)->y);													\
+		fp7_free((A)->z);													\
+		free(A);															\
+		A = NULL;															\
+	}																		\
+
+#elif RLC_ALLOC == RLC_AUTO
+#define ep7_free(A)				/* empty */
+#endif
+
+/**
+ * Initializes, allocates or frees up to sixteen points at once, in order.
+ *
+ * @param[in,out] ...		- the points.
+ */
+/** @{ */
+#define ep7_null_all(...)	RLC_EACH(ep7_null, __VA_ARGS__)
+#define ep7_new_all(...)		RLC_EACH(ep7_new, __VA_ARGS__)
+#define ep7_free_all(...)	RLC_EACH(ep7_free, __VA_ARGS__)
 /** @} */
 
 /**
@@ -746,6 +831,96 @@ typedef iso2_st *iso2_t;
  * @param[in] K					- the integer.
  */
 #define ep3_mul_big(R, P, K)	ep3_mul_basic(R, P, K)
+
+/**
+ * Adds two points in an elliptic curve over a septic extension field.
+ * Computes R = P + Q.
+ *
+ * @param[out] R				- the result.
+ * @param[in] P					- the first point to add.
+ * @param[in] Q					- the second point to add.
+ */
+#if EP_ADD == EP_BASIC
+#define ep7_add(R, P, Q)		ep7_add_basic(R, P, Q)
+#elif EP_ADD == EP_PROJC
+#define ep7_add(R, P, Q)		ep7_add_projc(R, P, Q)
+#elif EP_ADD == EP_JACOB
+#define ep7_add(R, P, Q)		ep7_add_jacob(R, P, Q)
+#endif
+
+/**
+ * Doubles a point in an elliptic curve over a septic extension field.
+ * Computes R = 2P.
+ *
+ * @param[out] R				- the result.
+ * @param[in] P					- the point to double.
+ */
+#if EP_ADD == EP_BASIC
+#define ep7_dbl(R, P)			ep7_dbl_basic(R, P)
+#elif EP_ADD == EP_PROJC
+#define ep7_dbl(R, P)			ep7_dbl_projc(R, P)
+#elif EP_ADD == EP_JACOB
+#define ep7_dbl(R, P)			ep7_dbl_jacob(R, P)
+#endif
+
+/**
+ * Multiplies a point in an elliptic curve over a septic extension field.
+ * Computes R = [k]P.
+ *
+ * @param[out] R				- the result.
+ * @param[in] P					- the point to multiply.
+ * @param[in] K					- the integer.
+ */
+#if EP_MUL == EP_BASIC
+#define ep7_mul(R, P, K)		ep7_mul_basic(R, P, K)
+#elif EP_MUL == EP_MONTY
+#define ep7_mul(R, P, K)		ep7_mul_monty(R, P, K)
+#elif EP_MUL == EP_LWNAF
+#define ep7_mul(R, P, K)		ep7_mul_lwnaf(R, P, K)
+#elif EP_MUL == EP_LWREG
+#define ep7_mul(R, P, K)		ep7_mul_lwreg(R, P, K)
+#endif
+
+/**
+ * Builds a precomputation table for multiplying a fixed prime elliptic point
+ * over a septic extension.
+ *
+ * @param[out] T				- the precomputation table.
+ * @param[in] P					- the point to multiply.
+ */
+#if EP_FIX == EP_BASIC
+#define ep7_mul_pre(T, P)		ep7_mul_pre_basic(T, P)
+#elif EP_FIX == EP_LWREG
+#define ep7_mul_pre(T, P)		ep7_mul_pre_lwreg(T, P)
+#elif EP_FIX == EP_COMBD
+#define ep7_mul_pre(T, P)		ep7_mul_pre_combd(T, P)
+#endif
+
+/**
+ * Multiplies a fixed prime elliptic point over a septic extension using a
+ * precomputation table. Computes R = [k]P.
+ *
+ * @param[out] R				- the result.
+ * @param[in] T					- the precomputation table.
+ * @param[in] K					- the integer.
+ */
+#if EP_FIX == EP_BASIC
+#define ep7_mul_fix(R, T, K)	ep7_mul_fix_basic(R, T, K)
+#elif EP_FIX == EP_LWREG
+#define ep7_mul_fix(R, T, K)	ep7_mul_fix_lwreg(R, T, K)
+#elif EP_FIX == EP_COMBD
+#define ep7_mul_fix(R, T, K)	ep7_mul_fix_combd(R, T, K)
+#endif
+
+/**
+ * Multiplies a point in an elliptic curve over a septic extension field by
+ * an unrestricted integer scalar. Computes R = [k]P.
+ *
+ * @param[out] R				- the result.
+ * @param[in] P					- the point to multiply.
+ * @param[in] K					- the integer.
+ */
+#define ep7_mul_big(R, P, K)	ep7_mul_basic(R, P, K)
 
 /**
  * Adds two points in an elliptic curve over a quartic extension field.
@@ -2205,6 +2380,575 @@ void ep3_pck(ep3_t r, const ep3_t p);
  * @return if the decompression was successful
  */
 int ep3_upk(ep3_t r, const ep3_t p);
+
+/**
+ * Initializes the elliptic curve over septic extension.
+ */
+void ep7_curve_init(void);
+
+/**
+ * Finalizes the elliptic curve over septic extension.
+ */
+void ep7_curve_clean(void);
+
+/**
+ * Returns the 'a' coefficient of the currently configured elliptic curve.
+ *
+ * @return the 'a' coefficient of the elliptic curve.
+ */
+fp_t *ep7_curve_get_a(void);
+
+/**
+ * Returns the 'b' coefficient of the currently configured elliptic curve.
+ *
+ * @param[out] b			- the 'b' coefficient of the elliptic curve.
+ */
+fp_t *ep7_curve_get_b(void);
+
+/**
+ * Returns a optimization identifier based on the 'a' coefficient of the curve.
+ *
+ * @return the optimization identifier.
+ */
+int ep7_curve_opt_a(void);
+
+/**
+ * Returns b optimization identifier based on the 'b' coefficient of the curve.
+ *
+ * @return the optimization identifier.
+ */
+int ep7_curve_opt_b(void);
+
+/**
+ * Multiplies a field element by the a-coefficient of the curve.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the field element to multiply.
+ */
+void ep7_curve_mul_a(fp7_t c, const fp7_t a);
+
+/**
+ * Multiplies a field element by the b-coefficient of the curve.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the field element to multiply.
+ */
+void ep7_curve_mul_b(fp7_t c, const fp7_t a);
+
+/**
+ * Tests if the configured elliptic curve is a twist.
+ *
+ * @return the type of the elliptic curve twist, 0 if non-twisted curve.
+ */
+int ep7_curve_is_twist(void);
+
+/**
+ * Returns the generator of the group of points in the elliptic curve.
+ *
+ * @param[out] g			- the returned generator.
+ */
+void ep7_curve_get_gen(ep7_t g);
+
+/**
+ * Returns the precomputation table for the generator.
+ *
+ * @return the table.
+ */
+ep7_t *ep7_curve_get_tab(void);
+
+/**
+ * Returns the order of the group of points in the elliptic curve.
+ *
+ * @param[out] n			- the returned order.
+ */
+void ep7_curve_get_ord(bn_t n);
+
+/**
+ * Returns the cofactor of the group order in the elliptic curve.
+ *
+ * @param[out] h			- the returned cofactor.
+ */
+void ep7_curve_get_cof(bn_t h);
+
+/**
+ * Configures an elliptic curve over a septic extension by its coefficients.
+ *
+ * @param[in] a			- the 'a' coefficient of the curve.
+ * @param[in] b			- the 'b' coefficient of the curve.
+ * @param[in] g			- the generator.
+ * @param[in] r			- the order of the group of points.
+ * @param[in] h			- the cofactor of the group order.
+ */
+void ep7_curve_set(const fp7_t a, const fp7_t b, const ep7_t g, const bn_t r,
+		const bn_t h);
+
+/**
+ * Configures an elliptic curve by twisting the curve over the base prime field.
+ *
+ * @param[in] type			- the type of twist (multiplicative or divisive).
+ */
+void ep7_curve_set_twist(int type);
+
+/**
+ * Tests if a point on an elliptic curve is at the infinity.
+ *
+ * @param[in] p				- the point to test.
+ * @return 1 if the point is at infinity, 0 otherise.
+ */
+int ep7_is_infty(const ep7_t p);
+
+/**
+ * Assigns an elliptic curve point to the point at infinity.
+ *
+ * @param[out] p			- the point to assign.
+ */
+void ep7_set_infty(ep7_t p);
+
+/**
+ * Copies the second argument to the first argument.
+ *
+ * @param[out] q			- the result.
+ * @param[in] p				- the elliptic curve point to copy.
+ */
+void ep7_copy(ep7_t r, const ep7_t p);
+
+/**
+ * Copies the second argument to the first argument if a bit is set, in
+ * constant time.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the elliptic curve point to copy.
+ * @param[in] bit			- the condition bit to evaluate.
+ */
+void ep7_copy_sec(ep7_t r, const ep7_t p, dig_t bit);
+
+/**
+ * Swaps two points if a bit is set, in constant time.
+ *
+ * @param[in,out] p			- the first point.
+ * @param[in,out] q			- the second point.
+ * @param[in] bit			- the condition bit to evaluate.
+ */
+void ep7_swap_sec(ep7_t p, ep7_t q, dig_t bit);
+
+/**
+ * Compares two elliptic curve points.
+ *
+ * @param[in] p				- the first elliptic curve point.
+ * @param[in] q				- the second elliptic curve point.
+ * @return RLC_EQ if p == q and RLC_NE if p != q.
+ */
+int ep7_cmp(const ep7_t p, const ep7_t q);
+
+/**
+ * Assigns a random value to an elliptic curve point.
+ *
+ * @param[out] p			- the elliptic curve point to assign.
+ */
+void ep7_rand(ep7_t p);
+
+/**
+ * Randomizes coordinates of an elliptic curve point.
+ *
+ * @param[out] r			- the blinded prime elliptic curve point.
+ * @param[in] p				- the prime elliptic curve point to blind.
+ */
+void ep7_blind(ep7_t r, const ep7_t p);
+
+/**
+ * Computes the right-hand side of the elliptic curve equation at the
+ * x-coordinate of a certain prime elliptic curve point.
+ *
+ * @param[out] rhs			- the result.
+ * @param[in] x				- the x-coordinate of the point.
+ */
+void ep7_rhs(fp7_t rhs, const fp7_t x);
+
+/**
+ * Tests if a point is in the curve.
+ *
+ * @param[in] p				- the point to test.
+ */
+int ep7_on_curve(const ep7_t p);
+
+/**
+ * Builds a precomputation table for multiplying a random prime elliptic point.
+ *
+ * @param[out] t			- the precomputation table.
+ * @param[in] p				- the point to multiply.
+ * @param[in] w				- the window width.
+ */
+void ep7_tab(ep7_t *t, const ep7_t p, int w);
+
+/**
+ * Prints an elliptic curve point.
+ *
+ * @param[in] p				- the elliptic curve point to print.
+ */
+void ep7_print(const ep7_t p);
+
+/**
+ * Returns the number of bytes necessary to store a prime elliptic curve point
+ * over a septic extension with optional point compression.
+ *
+ * @param[in] a				- the prime field element.
+ * @param[in] pack			- the flag to indicate compression.
+ * @return the number of bytes.
+ */
+size_t ep7_size_bin(const ep7_t a, int pack);
+
+/**
+ * Reads a prime elliptic curve point over a septic extension from a byte
+ * vector in big-endian format.
+ *
+ * @param[out] a			- the result.
+ * @param[in] bin			- the byte vector.
+ * @param[in] len			- the buffer capacity.
+ * @return RLC_OK if no errors occurred, RLC_ERR otherwise.
+ * @throw ERR_NO_VALID		- if the encoded point is invalid.
+ * @throw ERR_NO_BUFFER		- if the buffer capacity is invalid.
+ */
+int ep7_read_bin(ep7_t a, const uint8_t *bin, size_t len);
+
+/**
+ * Writes a prime elliptic curve pointer over a septic extension to a byte
+ * vector in big-endian format with optional point compression.
+ *
+ * @param[out] bin			- the byte vector.
+ * @param[in] len			- the buffer capacity.
+ * @param[in] a				- the prime elliptic curve point to write.
+ * @param[in] pack			- the flag to indicate compression.
+ * @throw ERR_NO_BUFFER		- if the buffer capacity is invalid.
+ */
+void ep7_write_bin(uint8_t *bin, size_t len, const ep7_t a, int pack);
+
+/**
+ * Negates a point represented in affine coordinates in an elliptic curve over
+ * a septic extension.
+ *
+ * @param[out] r			- the result.
+ * @param[out] p			- the point to negate.
+ */
+void ep7_neg(ep7_t r, const ep7_t p);
+
+/**
+ * Adds to points represented in affine coordinates in an elliptic curve over a
+ * septic extension.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the first point to add.
+ * @param[in] q				- the second point to add.
+ */
+void ep7_add_basic(ep7_t r, const ep7_t p, const ep7_t q);
+
+/**
+ * Adds to points represented in affine coordinates in an elliptic curve over a
+ * septic extension and returns the computed slope.
+ *
+ * @param[out] r			- the result.
+ * @param[out] s			- the slope, unchanged if the result is infinity.
+ * @param[in] p				- the first point to add.
+ * @param[in] q				- the second point to add.
+ */
+void ep7_add_slp_basic(ep7_t r, fp7_t s, const ep7_t p, const ep7_t q);
+
+/**
+ * Adds two points represented in projective coordinates in an elliptic curve
+ * over a septic extension.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the first point to add.
+ * @param[in] q				- the second point to add.
+ */
+void ep7_add_projc(ep7_t r, const ep7_t p, const ep7_t q);
+
+/**
+ * Adds two points represented in Jacobian coordinates in an elliptic curve
+ * over a septic extension.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the first point to add.
+ * @param[in] q				- the second point to add.
+ */
+void ep7_add_jacob(ep7_t r, const ep7_t p, const ep7_t q);
+
+ /**
+  * Subtracts a point in an elliptic curve over a septic extension from
+  * another.
+  *
+  * @param[out] r			- the result.
+  * @param[in] p			- the first point.
+  * @param[in] q			- the point to subtract.
+  */
+void ep7_sub(ep7_t r, const ep7_t p, const ep7_t q);
+
+/**
+ * Doubles a point represented in affine coordinates in an elliptic curve over
+ * a septic extension.
+ *
+ * @param[out] r			- the result.
+ * @param[int] p			- the point to double.
+ */
+void ep7_dbl_basic(ep7_t r, const ep7_t p);
+
+/**
+ * Doubles a point represented in affine coordinates in an elliptic curve over
+ * a septic extension and returns the computed slope.
+ *
+ * @param[out] r			- the result.
+ * @param[out] s			- the slope, unchanged if the result is infinity.
+ * @param[in] p				- the point to double.
+ */
+void ep7_dbl_slp_basic(ep7_t r, fp7_t s, const ep7_t p);
+
+/**
+ * Doubles a point represented in projective coordinates in an elliptic curve
+ * over a septic extension.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the point to double.
+ */
+void ep7_dbl_projc(ep7_t r, const ep7_t p);
+
+/**
+ * Doubles a point represented in Jacobian coordinates in an elliptic curve
+ * over a septic extension.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the point to double.
+ */
+void ep7_dbl_jacob(ep7_t r, const ep7_t p);
+
+/**
+ * Multiplies a prime elliptic point by an integer using the binary method.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the point to multiply.
+ * @param[in] k				- the integer.
+ */
+void ep7_mul_basic(ep7_t r, const ep7_t p, const bn_t k);
+
+/**
+ * Multiplies a prime elliptic point by an integer using the constant-time
+ * Montgomery ladder point multiplication method.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the point to multiply.
+ * @param[in] k				- the integer.
+ */
+void ep7_mul_monty(ep7_t r, const ep7_t p, const bn_t k);
+
+/**
+ * Multiplies a prime elliptic point by an integer using the w-NAF method.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the point to multiply.
+ * @param[in] k				- the integer.
+ */
+void ep7_mul_lwnaf(ep7_t r, const ep7_t p, const bn_t k);
+
+/**
+ * Multiplies a prime elliptic point by an integer using a regular method.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the point to multiply.
+ * @param[in] k				- the integer.
+ */
+void ep7_mul_lwreg(ep7_t r, const ep7_t p, const bn_t k);
+
+/**
+ * Multiplies the generator of an elliptic curve over a qaudratic extension.
+ *
+ * @param[out] r			- the result.
+ * @param[in] k				- the integer.
+ */
+void ep7_mul_gen(ep7_t r, const bn_t k);
+
+/**
+ * Multiplies a prime elliptic point by a small integer.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the point to multiply.
+ * @param[in] k				- the integer.
+ */
+void ep7_mul_dig(ep7_t r, const ep7_t p, const dig_t k);
+
+/**
+ * Multiplies a point in an elliptic curve over a septic extension field by
+ * the curve cofactor or a small multiple for which a short vector exists.
+ * In short, it takes a point in the curve to the large prime-order subgroup.
+ *
+ * @param[out] R				- the result.
+ * @param[in] P					- the point to multiply.
+ */
+void ep7_mul_cof(ep7_t r, const ep7_t p);
+
+/**
+ * Builds a precomputation table for multiplying a fixed prime elliptic point
+ * using the single-table comb method.
+ *
+ * @param[out] t			- the precomputation table.
+ * @param[in] p				- the point to multiply.
+ */
+void ep7_mul_pre_basic(ep7_t *t, const ep7_t p);
+
+/**
+ * Builds a precomputation table for multiplying a fixed prime elliptic point
+ * using the regular signed comb method.
+ *
+ * @param[out] t			- the precomputation table.
+ * @param[in] p				- the point to multiply.
+ */
+void ep7_mul_pre_lwreg(ep7_t *t, const ep7_t p);
+
+/**
+ * Builds a precomputation table for multiplying a fixed prime elliptic point
+ * using the double-table comb method.
+ *
+ * @param[out] t			- the precomputation table.
+ * @param[in] p				- the point to multiply.
+ */
+void ep7_mul_pre_combd(ep7_t *t, const ep7_t p);
+
+/**
+ * Multiplies a fixed prime elliptic point using a precomputation table and
+ * the single-table comb method.
+ *
+ * @param[out] r			- the result.
+ * @param[in] t				- the precomputation table.
+ * @param[in] k				- the integer.
+ */
+void ep7_mul_fix_basic(ep7_t r, const ep7_t *t, const bn_t k);
+
+/**
+ * Multiplies a fixed prime elliptic point using a precomputation table and the
+ * regular signed comb method, which runs in constant time.
+ *
+ * @param[out] r			- the result.
+ * @param[in] t				- the precomputation table.
+ * @param[in] k				- the integer.
+ */
+void ep7_mul_fix_lwreg(ep7_t r, const ep7_t *t, const bn_t k);
+
+/**
+ * Multiplies a fixed prime elliptic point using a precomputation table and
+ * the double-table comb method.
+ *
+ * @param[out] r			- the result.
+ * @param[in] t				- the precomputation table.
+ * @param[in] k				- the integer.
+ */
+void ep7_mul_fix_combd(ep7_t r, const ep7_t *t, const bn_t k);
+
+/**
+ * Multiplies and adds two prime elliptic curve points simultaneously by
+ * interleaving w-NAFs. Computes R = [k]P + [m]Q.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the first point to multiply.
+ * @param[in] k				- the first integer.
+ * @param[in] q				- the second point to multiply.
+ * @param[in] m				- the second integer,
+ */
+void ep7_mul_sim(ep7_t r, const ep7_t p, const bn_t k, const ep7_t q, const bn_t m);
+
+/**
+ * Multiplies simultaneously elements from a prime elliptic curve.
+ * Computes R = \Sum_i=0..n k_iP_i.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p			- the points to multiply.
+ * @param[in] k			- the integer scalars.
+ * @param[in] n			- the number of elements to multiply.
+ */
+void ep7_mul_sim_lot(ep7_t r, const ep7_t p[], const bn_t k[], size_t n);
+
+/**
+ * Multiplies and adds the generator and a prime elliptic curve point
+ * simultaneously. Computes R = [k]G + [l]Q.
+ *
+ * @param[out] r			- the result.
+ * @param[in] k				- the first integer.
+ * @param[in] q				- the second point to multiply.
+ * @param[in] m				- the second integer,
+ */
+void ep7_mul_sim_gen(ep7_t r, const bn_t k, const ep7_t q, const bn_t m);
+
+/**
+ * Multiplies prime elliptic curve points by small scalars.
+ * Computes R = \sum k_iP_i.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the points to multiply.
+ * @param[in] k				- the small scalars.
+ * @param[in] len			- the number of points to multiply.
+ */
+void ep7_mul_sim_dig(ep7_t r, const ep7_t p[], const dig_t k[], size_t len);
+
+/**
+ * Converts a point to affine coordinates.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the point to convert.
+ */
+void ep7_norm(ep7_t r, const ep7_t p);
+
+/**
+ * Converts multiple points to affine coordinates.
+ *
+ * @param[out] r			- the result.
+ * @param[in] t				- the points to convert.
+ * @param[in] n				- the number of points.
+ */
+void ep7_norm_sim(ep7_t *r, const ep7_t *t, int n);
+
+/**
+ * Maps a byte array to a point in an elliptic curve over a septic extension.
+ *
+ * @param[out] p			- the result.
+ * @param[in] msg			- the byte array to map.
+ * @param[in] len			- the array length in bytes.
+ */
+void ep7_map(ep7_t p, const uint8_t *msg, size_t len);
+
+/**
+ * Computes a power of the Galbraith-Lin-Scott homomorphism of a point
+ * represented in affine coordinates on a twisted elliptic curve over a
+ * septic extension. That is, Psi^i(P) = Twist(Frob^i(Untwist(P))). On the
+ * subgroup of prime order, it acts as multiplication by p^i.
+ *
+ * @param[out] r			- the result in affine coordinates.
+ * @param[in] p				- a point in affine coordinates.
+ * @param[in] i				- the power of the Frobenius map.
+ */
+void ep7_frb(ep7_t r, const ep7_t p, int i);
+
+/**
+ * Computes the endomorphism used for GLS scalar multiplication of a point in
+ * an elliptic curve over a septic extension. The endomorphism acts as
+ * multiplication by -3u on SG18 curves and u otherwise, where u is the curve parameter.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the point to map.
+ */
+void ep7_psi(ep7_t r, const ep7_t p);
+
+/**
+ * Compresses a point in an elliptic curve over a septic extension.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the point to compress.
+ */
+void ep7_pck(ep7_t r, const ep7_t p);
+
+/**
+ * Decompresses a point in an elliptic curve over a septic extension.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the point to decompress.
+ * @return if the decompression was successful
+ */
+int ep7_upk(ep7_t r, const ep7_t p);
 
 /**
  * Initializes the elliptic curve over quartic extension.

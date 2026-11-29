@@ -780,6 +780,23 @@
 /** @} */
 #endif
 
+#if FP_PRIME == 688
+/**
+ * Parameters for the 688-bit BLS curve with embedding degree 42, the inner
+ * curve of a 2-chain at the 256-bit security level.
+ */
+/** @{ */
+#define B42_P688_A		"0"
+#define B42_P688_B		"1"
+#define B42_P688_X		"5F36574449C07F2CEAC89CA5394E0B6C0C214371CE35619ECB4B8EBA8D52713ABC1BADBA81B7843C6CC080858C46097F0C8800A3E08E399102A5766EB0D9F1E0F03C72C8B330B873B681F376E2165F3B165A2A3DD23E"
+#define B42_P688_Y		"8A2B61A9ACA7F1EDF41A9E2E92F393A9AB7523D2B4CF93FB6FC2CBE6A6B0ED34FAA7EC122099D5262727DCD6E31701F376296498B8F8C940D563C9C8A3F0C0D7C38118802CADC661E6B13014A5D3B846AC27F33AC720"
+#define B42_P688_R		"1E0F4AFD460F1A885C9D525EDEF8536B7A2C863FFC40C78F55E4A95E87089B7B15B556D7FCD8226BE72BBD09240FBC15DFFB01A262917ED4DDC000329700000001"
+#define B42_P688_H		"694B7B0568A77CF197AE017B290C000000000000000"
+#define B42_P688_BETA	"177634A6702875A7904D4FB25F4BE61457F13DCA84E7B5A8CCB53A8A5C3B7C3A723885011F3E6C8B9935CBC5FDF537530C6CC312FF1985C74BC0AE48A399DDF8B3EC64B5F5DF1306588000000000000000"
+#define B42_P688_LAMB	"1E0F4AFD460F1A885C9D525EDEF8536B7A2C863FFC40C78F55E4A9304CAD56E61B4D23879B001B794C27A2027530689714D7102EFCABA9E33E7FFFF79180000000"
+/** @} */
+#endif
+
 #if FP_PRIME == 1023
 /**
  * Parameters for the 1023-bit Cocks-Pinch curve with embedding degree 12,
@@ -1507,6 +1524,14 @@ int ep_param_set(int param) {
 				twist = RLC_EP_MTYPE;
 				break;
 #endif
+#if FP_PRIME == 688
+			case B42_P688:
+				EP_ASSIGNK(B42_P688, B42_688);
+				endom = 1;
+				pairf = EP_B42;
+				twist = RLC_EP_MTYPE;
+				break;
+#endif
 #if FP_PRIME == 1023
 			case CP12_P1023:
 				EP_ASSIGNK(CP12_P1023, CP12_1023);
@@ -1706,6 +1731,9 @@ int ep_param_set(int param) {
 			case EP_CP24:
 				ep4_curve_set_twist(twist);
 				break;
+			case EP_B42:
+				ep7_curve_set_twist(twist);
+				break;
 			case EP_B48:
 				ep8_curve_set_twist(twist);
 				break;
@@ -1866,6 +1894,8 @@ int ep_param_set_any_endom(void) {
 	r = ep_param_set(AFG16_P766);
 #elif FP_PRIME == 768
 	r = ep_param_set(FM18_P768);
+#elif FP_PRIME == 688
+	r = ep_param_set(B42_P688);
 #elif FP_PRIME == 1023
 	r = ep_param_set(CP12_P1023);
 #elif FP_PRIME == 1150
@@ -1961,6 +1991,8 @@ int ep_param_set_any_pairf(void) {
 	r = ep_param_set(AFG16_P766);
 #elif FP_PRIME == 768
 	r = ep_param_set(FM18_P768);
+#elif FP_PRIME == 688
+	r = ep_param_set(B42_P688);
 #elif FP_PRIME == 1023
 	r = ep_param_set(CP12_P1023);
 #elif FP_PRIME == 1150
@@ -2123,6 +2155,9 @@ void ep_param_print(void) {
 		case CP24_P1381:
 			util_banner("Curve CP24-P1381:", 0);
 			break;
+		case B42_P688:
+			util_banner("Curve B42-P688:", 0);
+			break;
 		case SS_P1536:
 			util_banner("Curve SS-P1536:", 0);
 			break;
@@ -2215,6 +2250,7 @@ int ep_param_level(void) {
 		case B48_P575:
 		case SG54_P569:
 		case CP24_P1381:
+		case B42_P688:
 			return 256;
 		case BN_P638:
 		case B12_P638:

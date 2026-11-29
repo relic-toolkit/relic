@@ -195,6 +195,8 @@ enum {
 	K18_P638,
     /** Scott-Guillevic curve with embedding degree 18. */
     SG18_P638,
+	/** Barreto-Lynn-Scott curve with embedding degree 42 (2-chain inner curve). */
+	B42_P688,
 	/** New family with embeeding degree 16. */
 	N16_P765,
 	/* Fotiadis-Martindale with embedding degree 16. */
