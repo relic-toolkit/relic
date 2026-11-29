@@ -52,7 +52,7 @@ TMPL_PP_LIN(8, fp2);
  * parameter itself, and there are no final lines.
  */
 /** @{ */
-#define TMPL_PP_PAR_8(A)			/* No change of the parameter. */
+#define TMPL_PP_PAR_8(A, N)	/* No change of the parameter. */
 #define TMPL_PP_PRE_FIN_8(T, Y, J, L, R, Q, E)	/* No final lines. */
 #define TMPL_PP_FIX_FIN_8(R, L, T, J, P, D, G)	/* No final lines. */
 /** @} */

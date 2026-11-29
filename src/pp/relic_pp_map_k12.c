@@ -115,11 +115,11 @@ TMPL_PP_LIN(12, fp2);
  * @param[out] y			- the coefficients of y_P.
  * @param[in,out] j			- the number of lines in the table.
  * @param[out] l			- a scratch line.
- * @param[in,out] r			- the point T, the multiple of Q.
+ * @param[in,out] r			- the chains, the multiples of Q.
  * @param[in] q				- the fixed point of G_2.
  * @param[in] e				- the point (1, 1).
  */
-static void pp_pre_fin_k12(fp2_t *t, fp2_t *y, int *j, fp12_t l, ep2_t r,
+static void pp_pre_fin_k12(fp2_t *t, fp2_t *y, int *j, fp12_t l, ep2_t *r,
 		const ep2_t q, const ep_t e) {
 	ep2_t q1, q2;
 
@@ -139,10 +139,10 @@ static void pp_pre_fin_k12(fp2_t *t, fp2_t *y, int *j, fp12_t l, ep2_t r,
 		ep2_neg(q2, q2);
 
 		fp12_zero(l);
-		pp_add_k12(l, r, q1, e);
+		pp_add_k12(l, r[0], q1, e);
 		pp_rec_k12(t, y, j, l);
 		fp12_zero(l);
-		pp_add_k12(l, r, q2, e);
+		pp_add_k12(l, r[0], q2, e);
 		pp_rec_k12(t, y, j, l);
 	} RLC_CATCH_ANY {
 		RLC_THROW(ERR_CAUGHT);
@@ -177,10 +177,10 @@ static void pp_fix_fin_k12(fp12_t r, fp12_t l, const fp2_t *t, int *j,
  */
 /** @{ */
 #define TMPL_PP_FIN_12(R, T, Q, P, M)	pp_fin_k12(R, T, Q, P, M);
-#define TMPL_PP_PAR_12(A)													\
+#define TMPL_PP_PAR_12(A, N)												\
 	if (ep_curve_is_pairf() == EP_BN) {										\
-		bn_mul_dig(A, A, 6);												\
-		bn_add_dig(A, A, 2);												\
+		bn_mul_dig(A[0], A[0], 6);											\
+		bn_add_dig(A[0], A[0], 2);											\
 	}
 #define TMPL_PP_PRE_FIN_12(T, Y, J, L, R, Q, E)								\
 	pp_pre_fin_k12(T, Y, J, L, R, Q, E);

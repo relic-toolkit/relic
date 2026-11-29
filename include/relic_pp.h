@@ -62,6 +62,13 @@
 /** @} */
 
 /**
+ * Maximum number of parameters of the optimal ate Miller loop, one per chain:
+ * one for curves in a family and four for Cocks-Pinch curves of embedding
+ * degree 12, from a short vector of a lattice of dimension phi(12) = 4.
+ */
+#define RLC_PP_CHAINS		4
+
+/**
  * Number of twist field elements in the table of a fixed argument for a
  * Miller loop parameter of B bits: two per line, for a doubling per bit, an
  * addition per nonzero digit of the NAF and up to three final lines.

@@ -244,9 +244,9 @@ static void pp_fix_fin_k18(fp18_t r, fp18_t l, const fp3_t *t, int *j,
  */
 /** @{ */
 #define TMPL_PP_FIN_18(R, T, Q, P, M)	pp_fin_k18(R, T, Q, P, M);
-#define TMPL_PP_PAR_18(A)			/* No change of the parameter. */
+#define TMPL_PP_PAR_18(A, N)	/* No change of the parameter. */
 #define TMPL_PP_PRE_FIN_18(T, Y, J, L, R, Q, E)								\
-	pp_pre_fin_k18(T, Y, J, L, R, Q, E);
+	pp_pre_fin_k18(T, Y, J, L, R[0], Q, E);
 #define TMPL_PP_FIX_FIN_18(R, L, T, J, P, D, G)							\
 	pp_fix_fin_k18(R, L, T, J, P, D, G);
 /** @} */

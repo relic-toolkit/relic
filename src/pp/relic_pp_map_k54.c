@@ -177,9 +177,9 @@ static void pp_fix_fin_k54(fp54_t r, fp54_t l, const fp9_t *t, int *j,
  * parameter itself, followed by the final lines of SG54 curves.
  */
 /** @{ */
-#define TMPL_PP_PAR_54(A)			/* No change of the parameter. */
+#define TMPL_PP_PAR_54(A, N)	/* No change of the parameter. */
 #define TMPL_PP_PRE_FIN_54(T, Y, J, L, R, Q, E)								\
-	pp_pre_fin_k54(T, Y, J, L, R, Q, E);
+	pp_pre_fin_k54(T, Y, J, L, R[0], Q, E);
 #define TMPL_PP_FIX_FIN_54(R, L, T, J, P, D, G)							\
 	pp_fix_fin_k54(R, L, T, J, P, D, G);
 /** @} */

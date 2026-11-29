@@ -47,9 +47,9 @@
  * order, and there are no final lines.
  */
 /** @{ */
-#define TMPL_PP_PAR_2(A)													\
-	ep_curve_get_ord(A);													\
-	bn_sub_dig(A, A, 1);
+#define TMPL_PP_PAR_2(A, N)													\
+	ep_curve_get_ord(A[0]);													\
+	bn_sub_dig(A[0], A[0], 1);
 #define TMPL_PP_FIN_2(R, T, Q, P, M)	/* No final lines. */
 #define TMPL_PP_FIX_FIN_2(R, L, T, J, P, D, G)	/* No final lines. */
 /** @} */

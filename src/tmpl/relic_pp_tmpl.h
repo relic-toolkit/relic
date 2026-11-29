@@ -899,21 +899,47 @@
 /** @} */
 
 /**
+ * Selects how the Miller loop of degree K starts its chain I: at the I-th
+ * power of the Frobenius of the point Q of G_2. Degree 2 has a single chain,
+ * started at Q.
+ *
+ * @param[out] R		- the starting point of the chain.
+ * @param[in] Q			- the point of G_2, in affine coordinates.
+ * @param[in] I			- the index of the chain.
+ */
+/** @{ */
+#define TMPL_PP_CHN_2(R, Q, I)	ep_copy(R, Q);
+#define TMPL_PP_CHN_8(R, Q, I)	ep2_frb(R, Q, I);
+#define TMPL_PP_CHN_12(R, Q, I)	ep2_frb(R, Q, I);
+#define TMPL_PP_CHN_16(R, Q, I)	ep4_frb(R, Q, I);
+#define TMPL_PP_CHN_18(R, Q, I)	ep3_frb(R, Q, I);
+#define TMPL_PP_CHN_24(R, Q, I)	ep4_frb(R, Q, I);
+#define TMPL_PP_CHN_48(R, Q, I)	ep8_frb(R, Q, I);
+#define TMPL_PP_CHN_54(R, Q, I)	ep9_frb(R, Q, I);
+/** @} */
+
+/**
  * Defines a template for the Miller loop of pairings of type G_2 x G_1 over
- * the bits of a given parameter represented in sparse form.
+ * the bits of n parameters represented in sparse form, one chain each. Chain
+ * k of each pair runs over the k-th Frobenius of its point of G_2, so that
+ * the loop computes the product of f_{a_k,Frob^k(Q)}(P), as the optimal ate
+ * pairing of curves without a family needs. The chains share the squarings
+ * and leave aQ for a single chain, or the multiple of each Frobenius in t,
+ * n entries per pair. The accumulator r must be one on entry.
  *
  * @param[in] K			- the embedding degree.
  * @param[in] C			- the prefix of the twisted curve.
  */
 #define TMPL_PP_MIL(K, C)													\
 	static void pp_mil_k##K(fp##K##_t r, C##_t *t, C##_t *q, ep_t *p, int m,\
-			bn_t a) {														\
+			bn_t *a, int n) {												\
 		fp##K##_t l;														\
 		ep_t *_p = NULL;													\
-		C##_t *_q = NULL;													\
-		size_t len = bn_bits(a) + 1;										\
-		int i, j;															\
-		int8_t s[RLC_FP_BITS + 1];											\
+		C##_t *_q = NULL, *_n = NULL;										\
+		size_t len = 0, _l[RLC_PP_CHAINS];									\
+		int8_t s[RLC_PP_CHAINS][RLC_FP_BITS + 1];							\
+		int i, j, k, c, one = 1;											\
+		bn_t b;																\
 																			\
 		if (m == 0) {														\
 			return;															\
@@ -921,65 +947,77 @@
 																			\
 		/* Allocate after the early return, so that it does not leak. */	\
 		_p = RLC_ALLOCA(ep_t, m);											\
-		_q = RLC_ALLOCA(C##_t, m);											\
+		_q = RLC_ALLOCA(C##_t, 2 * m * n);									\
+		_n = _q + m * n;													\
 																			\
 		fp##K##_null(l);													\
+		bn_null(b);															\
 		for (j = 0; j < m; j++) {											\
 			ep_null(_p[j]);													\
+		}																	\
+		for (j = 0; j < 2 * m * n; j++) {									\
 			C##_null(_q[j]);												\
 		}																	\
 																			\
 		RLC_TRY {															\
 			fp##K##_new(l);													\
+			bn_new(b);														\
 			for (j = 0; j < m; j++) {										\
 				ep_new(_p[j]);												\
-				C##_new(_q[j]);												\
-				C##_copy(t[j], q[j]);										\
-				C##_neg(_q[j], q[j]);										\
 				TMPL_PP_MIL_P_##K(_p[j], p[j])								\
+			}																\
+			for (j = 0; j < 2 * m * n; j++) {								\
+				C##_new(_q[j]);												\
+			}																\
+			for (k = 0; k < n; k++) {										\
+				bn_abs(b, a[k]);											\
+				_l[k] = RLC_FP_BITS + 1;									\
+				bn_rec_naf(s[k], &_l[k], b, 2);								\
+				len = RLC_MAX(len, _l[k]);									\
+			}																\
+			/* Chain k of pair j starts at the k-th Frobenius of its point,	\
+			 * negated for a negative parameter, so that T = aQ and the		\
+			 * function differs from f_{a,Q} by vertical lines only. */		\
+			for (j = 0; j < m; j++) {										\
+				for (k = 0; k < n; k++) {									\
+					c = j * n + k;											\
+					TMPL_PP_CHN_##K(_q[c], q[j], k)							\
+					if (bn_sign(a[k]) == RLC_NEG) {							\
+						C##_neg(_q[c], _q[c]);								\
+					}														\
+					C##_neg(_n[c], _q[c]);									\
+					C##_copy(t[c], _q[c]);									\
+				}															\
 			}																\
 																			\
 			fp##K##_zero(l);												\
-			bn_rec_naf(s, &len, a, 2);										\
-			pp_dbl_k##K(r, t[0], t[0], _p[0]);								\
-			for (j = 1; j < m; j++) {										\
-				pp_dbl_k##K(l, t[j], t[j], _p[j]);							\
-				fp##K##_mul_dxs(r, r, l);									\
-			}																\
-			if (s[len - 2] > 0) {											\
-				for (j = 0; j < m; j++) {									\
-					pp_add_k##K(l, t[j], q[j], p[j]);						\
-					fp##K##_mul_dxs(r, r, l);								\
+			for (i = len - 2; i >= 0; i--) {								\
+				if (!one) {													\
+					fp##K##_sqr(r, r);										\
 				}															\
-			}																\
-			if (s[len - 2] < 0) {											\
 				for (j = 0; j < m; j++) {									\
-					pp_add_k##K(l, t[j], _q[j], p[j]);						\
-					fp##K##_mul_dxs(r, r, l);								\
-				}															\
-			}																\
-																			\
-			for (i = len - 3; i >= 0; i--) {								\
-				fp##K##_sqr(r, r);											\
-				for (j = 0; j < m; j++) {									\
-					pp_dbl_k##K(l, t[j], t[j], _p[j]);						\
-					fp##K##_mul_dxs(r, r, l);								\
-					if (s[i] > 0) {											\
-						pp_add_k##K(l, t[j], q[j], p[j]);					\
-						fp##K##_mul_dxs(r, r, l);							\
+					for (k = 0; k < n; k++) {								\
+						/* Each chain starts at its own top digit. */		\
+						if (i > (int)_l[k] - 2) {							\
+							continue;										\
+						}													\
+						c = j * n + k;										\
+						if (one) {											\
+							pp_dbl_k##K(r, t[c], t[c], _p[j]);				\
+							one = 0;										\
+						} else {											\
+							pp_dbl_k##K(l, t[c], t[c], _p[j]);				\
+							fp##K##_mul_dxs(r, r, l);						\
+						}													\
+						if (s[k][i] > 0) {									\
+							pp_add_k##K(l, t[c], _q[c], p[j]);				\
+							fp##K##_mul_dxs(r, r, l);						\
+						}													\
+						if (s[k][i] < 0) {									\
+							pp_add_k##K(l, t[c], _n[c], p[j]);				\
+							fp##K##_mul_dxs(r, r, l);						\
+						}													\
 					}														\
-					if (s[i] < 0) {											\
-						pp_add_k##K(l, t[j], _q[j], p[j]);					\
-						fp##K##_mul_dxs(r, r, l);							\
-					}														\
-				}															\
-			}																\
-																			\
-			/* For a negative parameter, f_{a,Q} = 1/f_{|a|,Q} and T = aQ. */\
-			if (bn_sign(a) == RLC_NEG) {									\
-				fp##K##_inv_cyc(r, r);										\
-				for (j = 0; j < m; j++) {									\
-					C##_neg(t[j], t[j]);									\
 				}															\
 			}																\
 		}																	\
@@ -988,8 +1026,11 @@
 		}																	\
 		RLC_FINALLY {														\
 			fp##K##_free(l);												\
+			bn_free(b);														\
 			for (j = 0; j < m; j++) {										\
 				ep_free(_p[j]);												\
+			}																\
+			for (j = 0; j < 2 * m * n; j++) {								\
 				C##_free(_q[j]);											\
 			}																\
 			RLC_FREE(_p);													\
@@ -1324,22 +1365,27 @@
 #define TMPL_PP_MAP_MIL(K, C, N)											\
 	void pp_map_##N##_k##K(fp##K##_t r, const ep_t p, const C##_t q) {		\
 		ep_t _p[1];															\
-		C##_t t[1], _q[1];													\
-		bn_t a;																\
+		C##_t t[RLC_PP_CHAINS], _q[1];										\
+		bn_t a[RLC_PP_CHAINS];												\
+		int i, n = 1;														\
 																			\
 		ep_null(_p[0]);														\
 		C##_null(_q[0]);													\
-		C##_null(t[0]);														\
-		bn_null(a);															\
+		for (i = 0; i < RLC_PP_CHAINS; i++) {								\
+			C##_null(t[i]);													\
+			bn_null(a[i]);													\
+		}																	\
 																			\
 		RLC_TRY {															\
 			ep_new(_p[0]);													\
 			C##_new(_q[0]);													\
-			C##_new(t[0]);													\
-			bn_new(a);														\
+			for (i = 0; i < RLC_PP_CHAINS; i++) {							\
+				C##_new(t[i]);												\
+				bn_new(a[i]);												\
+			}																\
 																			\
-			fp_prime_get_par(a);											\
-			TMPL_PP_PAR_##K(a)												\
+			fp_prime_get_par(a[0]);											\
+			TMPL_PP_PAR_##K(a, n)											\
 			fp##K##_set_dig(r, 1);											\
 																			\
 			ep_norm(_p[0], p);												\
@@ -1347,7 +1393,7 @@
 																			\
 			if (!ep_is_infty(_p[0]) && !C##_is_infty(_q[0])) {				\
 				/* r = f_{a,Q}(P). */										\
-				pp_mil_k##K(r, t, _q, _p, 1, a);							\
+				pp_mil_k##K(r, t, _q, _p, 1, a, n);							\
 				TMPL_PP_FIN_##K(r, t, _q, _p, 1)							\
 				pp_exp_k##K(r, r);											\
 			}																\
@@ -1358,8 +1404,10 @@
 		RLC_FINALLY {														\
 			ep_free(_p[0]);													\
 			C##_free(_q[0]);												\
-			C##_free(t[0]);													\
-			bn_free(a);														\
+			for (i = 0; i < RLC_PP_CHAINS; i++) {							\
+				C##_free(t[i]);												\
+				bn_free(a[i]);												\
+			}																\
 		}																	\
 	}
 
@@ -1375,22 +1423,31 @@
 	void pp_map_sim_##N##_k##K(fp##K##_t r, const ep_t *p, const C##_t *q,	\
 			int m) {														\
 		ep_t *_p = RLC_ALLOCA(ep_t, m);										\
-		C##_t *t = RLC_ALLOCA(C##_t, m), *_q = RLC_ALLOCA(C##_t, m);		\
-		bn_t a;																\
-		int i, j;															\
+		C##_t *t = RLC_ALLOCA(C##_t, RLC_PP_CHAINS * m);					\
+		C##_t *_q = RLC_ALLOCA(C##_t, m);									\
+		bn_t a[RLC_PP_CHAINS];												\
+		int i, j, n = 1;													\
 																			\
-		bn_null(a);															\
+		for (i = 0; i < RLC_PP_CHAINS; i++) {								\
+			bn_null(a[i]);													\
+		}																	\
 		for (i = 0; i < m; i++) {											\
 			ep_null(_p[i]);													\
 			C##_null(_q[i]);												\
+		}																	\
+		for (i = 0; i < RLC_PP_CHAINS * m; i++) {							\
 			C##_null(t[i]);													\
 		}																	\
 																			\
 		RLC_TRY {															\
-			bn_new(a);														\
+			for (i = 0; i < RLC_PP_CHAINS; i++) {							\
+				bn_new(a[i]);												\
+			}																\
 			for (i = 0; i < m; i++) {										\
 				ep_new(_p[i]);												\
 				C##_new(_q[i]);												\
+			}																\
+			for (i = 0; i < RLC_PP_CHAINS * m; i++) {						\
 				C##_new(t[i]);												\
 			}																\
 																			\
@@ -1402,13 +1459,13 @@
 				}															\
 			}																\
 																			\
-			fp_prime_get_par(a);											\
-			TMPL_PP_PAR_##K(a)												\
+			fp_prime_get_par(a[0]);											\
+			TMPL_PP_PAR_##K(a, n)											\
 			fp##K##_set_dig(r, 1);											\
 																			\
 			if (j > 0) {													\
 				/* r = f_{a,Q}(P). */										\
-				pp_mil_k##K(r, t, _q, _p, j, a);							\
+				pp_mil_k##K(r, t, _q, _p, j, a, n);							\
 				TMPL_PP_FIN_##K(r, t, _q, _p, j)							\
 				pp_exp_k##K(r, r);											\
 			}																\
@@ -1417,10 +1474,14 @@
 			RLC_THROW(ERR_CAUGHT);											\
 		}																	\
 		RLC_FINALLY {														\
-			bn_free(a);														\
+			for (i = 0; i < RLC_PP_CHAINS; i++) {							\
+				bn_free(a[i]);												\
+			}																\
 			for (i = 0; i < m; i++) {										\
 				ep_free(_p[i]);												\
 				C##_free(_q[i]);											\
+			}																\
+			for (i = 0; i < RLC_PP_CHAINS * m; i++) {						\
 				C##_free(t[i]);												\
 			}																\
 			RLC_FREE(_p);													\
@@ -1484,7 +1545,8 @@
  * with a fixed point of G_2. It runs the Miller loop of TMPL_PP_MIL on Q
  * alone, recording each line at the point (1, 1), and then the final lines
  * of TMPL_PP_PRE_FIN_K, before normalizing all lines with a simultaneous
- * inversion. TMPL_PP_PAR_K adjusts the loop parameter of the family.
+ * inversion. TMPL_PP_PAR_K adjusts the loop parameters of the family, and
+ * the lines of the chains follow the order of TMPL_PP_MIL.
  *
  * @param[in] K			- the embedding degree.
  * @param[in] C			- the prefix of the twisted curve.
@@ -1493,27 +1555,33 @@
 #define TMPL_PP_MAP_PRE(K, C, F)											\
 	void pp_map_pre_k##K(F##_t *t, const C##_t q) {							\
 		F##_t *y = RLC_ALLOCA(F##_t, RLC_PP_TABLE_K##K / 2);				\
-		C##_t r, _q, n;														\
+		C##_t _q, r[RLC_PP_CHAINS], b[RLC_PP_CHAINS], n[RLC_PP_CHAINS];		\
 		fp##K##_t l;														\
 		ep_t e;																\
-		bn_t a;																\
-		size_t len = RLC_FP_BITS + 1;										\
-		int8_t s[RLC_FP_BITS + 1];											\
-		int i, j = 0;														\
+		bn_t a[RLC_PP_CHAINS];												\
+		size_t len = 0, _l[RLC_PP_CHAINS];									\
+		int8_t s[RLC_PP_CHAINS][RLC_FP_BITS + 1];							\
+		int i, j = 0, k, c = 1;												\
 																			\
-		C##_null_all(r, _q, n);												\
+		C##_null(_q);														\
 		fp##K##_null(l);													\
 		ep_null(e);															\
-		bn_null(a);															\
+		for (k = 0; k < RLC_PP_CHAINS; k++) {								\
+			C##_null_all(r[k], b[k], n[k]);									\
+			bn_null(a[k]);													\
+		}																	\
 		for (i = 0; i < RLC_PP_TABLE_K##K / 2; i++) {						\
 			F##_null(y[i]);													\
 		}																	\
 																			\
 		RLC_TRY {															\
-			C##_new_all(r, _q, n);											\
+			C##_new(_q);													\
 			fp##K##_new(l);													\
 			ep_new(e);														\
-			bn_new(a);														\
+			for (k = 0; k < RLC_PP_CHAINS; k++) {							\
+				C##_new_all(r[k], b[k], n[k]);								\
+				bn_new(a[k]);												\
+			}																\
 			for (i = 0; i < RLC_PP_TABLE_K##K / 2; i++) {					\
 				F##_new(y[i]);												\
 			}																\
@@ -1526,25 +1594,37 @@
 				fp_set_dig(e->y, 1);										\
 				fp_set_dig(e->z, 1);										\
 				e->coord = EC_AFFIN;										\
-				fp_prime_get_par(a);										\
-				TMPL_PP_PAR_##K(a)											\
-				bn_rec_naf(s, &len, a, 2);									\
-				C##_copy(r, _q);											\
-				C##_neg(n, _q);												\
+				fp_prime_get_par(a[0]);										\
+				TMPL_PP_PAR_##K(a, c)										\
+				/* Start the chains as the Miller loop of TMPL_PP_MIL. */	\
+				for (k = 0; k < c; k++) {									\
+					_l[k] = RLC_FP_BITS + 1;								\
+					TMPL_PP_CHN_##K(b[k], _q, k)							\
+					if (bn_sign(a[k]) == RLC_NEG) {							\
+						C##_neg(b[k], b[k]);								\
+						bn_neg(a[k], a[k]);									\
+					}														\
+					bn_rec_naf(s[k], &_l[k], a[k], 2);						\
+					len = RLC_MAX(len, _l[k]);								\
+					C##_copy(r[k], b[k]);									\
+					C##_neg(n[k], b[k]);									\
+				}															\
 																			\
 				for (i = len - 2; i >= 0; i--) {							\
-					fp##K##_zero(l);										\
-					pp_dbl_k##K(l, r, r, e);								\
-					pp_rec_k##K(t, y, &j, l);								\
-					if (s[i] != 0) {										\
+					for (k = 0; k < c; k++) {								\
+						if (i > (int)_l[k] - 2) {							\
+							continue;										\
+						}													\
 						fp##K##_zero(l);									\
-						pp_add_k##K(l, r, s[i] > 0 ? _q : n, e);			\
+						pp_dbl_k##K(l, r[k], r[k], e);						\
 						pp_rec_k##K(t, y, &j, l);							\
+						if (s[k][i] != 0) {									\
+							fp##K##_zero(l);								\
+							pp_add_k##K(l, r[k], s[k][i] > 0 ? b[k] : n[k],	\
+									e);										\
+							pp_rec_k##K(t, y, &j, l);						\
+						}													\
 					}														\
-				}															\
-				/* For a negative parameter, T = aQ. */						\
-				if (bn_sign(a) == RLC_NEG) {								\
-					C##_neg(r, r);											\
 				}															\
 				TMPL_PP_PRE_FIN_##K(t, y, &j, l, r, _q, e)					\
 																			\
@@ -1560,10 +1640,13 @@
 			RLC_THROW(ERR_CAUGHT);											\
 		}																	\
 		RLC_FINALLY {														\
-			C##_free_all(r, _q, n);											\
+			C##_free(_q);													\
 			fp##K##_free(l);												\
 			ep_free(e);														\
-			bn_free(a);														\
+			for (k = 0; k < RLC_PP_CHAINS; k++) {							\
+				C##_free_all(r[k], b[k], n[k]);								\
+				bn_free(a[k]);												\
+			}																\
 			for (i = 0; i < RLC_PP_TABLE_K##K / 2; i++) {					\
 				F##_free(y[i]);												\
 			}																\
@@ -1574,7 +1657,7 @@
 /**
  * Defines a template for the optimal ate pairing with a fixed point of G_2,
  * given by the table of TMPL_PP_MAP_PRE. It replays the Miller loop over the
- * same parameter, evaluating the stored lines at P, and then the final lines
+ * same parameters, evaluating the stored lines at P, and then the final lines
  * of TMPL_PP_FIX_FIN_K, before the final exponentiation. The doubling lines
  * are evaluated at the point that TMPL_PP_MIL_P_K prepares, and the others
  * at P.
@@ -1586,46 +1669,58 @@
 	void pp_map_fix_k##K(fp##K##_t r, const ep_t p, const F##_t *t) {		\
 		fp##K##_t l;														\
 		ep_t _p, d;															\
-		bn_t a;																\
-		size_t len = RLC_FP_BITS + 1;										\
-		int8_t s[RLC_FP_BITS + 1];											\
-		int i, j = 0;														\
+		bn_t a[RLC_PP_CHAINS];												\
+		size_t len = 0, _l[RLC_PP_CHAINS];									\
+		int8_t s[RLC_PP_CHAINS][RLC_FP_BITS + 1];							\
+		int i, j = 0, k, c = 1;												\
 																			\
 		fp##K##_null(l);													\
 		ep_null_all(_p, d);													\
-		bn_null(a);															\
+		for (k = 0; k < RLC_PP_CHAINS; k++) {								\
+			bn_null(a[k]);													\
+		}																	\
 																			\
 		RLC_TRY {															\
 			fp##K##_new(l);													\
 			ep_new_all(_p, d);												\
-			bn_new(a);														\
+			for (k = 0; k < RLC_PP_CHAINS; k++) {							\
+				bn_new(a[k]);												\
+			}																\
 																			\
 			fp##K##_set_dig(r, 1);											\
 			ep_norm(_p, p);													\
 			if (!ep_is_infty(_p) &&											\
 					!(F##_is_zero(t[0]) && F##_is_zero(t[1]))) {			\
 				TMPL_PP_MIL_P_##K(d, _p)									\
-				fp_prime_get_par(a);										\
-				TMPL_PP_PAR_##K(a)											\
-				bn_rec_naf(s, &len, a, 2);									\
+				fp_prime_get_par(a[0]);										\
+				TMPL_PP_PAR_##K(a, c)										\
+				for (k = 0; k < c; k++) {									\
+					_l[k] = RLC_FP_BITS + 1;								\
+					bn_abs(a[k], a[k]);										\
+					bn_rec_naf(s[k], &_l[k], a[k], 2);						\
+					len = RLC_MAX(len, _l[k]);								\
+				}															\
 				fp##K##_zero(l);											\
 																			\
 				for (i = len - 2; i >= 0; i--) {							\
-					pp_lin_k##K(l, t, &j, d);								\
-					if (j == 1) {											\
-						fp##K##_copy(r, l);									\
-					} else {												\
+					if (j > 0) {											\
 						fp##K##_sqr(r, r);									\
-						fp##K##_mul_dxs(r, r, l);							\
 					}														\
-					if (s[i] != 0) {										\
-						pp_lin_k##K(l, t, &j, _p);							\
-						fp##K##_mul_dxs(r, r, l);							\
+					for (k = 0; k < c; k++) {								\
+						if (i > (int)_l[k] - 2) {							\
+							continue;										\
+						}													\
+						pp_lin_k##K(l, t, &j, d);							\
+						if (j == 1) {										\
+							fp##K##_copy(r, l);								\
+						} else {											\
+							fp##K##_mul_dxs(r, r, l);						\
+						}													\
+						if (s[k][i] != 0) {									\
+							pp_lin_k##K(l, t, &j, _p);						\
+							fp##K##_mul_dxs(r, r, l);						\
+						}													\
 					}														\
-				}															\
-				/* For a negative parameter, f_{a,Q} = 1/f_{|a|,Q}. */		\
-				if (bn_sign(a) == RLC_NEG) {								\
-					fp##K##_inv_cyc(r, r);									\
 				}															\
 				TMPL_PP_FIX_FIN_##K(r, l, t, &j, _p, d, 1)					\
 				pp_exp_k##K(r, r);											\
@@ -1637,7 +1732,9 @@
 		RLC_FINALLY {														\
 			fp##K##_free(l);												\
 			ep_free_all(_p, d);												\
-			bn_free(a);														\
+			for (k = 0; k < RLC_PP_CHAINS; k++) {							\
+				bn_free(a[k]);												\
+			}																\
 		}																	\
 	}
 
@@ -1660,46 +1757,63 @@
 			int m, const ep_t *s, const F##_t **t, int n) {					\
 		/* One more element each, so that no allocation is empty. */		\
 		ep_t *_p = RLC_ALLOCA(ep_t, 2 * (m + n) + 1), *e, *_s, *d;			\
-		C##_t *_q = RLC_ALLOCA(C##_t, 3 * m + 1), *u, *v;					\
+		C##_t *_q = RLC_ALLOCA(C##_t, (3 * RLC_PP_CHAINS + 1) * m + 1);		\
+		C##_t *u, *b, *v;													\
 		const F##_t **_t = RLC_ALLOCA(const F##_t *, n + 1);				\
 		fp##K##_t l, h;														\
-		bn_t a;																\
-		size_t len = RLC_FP_BITS + 1;										\
-		int8_t w[RLC_FP_BITS + 1];											\
-		int i, j, k, c = 0, mm = 0, nn = 0, first = 1;						\
+		bn_t a[RLC_PP_CHAINS];												\
+		size_t len = 0, _l[RLC_PP_CHAINS];									\
+		int8_t w[RLC_PP_CHAINS][RLC_FP_BITS + 1];							\
+		int i, j, k, x, y, c = 0, z = 1, mm = 0, nn = 0, first = 1;			\
 																			\
 		e = _p + m;															\
 		_s = e + m;															\
 		d = _s + n;															\
 		u = _q + m;															\
-		v = u + m;															\
+		b = u + RLC_PP_CHAINS * m;											\
+		v = b + RLC_PP_CHAINS * m;											\
 																			\
 		fp##K##_null_all(l, h);												\
-		bn_null(a);															\
+		for (x = 0; x < RLC_PP_CHAINS; x++) {								\
+			bn_null(a[x]);													\
+		}																	\
 		for (i = 0; i < 2 * (m + n) + 1; i++) {								\
 			ep_null(_p[i]);													\
 		}																	\
-		for (i = 0; i < 3 * m + 1; i++) {									\
+		for (i = 0; i < (3 * RLC_PP_CHAINS + 1) * m + 1; i++) {				\
 			C##_null(_q[i]);												\
 		}																	\
 																			\
 		RLC_TRY {															\
 			fp##K##_new_all(l, h);											\
-			bn_new(a);														\
+			for (x = 0; x < RLC_PP_CHAINS; x++) {							\
+				bn_new(a[x]);												\
+			}																\
 			for (i = 0; i < 2 * (m + n) + 1; i++) {							\
 				ep_new(_p[i]);												\
 			}																\
-			for (i = 0; i < 3 * m + 1; i++) {								\
+			for (i = 0; i < (3 * RLC_PP_CHAINS + 1) * m + 1; i++) {			\
 				C##_new(_q[i]);												\
 			}																\
+																			\
+			fp_prime_get_par(a[0]);											\
+			TMPL_PP_PAR_##K(a, z)											\
 																			\
 			/* Pairs with a point at infinity contribute nothing. */		\
 			for (i = 0; i < m; i++) {										\
 				if (!ep_is_infty(p[i]) && !C##_is_infty(q[i])) {			\
 					ep_norm(_p[mm], p[i]);									\
 					C##_norm(_q[mm], q[i]);									\
-					C##_copy(u[mm], _q[mm]);								\
-					C##_neg(v[mm], _q[mm]);									\
+					/* Start the chains as the Miller loop of TMPL_PP_MIL. */\
+					for (x = 0; x < z; x++) {								\
+						y = mm * z + x;										\
+						TMPL_PP_CHN_##K(b[y], _q[mm], x)					\
+						if (bn_sign(a[x]) == RLC_NEG) {						\
+							C##_neg(b[y], b[y]);							\
+						}													\
+						C##_copy(u[y], b[y]);								\
+						C##_neg(v[y], b[y]);								\
+					}														\
 					TMPL_PP_MIL_P_##K(e[mm], _p[mm])						\
 					mm++;													\
 				}															\
@@ -1715,9 +1829,12 @@
 																			\
 			fp##K##_set_dig(r, 1);											\
 			if (mm + nn > 0) {												\
-				fp_prime_get_par(a);										\
-				TMPL_PP_PAR_##K(a)											\
-				bn_rec_naf(w, &len, a, 2);									\
+				for (x = 0; x < z; x++) {									\
+					_l[x] = RLC_FP_BITS + 1;								\
+					bn_abs(a[x], a[x]);										\
+					bn_rec_naf(w[x], &_l[x], a[x], 2);						\
+					len = RLC_MAX(len, _l[x]);								\
+				}															\
 				/* The fixed pairs use their own line, as pp_lin_k##K()		\
 				 * keeps the slots that it does not write. */				\
 				fp##K##_zero(l);											\
@@ -1727,45 +1844,45 @@
 					if (!first) {											\
 						fp##K##_sqr(r, r);									\
 					}														\
-					for (j = 0; j < mm; j++) {								\
-						pp_dbl_k##K(l, u[j], u[j], e[j]);					\
-						if (first) {										\
-							fp##K##_copy(r, l);								\
-							first = 0;										\
-						} else {											\
-							fp##K##_mul_dxs(r, r, l);						\
+					for (x = 0; x < z; x++) {								\
+						if (i > (int)_l[x] - 2) {							\
+							continue;										\
 						}													\
-					}														\
-					for (j = 0; j < nn; j++) {								\
-						k = c;												\
-						pp_lin_k##K(h, _t[j], &k, d[j]);					\
-						if (first) {										\
-							fp##K##_copy(r, h);								\
-							first = 0;										\
-						} else {											\
-							fp##K##_mul_dxs(r, r, h);						\
-						}													\
-					}														\
-					c++;													\
-					if (w[i] != 0) {										\
 						for (j = 0; j < mm; j++) {							\
-							pp_add_k##K(l, u[j], w[i] > 0 ? _q[j] : v[j],	\
-									_p[j]);									\
-							fp##K##_mul_dxs(r, r, l);						\
+							y = j * z + x;									\
+							pp_dbl_k##K(l, u[y], u[y], e[j]);				\
+							if (first) {									\
+								fp##K##_copy(r, l);							\
+								first = 0;									\
+							} else {										\
+								fp##K##_mul_dxs(r, r, l);					\
+							}												\
 						}													\
 						for (j = 0; j < nn; j++) {							\
 							k = c;											\
-							pp_lin_k##K(h, _t[j], &k, _s[j]);				\
-							fp##K##_mul_dxs(r, r, h);						\
+							pp_lin_k##K(h, _t[j], &k, d[j]);				\
+							if (first) {									\
+								fp##K##_copy(r, h);							\
+								first = 0;									\
+							} else {										\
+								fp##K##_mul_dxs(r, r, h);					\
+							}												\
 						}													\
 						c++;												\
-					}														\
-				}															\
-				/* For a negative parameter, f = 1/f_{|a|,Q} and T = aQ. */	\
-				if (bn_sign(a) == RLC_NEG) {								\
-					fp##K##_inv_cyc(r, r);									\
-					for (j = 0; j < mm; j++) {								\
-						C##_neg(u[j], u[j]);								\
+						if (w[x][i] != 0) {									\
+							for (j = 0; j < mm; j++) {						\
+								y = j * z + x;								\
+								pp_add_k##K(l, u[y], w[x][i] > 0 ? b[y] : v[y],\
+										_p[j]);								\
+								fp##K##_mul_dxs(r, r, l);					\
+							}												\
+							for (j = 0; j < nn; j++) {						\
+								k = c;										\
+								pp_lin_k##K(h, _t[j], &k, _s[j]);			\
+								fp##K##_mul_dxs(r, r, h);					\
+							}												\
+							c++;											\
+						}													\
 					}														\
 				}															\
 				if (mm > 0) {												\
@@ -1784,11 +1901,13 @@
 		}																	\
 		RLC_FINALLY {														\
 			fp##K##_free_all(l, h);											\
-			bn_free(a);														\
+			for (x = 0; x < RLC_PP_CHAINS; x++) {							\
+				bn_free(a[x]);												\
+			}																\
 			for (i = 0; i < 2 * (m + n) + 1; i++) {							\
 				ep_free(_p[i]);												\
 			}																\
-			for (i = 0; i < 3 * m + 1; i++) {								\
+			for (i = 0; i < (3 * RLC_PP_CHAINS + 1) * m + 1; i++) {			\
 				C##_free(_q[i]);											\
 			}																\
 			RLC_FREE(_p);													\
@@ -1961,7 +2080,7 @@
 			fp##K##_set_dig(r1, 1);											\
 																			\
 			if (!ep_is_infty(_p[0]) && !C##_is_infty(_q[0])) {				\
-				pp_mil_k##K(r1, t1, _q, _p, 1, n);							\
+				pp_mil_k##K(r1, t1, _q, _p, 1, &n, 1);						\
 				pp_mil_lit_k##K(r0, t0, _p, _q, 1, n);						\
 				fp##K##_inv(r1, r1);										\
 				fp##K##_mul(r0, r0, r1);									\
@@ -2035,7 +2154,7 @@
 			fp##K##_set_dig(r1, 1);											\
 																			\
 			if (j > 0) {													\
-				pp_mil_k##K(r1, t1, _q, _p, j, n);							\
+				pp_mil_k##K(r1, t1, _q, _p, j, &n, 1);						\
 				pp_mil_lit_k##K(r0, t0, _p, _q, j, n);						\
 				fp##K##_inv(r1, r1);										\
 				fp##K##_mul(r0, r0, r1);									\
