@@ -1626,6 +1626,243 @@ static void pairing24(void) {
 	}
 }
 
+static void pairing42(void) {
+	bn_t k, n, l;
+	ep7_t p[2], r;
+	ep_t q[2];
+	fp42_t e;
+	fp7_t t[2 * RLC_PP_TABLE_K42];
+	int j;
+
+	bn_null(k);
+	bn_null(n);
+	bn_null(l);
+	ep7_null(r);
+	fp42_null(e);
+
+	bn_new(k);
+	bn_new(n);
+	bn_new(l);
+	ep7_new(r);
+	fp42_new(e);
+
+	for (j = 0; j < 2; j++) {
+		ep7_null(p[j]);
+		ep_null(q[j]);
+		ep7_new(p[j]);
+		ep_new(q[j]);
+	}
+	for (j = 0; j < 2 * RLC_PP_TABLE_K42; j++) {
+		fp7_null(t[j]);
+		fp7_new(t[j]);
+	}
+
+	ep7_curve_get_ord(n);
+
+	BENCH_RUN("pp_add_k42") {
+		ep7_rand(p[0]);
+		ep7_dbl(r, p[0]);
+		ep7_norm(r, r);
+		ep_rand(q[0]);
+		BENCH_ADD(pp_add_k42(e, r, p[0], q[0]));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_add_k42_basic") {
+		ep7_rand(p[0]);
+		ep7_dbl(r, p[0]);
+		ep7_norm(r, r);
+		ep_rand(q[0]);
+		BENCH_ADD(pp_add_k42_basic(e, r, p[0], q[0]));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_add_k42_projc") {
+		ep7_rand(p[0]);
+		ep7_dbl(r, p[0]);
+		ep7_norm(r, r);
+		ep_rand(q[0]);
+		BENCH_ADD(pp_add_k42_projc(e, r, p[0], q[0]));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_add_k42_projc_basic") {
+		ep7_rand(p[0]);
+		ep7_dbl(r, p[0]);
+		ep7_norm(r, r);
+		ep_rand(q[0]);
+		BENCH_ADD(pp_add_k42_projc_basic(e, r, p[0], q[0]));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_add_k42_projc_lazyr") {
+		ep7_rand(p[0]);
+		ep7_dbl(r, p[0]);
+		ep7_norm(r, r);
+		ep_rand(q[0]);
+		BENCH_ADD(pp_add_k42_projc_lazyr(e, r, p[0], q[0]));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_dbl_k42") {
+		ep7_rand(p[0]);
+		ep_rand(q[0]);
+		BENCH_ADD(pp_dbl_k42(e, p[0], p[0], q[0]));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_dbl_k42_basic") {
+		ep7_rand(p[0]);
+		ep_rand(q[0]);
+		BENCH_ADD(pp_dbl_k42_basic(e, p[0], p[0], q[0]));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_dbl_k42_projc") {
+		ep7_rand(p[0]);
+		ep_rand(q[0]);
+		BENCH_ADD(pp_dbl_k42_projc(e, p[0], p[0], q[0]));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_dbl_k42_projc_basic") {
+		ep7_rand(p[0]);
+		ep_rand(q[0]);
+		BENCH_ADD(pp_dbl_k42_projc_basic(e, p[0], p[0], q[0]));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_dbl_k42_projc_lazyr") {
+		ep7_rand(p[0]);
+		ep_rand(q[0]);
+		BENCH_ADD(pp_dbl_k42_projc_lazyr(e, p[0], p[0], q[0]));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_exp_k42") {
+		fp42_rand(e);
+		BENCH_ADD(pp_exp_k42(e, e));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_map_k42") {
+		ep7_rand(p[0]);
+		ep_rand(q[0]);
+		BENCH_ADD(pp_map_k42(e, q[0], p[0]));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_map_sim_k42 (2)") {
+		ep7_rand(p[0]);
+		ep_rand(q[0]);
+		ep7_rand(p[1]);
+		ep_rand(q[1]);
+		BENCH_ADD(pp_map_sim_k42(e, q, p, 2));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_map_tatep_k42") {
+		ep7_rand(p[0]);
+		ep_rand(q[0]);
+		BENCH_ADD(pp_map_tatep_k42(e, q[0], p[0]));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_map_sim_tatep_k42 (2)") {
+		ep7_rand(p[0]);
+		ep_rand(q[0]);
+		ep7_rand(p[1]);
+		ep_rand(q[1]);
+		BENCH_ADD(pp_map_sim_tatep_k42(e, q, p, 2));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_map_weilp_k42") {
+		ep7_rand(p[0]);
+		ep_rand(q[0]);
+		BENCH_ADD(pp_map_weilp_k42(e, q[0], p[0]));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_map_sim_weilp_k42 (2)") {
+		ep7_rand(p[0]);
+		ep_rand(q[0]);
+		ep7_rand(p[1]);
+		ep_rand(q[1]);
+		BENCH_ADD(pp_map_sim_weilp_k42(e, q, p, 2));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_map_oatep_k42") {
+		ep7_rand(p[0]);
+		ep_rand(q[0]);
+		BENCH_ADD(pp_map_oatep_k42(e, q[0], p[0]));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_map_sim_oatep_k42 (2)") {
+		ep7_rand(p[0]);
+		ep_rand(q[0]);
+		ep7_rand(p[1]);
+		ep_rand(q[1]);
+		BENCH_ADD(pp_map_sim_oatep_k42(e, q, p, 2));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_map_pre_k42") {
+		ep7_rand(p[0]);
+		BENCH_ADD(pp_map_pre_k42(t, p[0]));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_map_fix_k42") {
+		ep7_rand(p[0]);
+		pp_map_pre_k42(t, p[0]);
+		ep_rand(q[0]);
+		BENCH_ADD(pp_map_fix_k42(e, q[0], (const fp7_t *)t));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_map_sim_fix_k42 (1 + 1)") {
+		const fp7_t *u[1] = { (const fp7_t *)t };
+
+		ep7_rand(p[0]);
+		ep7_rand(p[1]);
+		pp_map_pre_k42(t, p[1]);
+		ep_rand(q[0]);
+		ep_rand(q[1]);
+		BENCH_ADD(pp_map_sim_fix_k42(e, q, p, 1, q + 1, u, 1));
+	}
+	BENCH_END;
+
+	BENCH_RUN("pp_map_sim_fix_k42 (0 + 2)") {
+		const fp7_t *u[2] = { (const fp7_t *)t,
+			(const fp7_t *)(t + RLC_PP_TABLE_K42) };
+
+		ep7_rand(p[0]);
+		ep7_rand(p[1]);
+		pp_map_pre_k42(t, p[0]);
+		pp_map_pre_k42(t + RLC_PP_TABLE_K42, p[1]);
+		ep_rand(q[0]);
+		ep_rand(q[1]);
+		BENCH_ADD(pp_map_sim_fix_k42(e, NULL, NULL, 0, q, u, 2));
+	}
+	BENCH_END;
+
+	bn_free(k);
+	bn_free(n);
+	bn_free(l);
+	fp42_free(e);
+	ep7_free(r);
+	for (j = 0; j < 2; j++) {
+		ep7_free(p[j]);
+		ep_free(q[j]);
+	}
+	for (j = 0; j < 2 * RLC_PP_TABLE_K42; j++) {
+		fp7_free(t[j]);
+	}
+}
+
 static void pairing48(void) {
 	bn_t k, n, l;
 	ep8_t p[2], r;
@@ -2149,6 +2386,10 @@ int main(void) {
 
 	if (ep_curve_embed() == 24) {
 		pairing24();
+	}
+
+	if (ep_curve_embed() == 42) {
+		pairing42();
 	}
 
 	if (ep_curve_embed() == 48) {

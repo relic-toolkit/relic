@@ -91,6 +91,18 @@ static void pc_get_lat(bn_t c, bn_t d, int i) {
 }
 #endif
 
+#if FP_PRIME == 688
+/**
+ * Coefficients of x^0 up to x^12 in Phi_42(x) = x^12 + x^11 - x^9 - x^8 +
+ * x^6 - x^4 - x^3 + x + 1, for the membership tests of the BLS42 curve.
+ */
+static const int B42_PHI[13] = { 1, 1, 0, -1, -1, 0, 1, 0, -1, -1, 0, 1, 1 };
+
+/* Simultaneous multiplication that, unlike those with a decomposition by an
+ * endomorphism, holds for points outside the subgroup of order r. */
+TMPL_EC_MUL_SIM_PLAIN(ep, RLC_FP_BITS);
+#endif
+
 /*============================================================================*/
 /* Public definitions                                                         */
 /*============================================================================*/
@@ -198,6 +210,32 @@ int g1_is_valid(const g1_t a) {
 					ep_psi(v, v);
 					r = g1_on_curve(a) && (g1_cmp(v, u) == RLC_EQ);
 					break;
+#if FP_PRIME == 688
+				case EP_B42:
+					/* The test \psi(P) == [-z^7]P is unsound, because
+					 * z^2 - z + 1 shares a factor with the cofactor. Write
+					 * Phi_42(z) = a_1 * z^7 + a_0 instead, for a_1 = z^5 +
+					 * z^4 - z^2 - z and a_0 = (z - 1) * a_1 + 1, and check
+					 * that [a_0]P - [a_1](beta * x, y) == O: the eigenvalue
+					 * is -z^7 and the norm a_0^2 + a_0 * a_1 + a_1^2 is
+					 * coprime to the cofactor. */
+					bn_add_dig(t, n, 1);
+					bn_mul(t, t, n);
+					bn_mul(t, t, n);
+					bn_sub_dig(t, t, 1);
+					bn_mul(t, t, n);
+					bn_sub_dig(t, t, 1);
+					bn_mul(t, t, n);
+					bn_sub_dig(n, n, 1);
+					bn_mul(n, n, t);
+					bn_add_dig(n, n, 1);
+					g1_copy(u, a);
+					fp_mul(u->x, u->x, ep_curve_get_beta());
+					g1_neg(u, u);
+					ep_mul_sim_plain(v, a, n, u, t);
+					r = g1_on_curve(a) && g1_is_infty(v);
+					break;
+#endif
 				/* if (u % 2) == 0, check (u**4)*\psi(P) == P
     		 	* else check (u**4-1)//2 * (\psi(P) - P) == P */
 				case EP_AFG16:
@@ -398,6 +436,27 @@ int g2_is_valid(const g2_t a) {
 				g2_frb(v, a, 1);
 				r = g2_on_curve(a) && (g2_cmp(u, v) == RLC_EQ);
 				break;
+#if FP_PRIME == 688
+			case EP_B42:
+				/* Check \psi(P) == [z]P, which alone is unsound because
+				 * p - z shares a factor with the cofactor. Then \psi acts
+				 * as z on P, so check Phi_42(\psi)(P) = [r]P == O with
+				 * Horner's rule, from the coefficients of x^11 down. */
+				g2_mul_any(u, a, n);
+				g2_frb(v, a, 1);
+				r = g2_on_curve(a) && (g2_cmp(u, v) == RLC_EQ);
+				g2_add(u, v, a);
+				for (int i = 10; i >= 0; i--) {
+					g2_frb(u, u, 1);
+					if (B42_PHI[i] > 0) {
+						g2_add(u, u, a);
+					} else if (B42_PHI[i] < 0) {
+						g2_sub(u, u, a);
+					}
+				}
+				r &= g2_is_infty(u);
+				break;
+#endif
 			/* Formulas from "Fast Subgroup Membership Testings for G1,
 			 * G2 and GT on Pairing-friendly Curves" by Dai et al.
 			 * https://eprint.iacr.org/2022/348.pdf */
@@ -644,6 +703,29 @@ int gt_is_valid(const gt_t a) {
 				r = (gt_cmp(u, v) == RLC_EQ);
 				r &= fp48_test_cyc((void *)a);
 				break;
+#if FP_PRIME == 688
+			case EP_B42:
+				/* Check that a^u = a^p, which alone is unsound because
+				 * p - u shares a factor with Phi_6(p), and that a^Phi_42(p)
+				 * = 1 with Horner's rule, as gcd(p - u, Phi_42(p)) = r. */
+				gt_frb(u, a, 1);
+				fp42_exp_cyc_sps((void *)v, (void *)a, b, l, bn_sign(n));
+				r = !fp42_is_zero((void *)a) && (gt_cmp(u, v) == RLC_EQ);
+				if (r) {
+					fp42_inv((void *)w, (void *)a);
+					gt_mul(u, u, a);
+					for (int i = 10; i >= 0; i--) {
+						gt_frb(u, u, 1);
+						if (B42_PHI[i] > 0) {
+							gt_mul(u, u, a);
+						} else if (B42_PHI[i] < 0) {
+							gt_mul(u, u, w);
+						}
+					}
+					r = gt_is_unity(u);
+				}
+				break;
+#endif
 			/* Formulas from "Fast Subgroup Membership Testings for G1,
 			 * G2 and GT on Pairing-friendly Curves" by Dai et al.
 			 * https://eprint.iacr.org/2022/348.pdf */

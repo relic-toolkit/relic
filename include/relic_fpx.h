@@ -1346,25 +1346,25 @@ typedef dv18_t dv54_t[3];
 		dv7_free(A[0]); dv7_free(A[1]); dv7_free(A[2]);						\
 
 /**
- * Initializes a nonic extension field with null.
+ * Initializes a degree-21 extension field with null.
  *
- * @param[out] A			- the nonic extension element to initialize.
+ * @param[out] A			- the degree-21 extension element to initialize.
  */
 #define fp21_null(A)															\
 		fp7_null(A[0]); fp7_null(A[1]); fp7_null(A[2]);						\
 
 /**
- * Allocates a nonic extension field element.
+ * Allocates a degree-21 extension field element.
  *
- * @param[out] A			- the new nonic extension field element.
+ * @param[out] A			- the new degree-21 extension field element.
  */
 #define fp21_new(A)															\
 		fp7_new(A[0]); fp7_new(A[1]); fp7_new(A[2]);						\
 
 /**
- * Frees a nonic extension field element.
+ * Frees a degree-21 extension field element.
  *
- * @param[out] A			- the nonic extension field element to free.
+ * @param[out] A			- the degree-21 extension field element to free.
  */
 #define fp21_free(A)															\
 		fp7_free(A[0]); fp7_free(A[1]); fp7_free(A[2]);						\
@@ -1434,7 +1434,7 @@ typedef dv18_t dv54_t[3];
 		dv21_free(A[0]); dv21_free(A[1]);										\
 
 /**
- * Initializes an degree-42 extension field with null.
+ * Initializes a degree-42 extension field with null.
  *
  * @param[out] A			- the degree-42 extension element to initialize.
  */
@@ -1442,7 +1442,7 @@ typedef dv18_t dv54_t[3];
 		fp21_null(A[0]); fp21_null(A[1]);										\
 
 /**
- * Allocates an degree-42 extension field element.
+ * Allocates a degree-42 extension field element.
  *
  * @param[out] A			- the new degree-42 extension field element.
  */
@@ -1450,7 +1450,7 @@ typedef dv18_t dv54_t[3];
 		fp21_new(A[0]); fp21_new(A[1]);										\
 
 /**
- * Frees an degree-42 extension field element.
+ * Frees a degree-42 extension field element.
  *
  * @param[out] A			- the degree-42 extension field element to free.
  */
@@ -1486,7 +1486,21 @@ typedef dv18_t dv54_t[3];
 #endif
 
 /**
- * Squares an degree-42 extension field element. Computes C = A * A.
+ * Multiplies a dense and a sparse degree-42 extension field elements. Computes
+ * C = A * B.
+ *
+ * @param[out] C			- the result.
+ * @param[in] A				- the dense degree-42 extension field element.
+ * @param[in] B				- the sparse degree-42 extension field element.
+ */
+#if FPX_RDC == FPX_BASIC
+#define fp42_mul_dxs(C, A, B)	fp42_mul_dxs_basic(C, A, B)
+#elif FPX_RDC == FPX_LAZYR
+#define fp42_mul_dxs(C, A, B)	fp42_mul_dxs_lazyr(C, A, B)
+#endif
+
+/**
+ * Squares a degree-42 extension field element. Computes C = A * A.
  *
  * @param[out] C			- the result.
  * @param[in] A				- the degree-42 extension field element to square.
@@ -1498,11 +1512,11 @@ typedef dv18_t dv54_t[3];
 #endif
 
 /**
- * Squares an degree-42 extension field element in the cyclotomic subgroup.
+ * Squares a degree-42 extension field element in the cyclotomic subgroup.
  * Computes C = A * A.
  *
  * @param[out] C			- the result.
- * @param[in] A				- the an degree-42 extension field element to square.
+ * @param[in] A				- the a degree-42 extension field element to square.
  */
 #if FPX_RDC == FPX_BASIC
 #define fp42_sqr_cyc(C, A)		fp42_sqr_cyc_basic(C, A)
@@ -1524,7 +1538,7 @@ typedef dv18_t dv54_t[3];
 #endif
 
 /**
- * Squares an degree-42 extension field element in the cyclotomic subgroup in
+ * Squares a degree-42 extension field element in the cyclotomic subgroup in
  * compressed form. Computes C = A * A.
  *
  * @param[out] C			- the result.
@@ -5759,6 +5773,15 @@ void fp21_mul_lazyr(fp21_t c, const fp21_t a, const fp21_t b);
 void fp21_mul_art(fp21_t c, const fp21_t a);
 
 /**
+ * Multiples a dense degree-21 extension field element by a sparse element.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- a degree-21 extension field element.
+ * @param[in] b				- a sparse degree-21 extension field element.
+ */
+void fp21_mul_dxs(fp21_t c, const fp21_t a, const fp21_t b);
+
+/**
  * Computes the square of a degree-21 extension field element without performing
  * modular reduction.
  *
@@ -5839,14 +5862,14 @@ void fp42_copy(fp42_t c, const fp42_t a);
 void fp42_copy_sec(fp42_t c, const fp42_t a, dig_t bit);
 
 /**
- * Assigns zero to an degree-42 extension field element.
+ * Assigns zero to a degree-42 extension field element.
  *
  * @param[out] a			- the degree-42 extension field element to zero.
  */
 void fp42_zero(fp42_t a);
 
 /**
- * Tests if an degree-42 extension field element is zero or not.
+ * Tests if a degree-42 extension field element is zero or not.
  *
  * @param[in] a				- the degree-42 extension field element to test.
  * @return 1 if the argument is zero, 0 otherwise.
@@ -5854,14 +5877,14 @@ void fp42_zero(fp42_t a);
 int fp42_is_zero(const fp42_t a);
 
 /**
- * Assigns a random value to an degree-42 extension field element.
+ * Assigns a random value to a degree-42 extension field element.
  *
  * @param[out] a			- the degree-42 extension field element to assign.
  */
 void fp42_rand(fp42_t a);
 
 /**
- * Prints an degree-42 extension field element to standard output.
+ * Prints a degree-42 extension field element to standard output.
  *
  * @param[in] A				- the degree-42 extension field element to print.
  */
@@ -5913,7 +5936,7 @@ void fp42_write_bin(uint8_t *bin, size_t len, const fp42_t a, int pack);
 int fp42_cmp(const fp42_t a, const fp42_t b);
 
 /**
- * Returns the result of a signed comparison between an degree-42 extension
+ * Returns the result of a signed comparison between a degree-42 extension
  * field element and a digit.
  *
  * @param[in] a				- the degree-42 extension field element.
@@ -5923,7 +5946,7 @@ int fp42_cmp(const fp42_t a, const fp42_t b);
 int fp42_cmp_dig(const fp42_t a, const dig_t b);
 
 /**
- * Assigns an degree-42 extension field element to a digit.
+ * Assigns a degree-42 extension field element to a digit.
  *
  * @param[in] a				- the degree-42 extension field element.
  * @param[in] b				- the digit.
@@ -5940,7 +5963,7 @@ void fp42_set_dig(fp42_t a, const dig_t b);
 void fp42_add(fp42_t c, const fp42_t a, const fp42_t b);
 
 /**
- * Subtracts an degree-42 extension field element from another. Computes
+ * Subtracts a degree-42 extension field element from another. Computes
  * c = a - b.
  *
  * @param[out] c			- the result.
@@ -5950,7 +5973,7 @@ void fp42_add(fp42_t c, const fp42_t a, const fp42_t b);
 void fp42_sub(fp42_t c, const fp42_t a, const fp42_t b);
 
 /**
- * Negates an degree-42 extension field element.
+ * Negates a degree-42 extension field element.
  *
  * @param[out] c			- the result.
  * @param[out] a			- the degree-42 extension field element to negate.
@@ -5958,7 +5981,7 @@ void fp42_sub(fp42_t c, const fp42_t a, const fp42_t b);
 void fp42_neg(fp42_t c, const fp42_t a);
 
 /**
- * Doubles an degree-42 extension field element. Computes c = 2 * a.
+ * Doubles a degree-42 extension field element. Computes c = 2 * a.
  *
  * @param[out] c			- the result.
  * @param[in] a				- the degree-42 extension field element to double.
@@ -5994,7 +6017,7 @@ void fp42_mul_basic(fp42_t c, const fp42_t a, const fp42_t b);
 void fp42_mul_lazyr(fp42_t c, const fp42_t a, const fp42_t b);
 
 /**
- * Multiplies an degree-42 extension field element by the adjoined root.
+ * Multiplies a degree-42 extension field element by the adjoined root.
  *
  * @param[out] c			- the result.
  * @param[in] a				- the degree-42 extension field element to multiply.
@@ -6002,7 +6025,27 @@ void fp42_mul_lazyr(fp42_t c, const fp42_t a, const fp42_t b);
 void fp42_mul_art(fp42_t c, const fp42_t a);
 
 /**
- * Computes the square of an degree-42 extension field element without performing
+ * Multiples a dense degree-42 extension field element by a sparse element using
+ * basic arithmetic.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the dense degree-42 extension field element.
+ * @param[in] b				- the sparse degree-42 extension field element.
+ */
+void fp42_mul_dxs_basic(fp42_t c, const fp42_t a, const fp42_t b);
+
+/**
+ * Multiples a dense degree-42 extension field element by a sparse element using
+ * lazy reduction.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the dense degree-42 extension field element.
+ * @param[in] b				- the sparse degree-42 extension field element.
+ */
+void fp42_mul_dxs_lazyr(fp42_t c, const fp42_t a, const fp42_t b);
+
+/**
+ * Computes the square of a degree-42 extension field element without performing
  * modular reduction.
  *
  * @param[out] c			- the result.
@@ -6011,7 +6054,7 @@ void fp42_mul_art(fp42_t c, const fp42_t a);
 void fp42_sqr_unr(dv42_t c, const fp42_t a);
 
 /**
- * Computes the square of an degree-42 extension field element using basic
+ * Computes the square of a degree-42 extension field element using basic
  * arithmetic.
  *
  * @param[out] c			- the result.
@@ -6020,7 +6063,7 @@ void fp42_sqr_unr(dv42_t c, const fp42_t a);
 void fp42_sqr_basic(fp42_t c, const fp42_t a);
 
 /**
- * Computes the square of an degree-42 extension field element using lazy
+ * Computes the square of a degree-42 extension field element using lazy
  * reduction.
  *
  * @param[out] c			- the result.
@@ -6082,7 +6125,7 @@ void fp42_cub_cyc_basic(fp42_t c, const fp42_t a);
 void fp42_cub_cyc_lazyr(fp42_t c, const fp42_t a);
 
 /**
- * Tests if an degree-42 extension field element belongs to the cyclotomic
+ * Tests if a degree-42 extension field element belongs to the cyclotomic
  * subgroup.
  *
  * A cyclotomic element is one raised to the (p^9 - 1)(p^3 + 1)-th power.
@@ -6093,7 +6136,7 @@ void fp42_cub_cyc_lazyr(fp42_t c, const fp42_t a);
 int fp42_test_cyc(const fp42_t a);
 
 /**
- * Converts an degree-42 field element to a cyclotomic element.
+ * Converts a degree-42 field element to a cyclotomic element.
  * Computes c = a^(p^9 - 1)*(p^3 + 1).
  *
  * @param[out] c			- the result.
@@ -6119,7 +6162,7 @@ void fp42_back_cyc(fp42_t c, const fp42_t a);
 void fp42_back_cyc_sim(fp42_t *c, const fp42_t *a, int n);
 
 /**
- * Inverts an degree-42 extension field element. Computes c = 1/a.
+ * Inverts a degree-42 extension field element. Computes c = 1/a.
  *
  * @param[out] c			- the result.
  * @param[in] a				- the degree-42 extension field element to invert.
@@ -6137,17 +6180,17 @@ void fp42_inv(fp42_t c, const fp42_t a);
 void fp42_inv_cyc(fp42_t c, const fp42_t a);
 
 /**
- * Computes the Frobenius endomorphism of an degree-42 extension element.
+ * Computes the Frobenius endomorphism of a degree-42 extension element.
  * Computes c = a^(p^i).
  *
  * @param[out] c			- the result.
- * @param[in] a				- an degree-42 extension field element.
+ * @param[in] a				- a degree-42 extension field element.
  * @param[in] i				- the power of the Frobenius map.
  */
 void fp42_frb(fp42_t c, const fp42_t a, int i);
 
 /**
- * Computes a power of an degree-42 extension field element.
+ * Computes a power of a degree-42 extension field element.
  * Faster formulas are used if the field element is cyclotomic.
  *
  * @param[out] c			- the result.

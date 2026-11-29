@@ -41,19 +41,48 @@
 TMPL_EPX_MUL(ep7, fp7, 12, 4, WNAF);
 
 void ep7_mul_cof(ep7_t r, const ep7_t p) {
-	bn_t k;
+	bn_t z;
+	ep7_t a, s, t;
 
-	bn_null(k);
+	bn_null(z);
+	ep7_null_all(a, s, t);
 
 	RLC_TRY {
-		bn_new(k);
+		bn_new(z);
+		ep7_new_all(a, s, t);
 
-		/* Multiply by the cofactor to get the correct group. */
-		ep7_curve_get_cof(k);
-		ep7_mul_big(r, p, k);
+		/*
+		 * Instead of the cofactor of 4297 bits, multiply by the polynomial
+		 * (psi^3 + 1) * ((z - 1) * sum_{j = 0}^{6} z^j * psi^(6 - j) +
+		 * 2 * psi^7 - 1) in psi, a short vector of the lattice of polynomials
+		 * of degree below 12 that map the twist into G_2, which is nonzero
+		 * modulo r at psi = z.
+		 */
+		fp_prime_get_par(z);
+		/* a = [z - 1]P. */
+		ep7_mul_basic(a, p, z);
+		ep7_sub(a, a, p);
+		/* s = sum_{j = 0}^{6} [z^j]psi^(6 - j)(a), by Horner's rule in z. */
+		ep7_copy(s, a);
+		ep7_copy(t, a);
+		for (int i = 1; i <= 6; i++) {
+			ep7_mul_basic(s, s, z);
+			ep7_frb(t, t, 1);
+			ep7_add(s, s, t);
+		}
+		/* s = s + [2]psi^7(P) - P. */
+		ep7_dbl(t, p);
+		ep7_frb(t, t, 7);
+		ep7_add(s, s, t);
+		ep7_sub(s, s, p);
+		/* r = psi^3(s) + s. */
+		ep7_frb(t, s, 3);
+		ep7_add(r, t, s);
+		ep7_norm(r, r);
 	} RLC_CATCH_ANY {
 		RLC_THROW(ERR_CAUGHT);
 	} RLC_FINALLY {
-		bn_free(k);
+		bn_free(z);
+		ep7_free_all(a, s, t);
 	}
 }

@@ -4056,6 +4056,573 @@ static int pairing24(void) {
 	return code;
 }
 
+static int doubling42(void) {
+	int code = RLC_ERR;
+	bn_t k, n;
+	ep_t p;
+	ep7_t q, r, s;
+	fp42_t e1, e2;
+
+	bn_null(k);
+	bn_null(n);
+	ep_null(p);
+	ep7_null(q);
+	ep7_null(r);
+	ep7_null(s);
+	fp42_null(e1);
+	fp42_null(e2);
+
+	RLC_TRY {
+		bn_new(n);
+		bn_new(k);
+		ep_new(p);
+		ep7_new(q);
+		ep7_new(r);
+		ep7_new(s);
+		fp42_new(e1);
+		fp42_new(e2);
+
+		ep_curve_get_ord(n);
+
+		TEST_CASE("miller doubling is correct") {
+			ep_rand(p);
+			ep7_rand(q);
+			ep7_rand(r);
+			pp_dbl_k42(e1, r, q, p);
+			pp_norm_k42(r, r);
+			ep7_dbl(s, q);
+			ep7_norm(s, s);
+			TEST_ASSERT(ep7_cmp(r, s) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("miller doubling in affine coordinates is correct") {
+			ep_rand(p);
+			ep7_rand(q);
+			fp42_zero(e1);
+			fp42_zero(e2);
+			fp_neg(p->y, p->y);
+			pp_dbl_k42_basic(e2, r, q, p);
+			pp_exp_k42(e2, e2);
+#if EP_ADD == EP_PROJC || EP_ADD == EP_JACOB
+			/* Precompute. */
+			fp_dbl(p->z, p->x);
+			fp_add(p->x, p->z, p->x);
+#endif
+			pp_dbl_k42(e1, r, q, p);
+			pp_exp_k42(e1, e1);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("miller doubling in projective coordinates is correct") {
+			ep_rand(p);
+			ep7_rand(q);
+			fp42_zero(e1);
+			fp42_zero(e2);
+			/* Precompute. */
+			fp_neg(p->y, p->y);
+			fp_dbl(p->z, p->x);
+			fp_add(p->x, p->z, p->x);
+			pp_dbl_k42_projc(e2, r, q, p);
+			pp_exp_k42(e2, e2);
+#if EP_ADD == EP_BASIC
+			/* Revert precomputing. */
+			fp_hlv(p->x, p->z);
+#endif
+			pp_dbl_k42(e1, r, q, p);
+			pp_exp_k42(e1, e1);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("lazy-reduced projective miller doubling is consistent") {
+			ep_rand(p);
+			ep7_rand(q);
+			fp42_zero(e1);
+			fp42_zero(e2);
+			pp_dbl_k42_projc_basic(e1, r, q, p);
+			pp_dbl_k42_projc_lazyr(e2, s, q, p);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			TEST_ASSERT(ep7_cmp(r, s) == RLC_EQ, end);
+		} TEST_END;
+	}
+	RLC_CATCH_ANY {
+		util_print("FATAL ERROR!\n");
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	bn_free(n);
+	bn_free(k);
+	ep_free(p);
+	ep7_free(q);
+	ep7_free(r);
+	ep7_free(s);
+	fp42_free(e1);
+	fp42_free(e2);
+	return code;
+}
+
+static int addition42(void) {
+	int code = RLC_ERR;
+	bn_t k, n;
+	ep_t p;
+	ep7_t q, r, s;
+	fp42_t e1, e2;
+
+	bn_null(k);
+	bn_null(n);
+	ep_null(p);
+	ep7_null(q);
+	ep7_null(r);
+	ep7_null(s);
+	fp42_null(e1);
+	fp42_null(e2);
+
+	RLC_TRY {
+		bn_new(n);
+		bn_new(k);
+		ep_new(p);
+		ep7_new(q);
+		ep7_new(r);
+		ep7_new(s);
+		fp42_new(e1);
+		fp42_new(e2);
+
+		ep_curve_get_ord(n);
+
+		TEST_CASE("miller addition is correct") {
+			ep_rand(p);
+			ep7_rand(q);
+			ep7_rand(r);
+			ep7_copy(s, r);
+			pp_add_k42(e1, r, q, p);
+			pp_norm_k42(r, r);
+			ep7_add(s, s, q);
+			ep7_norm(s, s);
+			TEST_ASSERT(ep7_cmp(r, s) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("miller addition in affine coordinates is correct") {
+			ep_rand(p);
+			ep7_rand(q);
+			ep7_rand(r);
+			ep7_copy(s, r);
+			fp42_zero(e1);
+			fp42_zero(e2);
+			pp_add_k42(e1, r, q, p);
+			pp_exp_k42(e1, e1);
+			pp_add_k42_basic(e2, s, q, p);
+			pp_exp_k42(e2, e2);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("miller addition in projective coordinates is correct") {
+			ep_rand(p);
+			ep7_rand(q);
+			ep7_rand(r);
+			ep7_copy(s, r);
+			fp42_zero(e1);
+			fp42_zero(e2);
+			pp_add_k42(e1, r, q, p);
+			pp_exp_k42(e1, e1);
+			pp_add_k42_projc(e2, s, q, p);
+			pp_exp_k42(e2, e2);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("lazy-reduced projective miller addition is consistent") {
+			ep_rand(p);
+			ep7_rand(q);
+			ep7_rand(r);
+			ep7_copy(s, r);
+			fp42_zero(e1);
+			fp42_zero(e2);
+			pp_add_k42_projc_basic(e1, r, q, p);
+			pp_add_k42_projc_lazyr(e2, s, q, p);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			TEST_ASSERT(ep7_cmp(r, s) == RLC_EQ, end);
+		} TEST_END;
+	}
+	RLC_CATCH_ANY {
+		util_print("FATAL ERROR!\n");
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	bn_free(n);
+	bn_free(k);
+	ep_free(p);
+	ep7_free(q);
+	ep7_free(r);
+	ep7_free(s);
+	fp42_free(e1);
+	fp42_free(e2);
+	return code;
+}
+
+static int pairing42(void) {
+	int j, code = RLC_ERR;
+	bn_t k, n;
+	ep_t p[2];
+	ep7_t q[2], r;
+	fp42_t e1, e2;
+	fp7_t t[2 * RLC_PP_TABLE_K42];
+
+	bn_null(k);
+	bn_null(n);
+	fp42_null(e1);
+	fp42_null(e2);
+	ep7_null(r);
+	for (j = 0; j < 2; j++) {
+		ep_null(p[j]);
+		ep7_null(q[j]);
+	}
+	for (j = 0; j < 2 * RLC_PP_TABLE_K42; j++) {
+		fp7_null(t[j]);
+	}
+
+	RLC_TRY {
+		bn_new(n);
+		bn_new(k);
+		fp42_new(e1);
+		fp42_new(e2);
+		ep7_new(r);
+
+		for (j = 0; j < 2; j++) {
+			ep_new(p[j]);
+			ep7_new(q[j]);
+		}
+		for (j = 0; j < 2 * RLC_PP_TABLE_K42; j++) {
+			fp7_new(t[j]);
+		}
+
+		ep_curve_get_ord(n);
+
+		TEST_CASE("final exponentiation is correct") {
+			fp42_rand(e1);
+			pp_exp_k42(e1, e1);
+			/* The result is a non-trivial r-th root of unity. */
+			TEST_ASSERT(fp42_cmp_dig(e1, 1) != RLC_EQ, end);
+			fp42_exp(e2, e1, n);
+			TEST_ASSERT(fp42_cmp_dig(e2, 1) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("pairing non-degeneracy is correct") {
+			ep_rand(p[0]);
+			ep7_rand(q[0]);
+			pp_map_k42(e1, p[0], q[0]);
+			TEST_ASSERT(fp42_cmp_dig(e1, 1) != RLC_EQ, end);
+			ep_set_infty(p[0]);
+			pp_map_k42(e1, p[0], q[0]);
+			TEST_ASSERT(fp42_cmp_dig(e1, 1) == RLC_EQ, end);
+			ep_rand(p[0]);
+			ep7_set_infty(q[0]);
+			pp_map_k42(e1, p[0], q[0]);
+			TEST_ASSERT(fp42_cmp_dig(e1, 1) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("pairing is bilinear") {
+			ep_rand(p[0]);
+			ep7_rand(q[0]);
+			bn_rand_mod(k, n);
+			ep7_mul(r, q[0], k);
+			pp_map_k42(e1, p[0], r);
+			pp_map_k42(e2, p[0], q[0]);
+			fp42_exp(e2, e2, k);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep_mul(p[0], p[0], k);
+			pp_map_k42(e2, p[0], q[0]);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep_dbl(p[0], p[0]);
+			pp_map_k42(e2, p[0], q[0]);
+			fp42_sqr(e1, e1);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep7_dbl(q[0], q[0]);
+			pp_map_k42(e2, p[0], q[0]);
+			fp42_sqr(e1, e1);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("multi-pairing is correct") {
+			ep_rand(p[i % 2]);
+			ep7_rand(q[i % 2]);
+			pp_map_k42(e1, p[i % 2], q[i % 2]);
+			ep_rand(p[1 - (i % 2)]);
+			ep7_set_infty(q[1 - (i % 2)]);
+			pp_map_sim_k42(e2, p, q, 2);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep_set_infty(p[1 - (i % 2)]);
+			ep7_rand(q[1 - (i % 2)]);
+			pp_map_sim_k42(e2, p, q, 2);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep7_set_infty(q[i % 2]);
+			pp_map_sim_k42(e2, p, q, 2);
+			TEST_ASSERT(fp42_cmp_dig(e2, 1) == RLC_EQ, end);
+			ep_rand(p[0]);
+			ep7_rand(q[0]);
+			pp_map_k42(e1, p[0], q[0]);
+			ep_rand(p[1]);
+			ep7_rand(q[1]);
+			pp_map_k42(e2, p[1], q[1]);
+			fp42_mul(e1, e1, e2);
+			pp_map_sim_k42(e2, p, q, 2);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep_neg(p[1], p[0]);
+			ep7_copy(q[1], q[0]);
+			pp_map_sim_k42(e1, p, q, 2);
+			TEST_ASSERT(fp42_cmp_dig(e1, 1) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("tate pairing non-degeneracy is correct") {
+			ep_rand(p[0]);
+			ep7_rand(q[0]);
+			pp_map_tatep_k42(e1, p[0], q[0]);
+			TEST_ASSERT(fp42_cmp_dig(e1, 1) != RLC_EQ, end);
+			ep_set_infty(p[0]);
+			pp_map_tatep_k42(e1, p[0], q[0]);
+			TEST_ASSERT(fp42_cmp_dig(e1, 1) == RLC_EQ, end);
+			ep_rand(p[0]);
+			ep7_set_infty(q[0]);
+			pp_map_tatep_k42(e1, p[0], q[0]);
+			TEST_ASSERT(fp42_cmp_dig(e1, 1) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("tate pairing is bilinear") {
+			ep_rand(p[0]);
+			ep7_rand(q[0]);
+			bn_rand_mod(k, n);
+			ep7_mul(r, q[0], k);
+			pp_map_tatep_k42(e1, p[0], r);
+			pp_map_tatep_k42(e2, p[0], q[0]);
+			fp42_exp(e2, e2, k);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep_mul(p[0], p[0], k);
+			pp_map_tatep_k42(e2, p[0], q[0]);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep_dbl(p[0], p[0]);
+			pp_map_tatep_k42(e2, p[0], q[0]);
+			fp42_sqr(e1, e1);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep7_dbl(q[0], q[0]);
+			pp_map_tatep_k42(e2, p[0], q[0]);
+			fp42_sqr(e1, e1);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("tate multi-pairing is correct") {
+			ep_rand(p[i % 2]);
+			ep7_rand(q[i % 2]);
+			pp_map_tatep_k42(e1, p[i % 2], q[i % 2]);
+			ep_rand(p[1 - (i % 2)]);
+			ep7_set_infty(q[1 - (i % 2)]);
+			pp_map_sim_tatep_k42(e2, p, q, 2);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep_set_infty(p[1 - (i % 2)]);
+			ep7_rand(q[1 - (i % 2)]);
+			pp_map_sim_tatep_k42(e2, p, q, 2);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep7_set_infty(q[i % 2]);
+			pp_map_sim_tatep_k42(e2, p, q, 2);
+			TEST_ASSERT(fp42_cmp_dig(e2, 1) == RLC_EQ, end);
+			ep_rand(p[0]);
+			ep7_rand(q[0]);
+			pp_map_tatep_k42(e1, p[0], q[0]);
+			ep_rand(p[1]);
+			ep7_rand(q[1]);
+			pp_map_tatep_k42(e2, p[1], q[1]);
+			fp42_mul(e1, e1, e2);
+			pp_map_sim_tatep_k42(e2, p, q, 2);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("weil pairing non-degeneracy is correct") {
+			ep_rand(p[0]);
+			ep7_rand(q[0]);
+			pp_map_weilp_k42(e1, p[0], q[0]);
+			TEST_ASSERT(fp42_cmp_dig(e1, 1) != RLC_EQ, end);
+			ep_set_infty(p[0]);
+			pp_map_weilp_k42(e1, p[0], q[0]);
+			TEST_ASSERT(fp42_cmp_dig(e1, 1) == RLC_EQ, end);
+			ep_rand(p[0]);
+			ep7_set_infty(q[0]);
+			pp_map_weilp_k42(e1, p[0], q[0]);
+			TEST_ASSERT(fp42_cmp_dig(e1, 1) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("weil pairing is bilinear") {
+			ep_rand(p[0]);
+			ep7_rand(q[0]);
+			bn_rand_mod(k, n);
+			ep7_mul(r, q[0], k);
+			pp_map_weilp_k42(e1, p[0], r);
+			pp_map_weilp_k42(e2, p[0], q[0]);
+			fp42_exp(e2, e2, k);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep_mul(p[0], p[0], k);
+			pp_map_weilp_k42(e2, p[0], q[0]);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep_dbl(p[0], p[0]);
+			pp_map_weilp_k42(e2, p[0], q[0]);
+			fp42_sqr(e1, e1);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep7_dbl(q[0], q[0]);
+			pp_map_weilp_k42(e2, p[0], q[0]);
+			fp42_sqr(e1, e1);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("weil multi-pairing is correct") {
+			ep_rand(p[i % 2]);
+			ep7_rand(q[i % 2]);
+			pp_map_weilp_k42(e1, p[i % 2], q[i % 2]);
+			ep_rand(p[1 - (i % 2)]);
+			ep7_set_infty(q[1 - (i % 2)]);
+			pp_map_sim_weilp_k42(e2, p, q, 2);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep_set_infty(p[1 - (i % 2)]);
+			ep7_rand(q[1 - (i % 2)]);
+			pp_map_sim_weilp_k42(e2, p, q, 2);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep7_set_infty(q[i % 2]);
+			pp_map_sim_weilp_k42(e2, p, q, 2);
+			TEST_ASSERT(fp42_cmp_dig(e2, 1) == RLC_EQ, end);
+			ep_rand(p[0]);
+			ep7_rand(q[0]);
+			pp_map_weilp_k42(e1, p[0], q[0]);
+			ep_rand(p[1]);
+			ep7_rand(q[1]);
+			pp_map_weilp_k42(e2, p[1], q[1]);
+			fp42_mul(e1, e1, e2);
+			pp_map_sim_weilp_k42(e2, p, q, 2);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("optimal ate pairing non-degeneracy is correct") {
+			ep_rand(p[0]);
+			ep7_rand(q[0]);
+			pp_map_oatep_k42(e1, p[0], q[0]);
+			TEST_ASSERT(fp42_cmp_dig(e1, 1) != RLC_EQ, end);
+			ep_set_infty(p[0]);
+			pp_map_oatep_k42(e1, p[0], q[0]);
+			TEST_ASSERT(fp42_cmp_dig(e1, 1) == RLC_EQ, end);
+			ep_rand(p[0]);
+			ep7_set_infty(q[0]);
+			pp_map_oatep_k42(e1, p[0], q[0]);
+			TEST_ASSERT(fp42_cmp_dig(e1, 1) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("optimal ate pairing is bilinear") {
+			ep_rand(p[0]);
+			ep7_rand(q[0]);
+			bn_rand_mod(k, n);
+			ep7_mul(r, q[0], k);
+			pp_map_oatep_k42(e1, p[0], r);
+			ep_mul(p[0], p[0], k);
+			pp_map_oatep_k42(e2, p[0], q[0]);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep_dbl(p[0], p[0]);
+			pp_map_oatep_k42(e2, p[0], q[0]);
+			fp42_sqr(e1, e1);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep7_dbl(q[0], q[0]);
+			pp_map_oatep_k42(e2, p[0], q[0]);
+			fp42_sqr(e1, e1);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("optimal ate multi-pairing is correct") {
+			ep_rand(p[i % 2]);
+			ep7_rand(q[i % 2]);
+			pp_map_oatep_k42(e1, p[i % 2], q[i % 2]);
+			ep_rand(p[1 - (i % 2)]);
+			ep7_set_infty(q[1 - (i % 2)]);
+			pp_map_sim_oatep_k42(e2, p, q, 2);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep_set_infty(p[1 - (i % 2)]);
+			ep7_rand(q[1 - (i % 2)]);
+			pp_map_sim_oatep_k42(e2, p, q, 2);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep7_set_infty(q[i % 2]);
+			pp_map_sim_oatep_k42(e2, p, q, 2);
+			TEST_ASSERT(fp42_cmp_dig(e2, 1) == RLC_EQ, end);
+			ep_rand(p[0]);
+			ep7_rand(q[0]);
+			pp_map_oatep_k42(e1, p[0], q[0]);
+			ep_rand(p[1]);
+			ep7_rand(q[1]);
+			pp_map_oatep_k42(e2, p[1], q[1]);
+			fp42_mul(e1, e1, e2);
+			pp_map_sim_oatep_k42(e2, p, q, 2);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("optimal ate pairing with fixed argument is correct") {
+			ep_rand(p[0]);
+			ep7_rand(q[0]);
+			pp_map_oatep_k42(e1, p[0], q[0]);
+			pp_map_pre_k42(t, q[0]);
+			pp_map_fix_k42(e2, p[0], (const fp7_t *)t);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep_rand(p[1]);
+			pp_map_oatep_k42(e1, p[1], q[0]);
+			pp_map_fix_k42(e2, p[1], (const fp7_t *)t);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			ep_set_infty(p[1]);
+			pp_map_fix_k42(e2, p[1], (const fp7_t *)t);
+			TEST_ASSERT(fp42_cmp_dig(e2, 1) == RLC_EQ, end);
+			ep7_set_infty(q[1]);
+			pp_map_pre_k42(t, q[1]);
+			pp_map_fix_k42(e2, p[0], (const fp7_t *)t);
+			TEST_ASSERT(fp42_cmp_dig(e2, 1) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("multi-pairing with fixed arguments is correct") {
+			const fp7_t *u[2] = { (const fp7_t *)t,
+				(const fp7_t *)(t + RLC_PP_TABLE_K42) };
+
+			ep_rand(p[0]);
+			ep_rand(p[1]);
+			ep7_rand(q[0]);
+			ep7_rand(q[1]);
+			pp_map_pre_k42(t, q[0]);
+			pp_map_pre_k42(t + RLC_PP_TABLE_K42, q[1]);
+			pp_map_sim_oatep_k42(e1, p, q, 2);
+			pp_map_sim_fix_k42(e2, NULL, NULL, 0, p, u, 2);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			pp_map_sim_fix_k42(e2, p, q, 1, p + 1, u + 1, 1);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			pp_map_sim_fix_k42(e2, p, q, 2, NULL, NULL, 0);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			/* Pairs with a point at infinity contribute nothing. */
+			ep_set_infty(p[1]);
+			pp_map_oatep_k42(e1, p[0], q[0]);
+			pp_map_sim_fix_k42(e2, p, q, 1, p + 1, u + 1, 1);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+			pp_map_sim_fix_k42(e2, p + 1, q + 1, 1, p, u, 1);
+			TEST_ASSERT(fp42_cmp(e1, e2) == RLC_EQ, end);
+		} TEST_END;
+	}
+	RLC_CATCH_ANY {
+		util_print("FATAL ERROR!\n");
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	bn_free(n);
+	bn_free(k);
+	fp42_free(e1);
+	fp42_free(e2);
+	ep7_free(r);
+
+	for (j = 0; j < 2; j++) {
+		ep_free(p[j]);
+		ep7_free(q[j]);
+	}
+	for (j = 0; j < 2 * RLC_PP_TABLE_K42; j++) {
+		fp7_free(t[j]);
+	}
+	return code;
+}
+
 static int doubling48(void) {
 	int code = RLC_ERR;
 	bn_t k, n;
@@ -5329,6 +5896,23 @@ int main(void) {
 		}
 
 		if (pairing24() != RLC_OK) {
+			core_clean();
+			return 1;
+		}
+	}
+
+	if (ep_curve_embed() == 42) {
+		if (doubling42() != RLC_OK) {
+			core_clean();
+			return 1;
+		}
+
+		if (addition42() != RLC_OK) {
+			core_clean();
+			return 1;
+		}
+
+		if (pairing42() != RLC_OK) {
 			core_clean();
 			return 1;
 		}

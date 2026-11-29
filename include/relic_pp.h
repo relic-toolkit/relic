@@ -48,8 +48,9 @@
 /**
  * Bounds the length in bits of the parameter of the optimal ate Miller loop
  * for each embedding degree, as the parameters of the supported families
- * have about 1/8, 1/4 (the 6x + 2 of BN curves), 1/10, 1/8, 1/10, 1/18 and
- * 1/20 of the bits of the prime for K = 8, 12, 16, 18, 24, 48 and 54. The
+ * have about 1/8, 1/4 (the 6x + 2 of BN curves), 1/10, 1/8, 1/10, 1/14, 1/18
+ * and 1/20 of the bits of the prime for K = 8, 12, 16, 18, 24, 42, 48 and 54.
+ * The
  * parameters of the Cocks-Pinch curves CP12-1023 and CP24-1381 add up to
  * about 1/2.
  */
@@ -67,6 +68,7 @@
 #else
 #define RLC_PP_BITS_K24		(RLC_FP_BITS / 10 + 4)
 #endif
+#define RLC_PP_BITS_K42		(RLC_FP_BITS / 14 + 4)
 #define RLC_PP_BITS_K48		(RLC_FP_BITS / 18 + 4)
 #define RLC_PP_BITS_K54		(RLC_FP_BITS / 20 + 4)
 /** @} */
@@ -103,6 +105,7 @@
 #define RLC_PP_TABLE_K16	RLC_PP_TABLE(RLC_PP_BITS_K16)
 #define RLC_PP_TABLE_K18	RLC_PP_TABLE(RLC_PP_BITS_K18)
 #define RLC_PP_TABLE_K24	RLC_PP_TABLE(RLC_PP_BITS_K24)
+#define RLC_PP_TABLE_K42	RLC_PP_TABLE(RLC_PP_BITS_K42)
 #define RLC_PP_TABLE_K48	RLC_PP_TABLE(RLC_PP_BITS_K48)
 #define RLC_PP_TABLE_K54	RLC_PP_TABLE(RLC_PP_BITS_K54)
 /** @} */
@@ -356,6 +359,22 @@
 
 /**
  * Adds two points and evaluates the corresponding line function at another
+ * point on an elliptic curve with embedding degree 42 using projective
+ * coordinates.
+ *
+ * @param[out] L			- the result of the evaluation.
+ * @param[in, out] R		- the resulting point and first point to add.
+ * @param[in] Q				- the second point to add.
+ * @param[in] P				- the affine point to evaluate the line function.
+ */
+#if PP_EXT == PP_BASIC
+#define pp_add_k42_projc(L, R, Q, P)	pp_add_k42_projc_basic(L, R, Q, P)
+#elif PP_EXT == PP_LAZYR
+#define pp_add_k42_projc(L, R, Q, P)	pp_add_k42_projc_lazyr(L, R, Q, P)
+#endif
+
+/**
+ * Adds two points and evaluates the corresponding line function at another
  * point on an elliptic curve with embedding degree 48 using projective
  * coordinates.
  *
@@ -368,6 +387,21 @@
 #define pp_add_k48_projc(L, R, Q, P)	pp_add_k48_projc_basic(L, R, Q, P)
 #elif PP_EXT == PP_LAZYR
 #define pp_add_k48_projc(L, R, Q, P)	pp_add_k48_projc_lazyr(L, R, Q, P)
+#endif
+
+/**
+ * Adds two points and evaluates the corresponding line function at another
+ * point on an elliptic curve with embedding degree 42.
+ *
+ * @param[out] L			- the result of the evaluation.
+ * @param[in, out] R		- the resulting point and first point to add.
+ * @param[in] Q				- the second point to add.
+ * @param[in] P				- the affine point to evaluate the line function.
+ */
+#if EP_ADD == EP_BASIC
+#define pp_add_k42(L, R, Q, P)	        pp_add_k42_basic(L, R, Q, P)
+#else
+#define pp_add_k42(L, R, Q, P)	        pp_add_k42_projc(L, R, Q, P)
 #endif
 
 /**
@@ -590,6 +624,22 @@
 
 /**
  * Doubles a point and evaluates the corresponding line function at another
+ * point on an elliptic curve with embedding degree 42 using projective
+ * coordinates.
+ *
+ * @param[out] L			- the result of the evaluation.
+ * @param[in, out] R		- the resulting point.
+ * @param[in] Q				- the point to double.
+ * @param[in] P				- the affine point to evaluate the line function.
+ */
+#if PP_EXT == PP_BASIC
+#define pp_dbl_k42_projc(L, R, Q, P)	pp_dbl_k42_projc_basic(L, R, Q, P)
+#elif PP_EXT == PP_LAZYR
+#define pp_dbl_k42_projc(L, R, Q, P)	pp_dbl_k42_projc_lazyr(L, R, Q, P)
+#endif
+
+/**
+ * Doubles a point and evaluates the corresponding line function at another
  * point on an elliptic curve with embedding degree 48 using projective
  * coordinates.
  *
@@ -602,6 +652,21 @@
 #define pp_dbl_k48_projc(L, R, Q, P)	pp_dbl_k48_projc_basic(L, R, Q, P)
 #elif PP_EXT == PP_LAZYR
 #define pp_dbl_k48_projc(L, R, Q, P)	pp_dbl_k48_projc_lazyr(L, R, Q, P)
+#endif
+
+/**
+ * Doubles a point and evaluates the corresponding line function at another
+ * point on an elliptic curve with embedding degree 42.
+ *
+ * @param[out] L			- the result of the evaluation.
+ * @param[out] R			- the resulting point.
+ * @param[in] Q				- the point to double.
+ * @param[in] P				- the affine point to evaluate the line function.
+ */
+#if EP_ADD == EP_BASIC
+#define pp_dbl_k42(L, R, Q, P)		pp_dbl_k42_basic(L, R, Q, P)
+#else
+#define pp_dbl_k42(L, R, Q, P)		pp_dbl_k42_projc(L, R, Q, P)
 #endif
 
 /**
@@ -897,6 +962,22 @@
 
 /**
  * Computes a pairing of two prime elliptic curve points defined on an elliptic
+ * curve of embedding degree 42. Computes e(P, Q).
+ *
+ * @param[out] R			- the result.
+ * @param[in] P				- the first elliptic curve point.
+ * @param[in] Q				- the second elliptic curve point.
+ */
+#if PP_MAP == PP_TATEP
+#define pp_map_k42(R, P, Q)		pp_map_tatep_k42(R, P, Q)
+#elif PP_MAP == PP_WEILP
+#define pp_map_k42(R, P, Q)		pp_map_weilp_k42(R, P, Q)
+#elif PP_MAP == PP_OATEP
+#define pp_map_k42(R, P, Q)		pp_map_oatep_k42(R, P, Q)
+#endif
+
+/**
+ * Computes a pairing of two prime elliptic curve points defined on an elliptic
  * curve of embedding degree 48. Computes e(P, Q).
  *
  * @param[out] R			- the result.
@@ -909,6 +990,23 @@
 #define pp_map_k48(R, P, Q)		pp_map_weilp_k48(R, P, Q)
 #elif PP_MAP == PP_OATEP
 #define pp_map_k48(R, P, Q)		pp_map_oatep_k48(R, P, Q)
+#endif
+
+/**
+ * Computes a multi-pairing of elliptic curve points defined on an elliptic
+ * curve of embedding degree 42. Computes \prod e(P_i, Q_i).
+ *
+ * @param[out] R			- the result.
+ * @param[in] P				- the first pairing arguments.
+ * @param[in] Q				- the second pairing arguments.
+ * @param[in] M 			- the number of pairings to evaluate.
+ */
+#if PP_MAP == PP_TATEP
+#define pp_map_sim_k42(R, P, Q, M)	pp_map_sim_tatep_k42(R, P, Q, M)
+#elif PP_MAP == PP_WEILP
+#define pp_map_sim_k42(R, P, Q, M)	pp_map_sim_weilp_k42(R, P, Q, M)
+#elif PP_MAP == PP_OATEP
+#define pp_map_sim_k42(R, P, Q, M)	pp_map_sim_oatep_k42(R, P, Q, M)
 #endif
 
 /**
@@ -1272,6 +1370,17 @@ void pp_add_lit_k24(fp24_t l, ep_t r, const ep_t p, const ep4_t q);
 
 /**
  * Adds two points and evaluates the corresponding line function at another
+ * point on an elliptic curve with embedding degree 42 using affine coordinates.
+ *
+ * @param[out] l			- the result of the evaluation.
+ * @param[in, out] r		- the resulting point and first point to add.
+ * @param[in] q				- the second point to add.
+ * @param[in] p				- the affine point to evaluate the line function.
+ */
+void pp_add_k42_basic(fp42_t l, ep7_t r, const ep7_t q, const ep_t p);
+
+/**
+ * Adds two points and evaluates the corresponding line function at another
  * point on an elliptic curve with embedding degree 48 using affine coordinates.
  *
  * @param[out] l			- the result of the evaluation.
@@ -1280,6 +1389,18 @@ void pp_add_lit_k24(fp24_t l, ep_t r, const ep_t p, const ep4_t q);
  * @param[in] p				- the affine point to evaluate the line function.
  */
 void pp_add_k48_basic(fp48_t l, ep8_t r, const ep8_t q, const ep_t p);
+
+/**
+ * Adds two points and evaluates the corresponding line function at another
+ * point on an elliptic curve with embedding degree 42 using projective
+ * coordinates.
+ *
+ * @param[out] l			- the result of the evaluation.
+ * @param[in, out] r		- the resulting point and first point to add.
+ * @param[in] q				- the second point to add.
+ * @param[in] p				- the affine point to evaluate the line function.
+ */
+void pp_add_k42_projc_basic(fp42_t l, ep7_t r, const ep7_t q, const ep_t p);
 
 /**
  * Adds two points and evaluates the corresponding line function at another
@@ -1295,6 +1416,18 @@ void pp_add_k48_projc_basic(fp48_t l, ep8_t r, const ep8_t q, const ep_t p);
 
 /**
  * Adds two points and evaluates the corresponding line function at another
+ * point on an elliptic curve with embedding degree 42 using projective
+ * coordinates and lazy reduction.
+ *
+ * @param[out] l			- the result of the evaluation.
+ * @param[in, out] r		- the resulting point and first point to add.
+ * @param[in] q				- the second point to add.
+ * @param[in] p				- the affine point to evaluate the line function.
+ */
+void pp_add_k42_projc_lazyr(fp42_t l, ep7_t r, const ep7_t q, const ep_t p);
+
+/**
+ * Adds two points and evaluates the corresponding line function at another
  * point on an elliptic curve with embedding degree 48 using projective
  * coordinates and lazy reduction.
  *
@@ -1304,6 +1437,18 @@ void pp_add_k48_projc_basic(fp48_t l, ep8_t r, const ep8_t q, const ep_t p);
  * @param[in] p				- the affine point to evaluate the line function.
  */
 void pp_add_k48_projc_lazyr(fp48_t l, ep8_t r, const ep8_t q, const ep_t p);
+
+/**
+ * Adds two points of G_1 and evaluates the corresponding line function at a
+ * point of the twist of a curve with embedding degree 42, using projective
+ * coordinates.
+ *
+ * @param[out] l			- the result of the evaluation.
+ * @param[in, out] r		- the resulting point and first point to add.
+ * @param[in] p				- the second point to add.
+ * @param[in] q				- the affine point to evaluate the line function.
+ */
+void pp_add_lit_k42(fp42_t l, ep_t r, const ep_t p, const ep7_t q);
 
 /**
  * Adds two points of G_1 and evaluates the corresponding line function at a
@@ -1611,6 +1756,18 @@ void pp_dbl_lit_k24(fp24_t l, ep_t r, const ep_t p, const ep4_t q);
 
 /**
  * Doubles a point and evaluates the corresponding line function at another
+ * point on an elliptic curve with embedding degree 42 using affine
+ * coordinates.
+ *
+ * @param[out] l			- the result of the evaluation.
+ * @param[in, out] r		- the resulting point.
+ * @param[in] q				- the point to double.
+ * @param[in] p				- the affine point to evaluate the line function.
+ */
+void pp_dbl_k42_basic(fp42_t l, ep7_t r, const ep7_t q, const ep_t p);
+
+/**
+ * Doubles a point and evaluates the corresponding line function at another
  * point on an elliptic curve with embedding degree 48 using affine
  * coordinates.
  *
@@ -1620,6 +1777,18 @@ void pp_dbl_lit_k24(fp24_t l, ep_t r, const ep_t p, const ep4_t q);
  * @param[in] p				- the affine point to evaluate the line function.
  */
 void pp_dbl_k48_basic(fp48_t l, ep8_t r, const ep8_t q, const ep_t p);
+
+/**
+ * Doubles a point and evaluates the corresponding line function at another
+ * point on an elliptic curve with embedding degree 42 using projective
+ * coordinates.
+ *
+ * @param[out] l			- the result of the evaluation.
+ * @param[in, out] r		- the resulting point.
+ * @param[in] q				- the point to double.
+ * @param[in] p				- the affine point to evaluate the line function.
+ */
+void pp_dbl_k42_projc_basic(fp42_t l, ep7_t r, const ep7_t q, const ep_t p);
 
 /**
  * Doubles a point and evaluates the corresponding line function at another
@@ -1635,6 +1804,18 @@ void pp_dbl_k48_projc_basic(fp48_t l, ep8_t r, const ep8_t q, const ep_t p);
 
 /**
  * Doubles a point and evaluates the corresponding line function at another
+ * point on an elliptic curve with embedding degree 42 using projective
+ * coordinates and lazy reduction.
+ *
+ * @param[out] l			- the result of the evaluation.
+ * @param[in, out] r		- the resulting point.
+ * @param[in] q				- the point to double.
+ * @param[in] p				- the affine point to evaluate the line function.
+ */
+void pp_dbl_k42_projc_lazyr(fp42_t l, ep7_t r, const ep7_t q, const ep_t p);
+
+/**
+ * Doubles a point and evaluates the corresponding line function at another
  * point on an elliptic curve with embedding degree 48 using projective
  * coordinates and lazy reduction.
  *
@@ -1644,6 +1825,18 @@ void pp_dbl_k48_projc_basic(fp48_t l, ep8_t r, const ep8_t q, const ep_t p);
  * @param[in] p				- the affine point to evaluate the line function.
  */
 void pp_dbl_k48_projc_lazyr(fp48_t l, ep8_t r, const ep8_t q, const ep_t p);
+
+/**
+ * Doubles a point of G_1 and evaluates the corresponding line function at a
+ * point of the twist of a curve with embedding degree 42, using projective
+ * coordinates.
+ *
+ * @param[out] l			- the result of the evaluation.
+ * @param[in, out] r		- the resulting point.
+ * @param[in] p				- the point to double.
+ * @param[in] q				- the affine point to evaluate the line function.
+ */
+void pp_dbl_lit_k42(fp42_t l, ep_t r, const ep_t p, const ep7_t q);
 
 /**
  * Doubles a point of G_1 and evaluates the corresponding line function at a
@@ -1816,6 +2009,15 @@ void pp_exp_k24(fp24_t c, fp24_t a);
 
 /**
  * Computes the final exponentiation for a pairing defined over curves of
+ * embedding degree 42. Computes c = a^(p^42 - 1)/r.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the extension field element to exponentiate.
+ */
+void pp_exp_k42(fp42_t c, fp42_t a);
+
+/**
+ * Computes the final exponentiation for a pairing defined over curves of
  * embedding degree 48. Computes c = a^(p^48 - 1)/r.
  *
  * @param[out] c			- the result.
@@ -1894,6 +2096,15 @@ void pp_norm_k18(ep3_t r, const ep3_t p);
  * @param[in] p				- the point to normalize.
  */
 void pp_norm_k24(ep4_t r, const ep4_t p);
+
+/**
+ * Normalizes the accumulator point used inside pairing computation defined
+ * over curves of embedding degree 42.
+ *
+ * @param[out] r			- the resulting point.
+ * @param[in] p				- the point to normalize.
+ */
+void pp_norm_k42(ep7_t r, const ep7_t p);
 
 /**
  * Normalizes the accumulator point used inside pairing computation defined
@@ -2646,6 +2857,16 @@ void pp_map_sim_fix_k24(fp24_t r, const ep_t *p, const ep4_t *q, int m,
 
 /**
  * Computes the Tate pairing of two points in a parameterized elliptic curve
+ * with embedding degree 42.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the first elliptic curve point.
+ * @param[in] q				- the second elliptic curve point.
+ */
+void pp_map_tatep_k42(fp42_t r, const ep_t p, const ep7_t q);
+
+/**
+ * Computes the Tate pairing of two points in a parameterized elliptic curve
  * with embedding degree 48.
  *
  * @param[out] r			- the result.
@@ -2653,6 +2874,17 @@ void pp_map_sim_fix_k24(fp24_t r, const ep_t *p, const ep4_t *q, int m,
  * @param[in] q				- the second elliptic curve point.
  */
 void pp_map_tatep_k48(fp48_t r, const ep_t p, const ep8_t q);
+
+/**
+ * Computes the Tate multi-pairing in a parameterized elliptic curve with
+ * embedding degree 42.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the first pairing arguments.
+ * @param[in] q				- the second pairing arguments.
+ * @param[in] m 			- the number of pairings to evaluate.
+ */
+void pp_map_sim_tatep_k42(fp42_t r, const ep_t *p, const ep7_t *q, int m);
 
 /**
  * Computes the Tate multi-pairing in a parameterized elliptic curve with
@@ -2667,6 +2899,16 @@ void pp_map_sim_tatep_k48(fp48_t r, const ep_t *p, const ep8_t *q, int m);
 
 /**
  * Computes the Weil pairing of two points in a parameterized elliptic curve
+ * with embedding degree 42.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the first elliptic curve point.
+ * @param[in] q				- the second elliptic curve point.
+ */
+void pp_map_weilp_k42(fp42_t r, const ep_t p, const ep7_t q);
+
+/**
+ * Computes the Weil pairing of two points in a parameterized elliptic curve
  * with embedding degree 48.
  *
  * @param[out] r			- the result.
@@ -2674,6 +2916,17 @@ void pp_map_sim_tatep_k48(fp48_t r, const ep_t *p, const ep8_t *q, int m);
  * @param[in] q				- the second elliptic curve point.
  */
 void pp_map_weilp_k48(fp48_t r, const ep_t p, const ep8_t q);
+
+/**
+ * Computes the Weil multi-pairing in a parameterized elliptic curve with
+ * embedding degree 42.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the first pairing arguments.
+ * @param[in] q				- the second pairing arguments.
+ * @param[in] m 			- the number of pairings to evaluate.
+ */
+void pp_map_sim_weilp_k42(fp42_t r, const ep_t *p, const ep7_t *q, int m);
 
 /**
  * Computes the Weil multi-pairing in a parameterized elliptic curve with
@@ -2688,6 +2941,16 @@ void pp_map_sim_weilp_k48(fp48_t r, const ep_t *p, const ep8_t *q, int m);
 
 /**
  * Computes the optimal ate pairing of two points in a parameterized elliptic
+ * curve with embedding degree 42.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the first elliptic curve point.
+ * @param[in] q				- the second elliptic curve point.
+ */
+void pp_map_oatep_k42(fp42_t r, const ep_t p, const ep7_t q);
+
+/**
+ * Computes the optimal ate pairing of two points in a parameterized elliptic
  * curve with embedding degree 48.
  *
  * @param[out] r			- the result.
@@ -2695,6 +2958,17 @@ void pp_map_sim_weilp_k48(fp48_t r, const ep_t *p, const ep8_t *q, int m);
  * @param[in] q				- the second elliptic curve point.
  */
 void pp_map_oatep_k48(fp48_t r, const ep_t p, const ep8_t q);
+
+/**
+ * Computes the optimal ate multi-pairing in a parameterized elliptic curve with
+ * embedding degree 42.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the first pairing arguments.
+ * @param[in] q				- the second pairing arguments.
+ * @param[in] m 			- the number of pairings to evaluate.
+ */
+void pp_map_sim_oatep_k42(fp42_t r, const ep_t *p, const ep7_t *q, int m);
 
 /**
  * Computes the optimal ate multi-pairing in a parameterized elliptic curve with
@@ -2709,6 +2983,17 @@ void pp_map_sim_oatep_k48(fp48_t r, const ep_t *p, const ep8_t *q, int m);
 
 /**
  * Precomputes the lines of the optimal ate pairing for a fixed point of G_2 in
+ * a parameterized elliptic curve with embedding degree 42, normalized so that
+ * evaluating each at a point of G_1 takes a single multiplication in the twist
+ * field.
+ *
+ * @param[out] t			- the table of RLC_PP_TABLE_K42 elements.
+ * @param[in] q				- the fixed point.
+ */
+void pp_map_pre_k42(fp7_t *t, const ep7_t q);
+
+/**
+ * Precomputes the lines of the optimal ate pairing for a fixed point of G_2 in
  * a parameterized elliptic curve with embedding degree 48, normalized so that
  * evaluating each at a point of G_1 takes a single multiplication in the twist
  * field.
@@ -2720,6 +3005,16 @@ void pp_map_pre_k48(fp8_t *t, const ep8_t q);
 
 /**
  * Computes the optimal ate pairing in a parameterized elliptic curve with
+ * embedding degree 42, with the first argument fixed by pp_map_pre_k42().
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the point of G_1.
+ * @param[in] t				- the table of the fixed point of G_2.
+ */
+void pp_map_fix_k42(fp42_t r, const ep_t p, const fp7_t *t);
+
+/**
+ * Computes the optimal ate pairing in a parameterized elliptic curve with
  * embedding degree 48, with the first argument fixed by pp_map_pre_k48().
  *
  * @param[out] r			- the result.
@@ -2727,6 +3022,24 @@ void pp_map_pre_k48(fp8_t *t, const ep8_t q);
  * @param[in] t				- the table of the fixed point of G_2.
  */
 void pp_map_fix_k48(fp48_t r, const ep_t p, const fp8_t *t);
+
+/**
+ * Computes a product of optimal ate pairings in a parameterized elliptic curve
+ * with embedding degree 42, where the last n pairs have their point of G_2
+ * fixed by pp_map_pre_k42(), sharing one Miller loop and the final
+ * exponentiation. Computes r = e(p[0], q[0]) * ... * e(s[0], Q_0) * ...,
+ * where t[i] is the table of the fixed point Q_i.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the points of G_1 of the other pairs.
+ * @param[in] q				- the points of G_2 of the other pairs.
+ * @param[in] m				- the number of other pairs.
+ * @param[in] s				- the points of G_1 of the fixed pairs.
+ * @param[in] t				- the tables of the fixed points of G_2.
+ * @param[in] n				- the number of fixed pairs.
+ */
+void pp_map_sim_fix_k42(fp42_t r, const ep_t *p, const ep7_t *q, int m,
+		const ep_t *s, const fp7_t **t, int n);
 
 /**
  * Computes a product of optimal ate pairings in a parameterized elliptic curve

@@ -382,7 +382,7 @@ void ep7_curve_set_twist(int type) {
 			fp_inv(ctx->ep7_frb[1], ctx->ep7_frb[1]);
 		}
 
-#if defined(WITH_PC) && RLC_GT_EMBED == 42
+#if defined(WITH_PC)
 		/* Compute pairing generator. */
 		pc_core_calc();
 #endif

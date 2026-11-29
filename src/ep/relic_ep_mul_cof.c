@@ -68,6 +68,17 @@ void ep_mul_cof(ep_t r, const ep_t p) {
 				bn_add_dig(k, k, 1);
 				ep_mul_basic(r, p, k);
 				break;
+			case EP_B42:
+				/* The cofactor (x - 1)^2 * (x^2 - x + 1) / 3 is cleared by
+				 * (x - 1)(x + psi), which is nonzero modulo r: compute
+				 * [x]Q + psi(Q) for Q = [x - 1]P. */
+				bn_sub_dig(l, k, 1);
+				ep_mul_basic(u, p, l);
+				ep_mul_basic(r, u, k);
+				ep_psi(v, u);
+				ep_add(r, r, v);
+				ep_norm(r, r);
+				break;
 			case EP_AFG16:
 				/* if (u % 2) == 0, compute = (u * (u**3+1)/2)*P
     			 * else Compute (u * (u**3+1))*P */

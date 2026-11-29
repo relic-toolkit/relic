@@ -80,6 +80,9 @@
 #elif FP_PRIME == 569
 #define RLC_G2_LOWER			ep9_
 #define RLC_G2_BASEF(A)			A[0][0]
+#elif FP_PRIME == 688
+#define RLC_G2_LOWER			ep7_
+#define RLC_G2_BASEF(A)			A[0]
 #else
 #define RLC_G2_LOWER			ep2_
 #define RLC_G2_BASEF(A)			A[0]
@@ -105,6 +108,9 @@
 #elif FP_PRIME == 569
 #define RLC_GT_LOWER			fp54_
 #define RLC_GT_EMBED      		54
+#elif FP_PRIME == 688
+#define RLC_GT_LOWER			fp42_
+#define RLC_GT_EMBED      		42
 #else
 #define RLC_GT_LOWER			fp12_
 #define RLC_GT_EMBED      		12
@@ -163,7 +169,7 @@
 #define RLC_PC_FIX
 #elif PP_MAP == PP_OATEP && (RLC_GT_EMBED == 8 || RLC_GT_EMBED == 12 ||	\
 	RLC_GT_EMBED == 16 || RLC_GT_EMBED == 18 || RLC_GT_EMBED == 24 ||		\
-	RLC_GT_EMBED == 48 || RLC_GT_EMBED == 54)
+	RLC_GT_EMBED == 42 || RLC_GT_EMBED == 48 || RLC_GT_EMBED == 54)
 #define RLC_PC_FIX
 #endif
 
@@ -188,6 +194,7 @@
 #define RLC_PC_FIELD_16			fp4_
 #define RLC_PC_FIELD_18			fp3_
 #define RLC_PC_FIELD_24			fp4_
+#define RLC_PC_FIELD_42			fp7_
 #define RLC_PC_FIELD_48			fp8_
 #define RLC_PC_FIELD_54			fp9_
 #define RLC_PC_FIELD			RLC_CAT(RLC_PC_FIELD_, RLC_GT_EMBED)

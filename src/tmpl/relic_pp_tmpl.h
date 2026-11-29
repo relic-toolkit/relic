@@ -330,8 +330,8 @@
 	}
 
 /**
- * Selects where the line functions of curves with embedding degree 8, 12, 16
- * and 18 store their coefficients, as the selectors above do for K = 24, 48
+ * Selects where the line functions of curves with embedding degree 8, 12, 16,
+ * 18 and 42 store their coefficients, as the selectors above do for K = 24, 48
  * and 54: the term multiplied by x_P (LX), the one multiplied by y_P (LY) and
  * its first coordinate in the prime field (LY0), and the remaining term (LJ).
  * M-type twists swap the positions, and no correction of LJ is needed.
@@ -372,6 +372,15 @@
 	(ep3_curve_is_twist() == RLC_EP_MTYPE ? L[0][0] : L[1][1])
 #define TMPL_PP_LY0_18(L)	TMPL_PP_LY_18(L)[0]
 #define TMPL_PP_ART_18(L)	/* No correction of LJ. */
+
+#define TMPL_PP_LX_42(L)													\
+	(ep7_curve_is_twist() == RLC_EP_MTYPE ? L[0][1] : L[1][0])
+#define TMPL_PP_LY_42(L)													\
+	(ep7_curve_is_twist() == RLC_EP_MTYPE ? L[1][1] : L[0][0])
+#define TMPL_PP_LJ_42(L)													\
+	(ep7_curve_is_twist() == RLC_EP_MTYPE ? L[0][0] : L[1][1])
+#define TMPL_PP_LY0_42(L)	TMPL_PP_LY_42(L)[0]
+#define TMPL_PP_ART_42(L)	/* No correction of LJ. */
 /** @} */
 
 /**
@@ -398,6 +407,12 @@
 #define TMPL_PP_ADDC_fp4(C, A, B)	TMPL_DV_ADDC(fp2, dv2, 2, C, A, B)
 #define TMPL_PP_SUBC_fp4(C, A, B)	TMPL_DV_SUBC(fp2, dv2, 2, C, A, B)
 #define TMPL_PP_RDCN_fp4(C, A)		TMPL_DV_RDCN(fp2, dv2, 2, C, A)
+
+#define TMPL_PP_MULN_fp7(C, A, B)	fp7_muln_low(C, A, B)
+#define TMPL_PP_SQRN_fp7(C, A)		fp7_sqrn_low(C, A)
+#define TMPL_PP_ADDC_fp7(C, A, B)	fp7_addc_low(C, A, B)
+#define TMPL_PP_SUBC_fp7(C, A, B)	fp7_subc_low(C, A, B)
+#define TMPL_PP_RDCN_fp7(C, A)		fp7_rdcn_low(C, A)
 
 #define TMPL_PP_MULN_fp8(C, A, B)	fp8_mul_unr(C, A, B)
 #define TMPL_PP_SQRN_fp8(C, A)		fp8_sqr_unr(C, A)
@@ -894,6 +909,7 @@
 #define TMPL_PP_MIL_P_16(R, P)	TMPL_PP_MIL_P4(R, P)
 #define TMPL_PP_MIL_P_18(R, P)	TMPL_PP_MIL_P6(R, P)
 #define TMPL_PP_MIL_P_24(R, P)	TMPL_PP_MIL_P6(R, P)
+#define TMPL_PP_MIL_P_42(R, P)	TMPL_PP_MIL_P6(R, P)
 #define TMPL_PP_MIL_P_48(R, P)	TMPL_PP_MIL_P6(R, P)
 #define TMPL_PP_MIL_P_54(R, P)	TMPL_PP_MIL_P6(R, P)
 /** @} */
@@ -914,6 +930,7 @@
 #define TMPL_PP_CHN_16(R, Q, I)	ep4_frb(R, Q, I);
 #define TMPL_PP_CHN_18(R, Q, I)	ep3_frb(R, Q, I);
 #define TMPL_PP_CHN_24(R, Q, I)	ep4_frb(R, Q, I);
+#define TMPL_PP_CHN_42(R, Q, I)	ep7_frb(R, Q, I);
 #define TMPL_PP_CHN_48(R, Q, I)	ep8_frb(R, Q, I);
 #define TMPL_PP_CHN_54(R, Q, I)	ep9_frb(R, Q, I);
 /** @} */
@@ -1139,6 +1156,15 @@
 #define TMPL_PP_LIT_J0_18(L)	TMPL_PP_LIT_J_18(L)[0]
 #define TMPL_PP_TWIST_18		/* Both twist types are supported. */
 
+#define TMPL_PP_LIT_X_42(L)													\
+	(ep7_curve_is_twist() == RLC_EP_MTYPE ? L[1][0] : L[0][1])
+#define TMPL_PP_LIT_Y_42(L)													\
+	(ep7_curve_is_twist() == RLC_EP_MTYPE ? L[0][0] : L[1][1])
+#define TMPL_PP_LIT_J_42(L)													\
+	(ep7_curve_is_twist() == RLC_EP_MTYPE ? L[1][1] : L[0][0])
+#define TMPL_PP_LIT_J0_42(L)	TMPL_PP_LIT_J_42(L)[0]
+#define TMPL_PP_TWIST_42		/* Both twist types are supported. */
+
 #define TMPL_PP_LIT_X_24(L)													\
 	(ep4_curve_is_twist() == RLC_EP_MTYPE ? L[1][0] : L[2][0])
 #define TMPL_PP_LIT_Y_24(L)													\
@@ -1347,6 +1373,7 @@
  */
 /** @{ */
 #define TMPL_PP_FIN_8(R, T, Q, P, M)	/* No final lines. */
+#define TMPL_PP_FIN_42(R, T, Q, P, M)	/* No final lines. */
 #define TMPL_PP_FIN_48(R, T, Q, P, M)	/* No final lines. */
 #define TMPL_PP_FIN_54(R, T, Q, P, M)	pp_fin_k54(R, T, Q, P, M);
 /** @} */
@@ -2033,6 +2060,7 @@
 #define TMPL_PP_WEI_16(R)		fp16_sqr(R, R);
 #define TMPL_PP_WEI_18(R)		fp18_sqr(R, R);
 #define TMPL_PP_WEI_24(R)		fp24_sqr(R, R);
+#define TMPL_PP_WEI_42(R)		fp42_sqr(R, R);
 #define TMPL_PP_WEI_48(R)		fp48_sqr(R, R);
 #define TMPL_PP_WEI_54(R)		fp54_sqr(R, R);
 /** @} */
