@@ -985,13 +985,13 @@ void bn_rec_glv(bn_t k0, bn_t k1, const bn_t k, const bn_t n, const bn_st *v1,
 	k1->sign = (int)r & ((k1->used > 1) | (k1->dp[0] != 0));
 }
 
-void bn_rec_sac(int8_t *b, size_t *len, const bn_t *k, const bn_t u, size_t c,
-		size_t m, size_t n, int cof) {
-	/* Assume k0 is the sign-aligner. The subscalars of curves with cofactor 1
-	 * have up to 3 bits more than the curve parameter. The length depends
-	 * only on public values, and the subscalars are processed with fixed
-	 * lengths, so that the time does not depend on them. */
-	size_t l = RLC_MAX(RLC_CEIL(n, c * m) + 1, bn_bits(u) + (cof ? 4 : 1));
+void bn_rec_sac(int8_t *b, size_t *len, const bn_t *k, size_t u, size_t c,
+		size_t m, size_t n, int lat) {
+	/* Assume k0 is the sign-aligner. The subscalars from a lattice have up to
+	 * 3 bits more than the given length. The length depends only on public
+	 * values, and the subscalars are processed with fixed lengths, so that
+	 * the time does not depend on them. */
+	size_t l = RLC_MAX(RLC_CEIL(n, c * m) + 1, u + (lat ? 4 : 1));
 	size_t sl = RLC_CEIL(l + 1, RLC_DIG);
 	dig_t *t = RLC_ALLOCA(dig_t, m * sl);
 	int8_t bji;
@@ -1032,50 +1032,34 @@ void bn_rec_sac(int8_t *b, size_t *len, const bn_t *k, const bn_t u, size_t c,
 	RLC_FREE(t);
 }
 
-/**
- * First row of n * B^(-1) for the lattice basis B of BN curves, as
- * polynomials in x listed from the constant term up.
- */
-static const int8_t frb_bn_l[4][4] = {
-	{ 1, 3, 2, 0 }, { 0, 1, 8, 12 }, { 0, 1, 4, 6 }, { 0, -1, -2, 0 }
-};
-
-/**
- * Lattice basis B of BN curves [Galbraith-Scott], each entry a * x + b
- * stored as { a, b }.
- */
-static const int8_t frb_bn_b[4][4][2] = {
-	{ { 1, 1 }, { 1, 0 }, { 1, 0 }, { -2, 0 } },
-	{ { 2, 1 }, { -1, 0 }, { -1, -1 }, { -1, 0 } },
-	{ { 2, 0 }, { 2, 1 }, { 2, 1 }, { 2, 1 } },
-	{ { 1, -1 }, { 4, 2 }, { -2, 1 }, { 1, -1 } }
-};
-
 void bn_rec_frb(bn_t *ki, int sub, const bn_t k, const bn_t x, const bn_t n,
-		const bn_st *u, int cof) {
+		const bn_st *u, const bn_st *lat) {
 	/* Constant-time for |k| < n: |k| is decomposed with fixed lengths and
 	 * divisions by public moduli, and only public signs drive branches. */
 	size_t d = n->used, s = d + 1, w = 2 * d;
 	dig_t a[RLC_REC_DIGS], m[RLC_REC_DIGS], mu[RLC_REC_DIGS];
 	dig_t q[RLC_REC_DIGS], r[RLC_REC_DIGS], t[2 * RLC_REC_DIGS];
 	dig_t b[4][RLC_REC_DIGS], c[RLC_REC_DIGS], h;
-	int e, sk = bn_sign(k), sx = bn_sign(x), sv[4];
-	bn_t l[4], v[4];
+	int sk = bn_sign(k), sx = bn_sign(x), sv[4];
+	bn_t l[4];
 
 	if (2 * d + 1 > RLC_REC_DIGS) {
 		RLC_THROW(ERR_NO_PRECI);
 		return;
 	}
 
+	if (lat != NULL && sub > 4) {
+		RLC_THROW(ERR_NO_VALID);
+		return;
+	}
+
 	for (int i = 0; i < 4; i++) {
 		bn_null(l[i]);
-		bn_null(v[i]);
 	}
 
 	RLC_TRY {
 		for (int i = 0; i < 4; i++) {
 			bn_new(l[i]);
-			bn_new(v[i]);
 		}
 
 		/* a = |k| of d digits, loaded with fixed length if the borrow of
@@ -1090,7 +1074,7 @@ void bn_rec_frb(bn_t *ki, int sub, const bn_t k, const bn_t x, const bn_t n,
 			bn_write_raw(a, d, l[0]);
 		}
 
-		if (cof == 0) {
+		if (lat == NULL) {
 			/* The digits of |k| mod n in base |x|, negated at odd positions
 			 * for negative x, then all negated for negative k. */
 			bn_abs(l[1], x);
@@ -1129,21 +1113,8 @@ void bn_rec_frb(bn_t *ki, int sub, const bn_t k, const bn_t x, const bn_t n,
 				dv_copy(a, q, d);
 			}
 		} else {
-			/* Evaluate v_i = l_i(x) by Horner. */
-			for (int i = 0; i < 4; i++) {
-				bn_zero(v[i]);
-				for (int j = 3; j >= 0; j--) {
-					bn_mul(v[i], v[i], x);
-					e = frb_bn_l[i][j];
-					if (e < 0) {
-						bn_sub_dig(v[i], v[i], -e);
-					} else {
-						bn_add_dig(v[i], v[i], e);
-					}
-				}
-			}
-
-			/* b_i = sign(v_i) * |v_i| * |k| / n, rounded to the nearest, is
+			/* With the first row v of n * B^(-1) for the lattice basis B,
+			 * b_i = sign(v_i) * |v_i| * |k| / n, rounded to the nearest, is
 			 * estimated without dividing the secret as |k| * c_i + 2^(e - 1)
 			 * shifted right by e = (d + 1) * RLC_DIG bits, for the public
 			 * constant c_i = floor(2^e * |v_i| / n). The estimate differs
@@ -1152,9 +1123,9 @@ void bn_rec_frb(bn_t *ki, int sub, const bn_t k, const bn_t x, const bn_t n,
 			 * estimate keeps the decomposition valid, as the rows below are
 			 * lattice vectors. */
 			a[d] = 0;
-			for (int i = 0; i < 4; i++) {
-				sv[i] = bn_sign(v[i]);
-				bn_abs(l[0], v[i]);
+			for (int i = 0; i < sub; i++) {
+				sv[i] = lat[i].sign;
+				bn_read_raw(l[0], lat[i].dp, lat[i].used);
 				bn_lsh(l[0], l[0], (d + 1) * RLC_DIG);
 				bn_div(l[0], l[0], n);
 				bn_write_raw(c, d + 1, l[0]);
@@ -1164,31 +1135,18 @@ void bn_rec_frb(bn_t *ki, int sub, const bn_t k, const bn_t x, const bn_t n,
 			}
 
 			/* k_j = [j = 0] * |k| - sum_i B[i][j] * b_i, in two's complement
-			 * with w digits. */
-			for (int j = 0; j < 4; j++) {
-				for (int i = 0; i < 4; i++) {
-					/* l_i = a * x + b. */
-					e = frb_bn_b[i][j][0];
-					bn_mul_dig(l[i], x, e < 0 ? -e : e);
-					if (e < 0) {
-						bn_neg(l[i], l[i]);
-					}
-					e = frb_bn_b[i][j][1];
-					if (e < 0) {
-						bn_sub_dig(l[i], l[i], -e);
-					} else {
-						bn_add_dig(l[i], l[i], e);
-					}
-				}
+			 * with w digits, with B[i][j] stored after v. */
+			for (int j = 0; j < sub; j++) {
 				dv_zero(c, w);
 				if (j == 0) {
 					dv_copy(c, a, d);
 				}
-				for (int i = 0; i < 4; i++) {
+				for (int i = 0; i < sub; i++) {
+					const bn_st *e = &lat[sub + i * sub + j];
 					dv_zero(q, d);
-					dv_copy(q, l[i]->dp, RLC_MIN(l[i]->used, d));
+					dv_copy(q, e->dp, RLC_MIN(e->used, d));
 					bn_muln_low(t, q, b[i], d);
-					if ((bn_sign(l[i]) ^ sv[i]) == RLC_POS) {
+					if ((e->sign ^ sv[i]) == RLC_POS) {
 						bn_subn_low(c, c, t, w);
 					} else {
 						bn_addn_low(c, c, t, w);
@@ -1206,7 +1164,6 @@ void bn_rec_frb(bn_t *ki, int sub, const bn_t k, const bn_t x, const bn_t n,
 	} RLC_FINALLY {
 		for (int i = 0; i < 4; i++) {
 			bn_free(l[i]);
-			bn_free(v[i]);
 		}
 	}
 }

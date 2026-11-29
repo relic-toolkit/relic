@@ -89,24 +89,11 @@ static void pp_fin_k12_oatep(fp12_t r, ep2_t t, const ep2_t q, const ep_t p) {
 
 TMPL_PP_LIN(12, fp2);
 
-#if FP_PRIME == 1023
-/**
- * Coefficients of a short vector (c_0, c_1, c_2, c_3) with
- * c_0 + c_1 p + c_2 p^2 + c_3 p^3 = 0 mod r for the Cocks-Pinch curve
- * CP12-1023, found by lattice reduction, as the curve has no family.
- */
-/** @{ */
-#define CP12_P1023_C0	"11FA23CB4EAE70DAB5E62328CFFD501A"
-#define CP12_P1023_C1	"74D8F71333486622C3C8491C853614F2"
-#define CP12_P1023_C2	"7951700DD345E8F76407E6BCBD5CC08"
-#define CP12_P1023_C3	"289E346B241A93C53FFC5BC3715207BF"
-/** @} */
-#endif
-
 /**
  * Sets the parameters of the Miller loop: 6x + 2 for BN curves, the seed x
- * for BLS12 curves and the four coefficients of a short vector of the
- * lattice of the optimal ate pairing for Cocks-Pinch curves.
+ * for BLS12 curves and, for Cocks-Pinch curves, the four coefficients of a
+ * short vector (c_0, c_1, c_2, c_3) with sum c_j p^j = 0 mod r, the first
+ * row of the basis of the lattice of Frobenius decompositions.
  *
  * @param[in,out] a			- the parameters, with the seed on input.
  * @param[out] n			- the number of parameters.
@@ -118,17 +105,18 @@ static void pp_par_k12(bn_t *a, int *n) {
 			bn_add_dig(a[0], a[0], 2);
 			break;
 		case EP_CP12:
-#if FP_PRIME == 1023
-			if (ep_param_get() == CP12_P1023) {
-				bn_read_str(a[0], CP12_P1023_C0, strlen(CP12_P1023_C0), 16);
-				bn_read_str(a[1], CP12_P1023_C1, strlen(CP12_P1023_C1), 16);
-				bn_read_str(a[2], CP12_P1023_C2, strlen(CP12_P1023_C2), 16);
-				bn_read_str(a[3], CP12_P1023_C3, strlen(CP12_P1023_C3), 16);
-				*n = 4;
+			if (ep_curve_get_lat() == NULL) {
+				RLC_THROW(ERR_NO_VALID);
 				break;
 			}
-#endif
-			RLC_THROW(ERR_NO_VALID);
+			for (int i = 0; i < 4; i++) {
+				const bn_st *c = &ep_curve_get_lat()[4 + i];
+				bn_read_raw(a[i], c->dp, c->used);
+				if (c->sign == RLC_NEG) {
+					bn_neg(a[i], a[i]);
+				}
+			}
+			*n = 4;
 			break;
 	}
 }

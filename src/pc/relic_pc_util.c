@@ -687,11 +687,13 @@ int gt_is_valid(const gt_t a) {
 				r &= fp54_test_cyc((void *)a);
 				break;
 			default:
-				/* Common case. The exponentiation and the inversion assume
-				 * that a is in the cyclotomic subgroup, so test it too. */
+				/* Common case. The inversion assumes that a is in the
+				 * cyclotomic subgroup, so test it too, and the exponentiation
+				 * must not assume that a is in G_T, as a decomposition with
+				 * the Frobenius would. */
 				pc_get_ord(n);
 				bn_sub_dig(n, n, 1);
-				gt_exp(u, a, n);
+				gt_exp_any(u, a, n);
 				gt_inv(u, u);
 				r = (gt_cmp(u, a) == RLC_EQ);
 				switch (ep_curve_embed()) {

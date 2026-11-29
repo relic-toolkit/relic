@@ -69,7 +69,7 @@ static void ep3_mul_gls_imp(ep3_t r, const ep3_t p, const bn_t k) {
 		ep3_curve_get_ord(n);
 		bn_mod(_k[0], k, n);
 		bn_rec_frb(_k, 6, _k[0], u, n, ep_curve_get_rec(),
-				ep_curve_is_pairf() == EP_BN);
+				ep_curve_get_lat());
 		ep3_norm(q[0], p);
 		for (size_t i = 1; i < 6; i++) {
 			ep3_psi(q[i], q[i - 1]);
@@ -91,7 +91,7 @@ static void ep3_mul_gls_imp(ep3_t r, const ep3_t p, const bn_t k) {
 		}
 
 		l = RLC_FP_BITS + 1;
-		bn_rec_sac(sac, &l, _k, u, 1, 6, bn_bits(n), 0);
+		bn_rec_sac(sac, &l, _k, ep_curve_frbits(), 1, 6, bn_bits(n), 0);
 
 		ep3_norm_sim(t + 1, t + 1, (1 << 5) - 1);
 		fp3_set_dig(r->z, 1);

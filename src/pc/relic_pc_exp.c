@@ -114,7 +114,7 @@ static void gt_psi(gt_t c, const gt_t a) {
  */
 #define RLC_GT_TABLE		(1 << (RLC_WIDTH - 2))
 
-#if FP_PRIME < 1536 && FP_PRIME != 544 && FP_PRIME != 1023
+#if FP_PRIME < 1536 && FP_PRIME != 544
 
 /**
  * Exponentiates elements from G_T simultaneously, decomposing the exponents
@@ -181,7 +181,7 @@ static void gt_exp_gls_naf(gt_t e, const gt_t *a, const bn_t *b, size_t m,
 				bn_neg(_b[k * f], _b[k * f]);
 			}
 			bn_rec_frb(_b + k * f, f, _b[k * f], u, n, ep_curve_get_rec(),
-					ep_curve_is_pairf() == EP_BN);
+					ep_curve_get_lat());
 		}
 
 		l = 0;
@@ -190,7 +190,7 @@ static void gt_exp_gls_naf(gt_t e, const gt_t *a, const bn_t *b, size_t m,
 		}
 		/* Short subscalars amortize a table only when they are long enough,
 		 * as measured on BLS12, BLS24 and BLS48 curves. */
-		if (l < bn_bits(u) / 2) {
+		if (l < ep_curve_frbits() / 2) {
 			w = RLC_MIN(2 + (l >= 12) + (l >= 20), RLC_WIDTH);
 		}
 
@@ -351,7 +351,7 @@ static void gt_exp_gls_sac(gt_t c, const gt_t a, const bn_t b, size_t d,
 		gt_get_ord(n);
 		bn_mod(_b[0], b, n);
 		bn_rec_frb(_b, f, _b[0], u, n, ep_curve_get_rec(),
-				ep_curve_is_pairf() == EP_BN);
+				ep_curve_get_lat());
 
 		gt_copy(q[0], a);
 		for (size_t i = 1; i < f; i++) {
@@ -377,8 +377,9 @@ static void gt_exp_gls_sac(gt_t c, const gt_t a, const bn_t b, size_t d,
 						q[l + i * f / d]);
 			}
 			l = RLC_FP_BITS;
-			bn_rec_sac(sac + i * f * RLC_FP_BITS, &l, _b + i * f/d, u, d, f/d,
-					bn_bits(n), ep_curve_is_pairf() == EP_BN);
+			bn_rec_sac(sac + i * f * RLC_FP_BITS, &l, _b + i * f/d,
+					ep_curve_frbits(), d, f/d, bn_bits(n),
+					ep_curve_get_lat() != NULL);
 		}
 
 		/* The first digit initializes the accumulator. */
@@ -440,7 +441,7 @@ static void gt_exp_gls_sac(gt_t c, const gt_t a, const bn_t b, size_t d,
 
 #endif
 
-#if FP_PRIME < 1536 && FP_PRIME != 544 && FP_PRIME != 1023
+#if FP_PRIME < 1536 && FP_PRIME != 544
 
 /**
  * Exponentiates an element from G_T in constant time using the GLS-SAC method.
@@ -486,7 +487,7 @@ static void gt_exp_reg_sac(gt_t c, const gt_t a, const bn_t b, size_t d,
 		gt_get_ord(n);
 		/* The decomposition runs in constant time for |b| < n. */
 		bn_rec_frb(_b, f, b, u, n, ep_curve_get_rec(),
-				ep_curve_is_pairf() == EP_BN);
+				ep_curve_get_lat());
 
 		gt_copy(q[0], a);
 		for (size_t i = 1; i < f; i++) {
@@ -511,8 +512,9 @@ static void gt_exp_reg_sac(gt_t c, const gt_t a, const bn_t b, size_t d,
 						q[l + i * f/d]);
 			}
 			l = RLC_FP_BITS;
-			bn_rec_sac(sac + i * f * RLC_FP_BITS, &l, _b + i * f/d, u, d, f/d,
-					bn_bits(n), ep_curve_is_pairf() == EP_BN);
+			bn_rec_sac(sac + i * f * RLC_FP_BITS, &l, _b + i * f/d,
+					ep_curve_frbits(), d, f/d, bn_bits(n),
+					ep_curve_get_lat() != NULL);
 		}
 
 		/* The first digit initializes the accumulator, which depends only
@@ -572,7 +574,7 @@ static void gt_exp_reg_sac(gt_t c, const gt_t a, const bn_t b, size_t d,
 
 #endif
 
-#if FP_PRIME == 1536 || FP_PRIME == 544 || FP_PRIME == 1023
+#if FP_PRIME == 1536 || FP_PRIME == 544
 
 /**
  * Exponentiates an element from G_T in constant time.
@@ -628,8 +630,8 @@ static void gt_exp_reg_gls(gt_t c, const gt_t a, const bn_t b, size_t f) {
 		if (f > 1) {
 			/* The decomposition runs in constant time for |b| < n. */
 			bn_rec_frb(_b, f, b, u, n, ep_curve_get_rec(),
-					ep_curve_is_pairf() == EP_BN);
-			len = bn_bits(u) + (ep_curve_is_pairf() == EP_BN);
+					ep_curve_get_lat());
+			len = ep_curve_frbits() + (ep_curve_get_lat() != NULL);
 		} else {
 			/* Without a decomposition, recode the full exponent. */
 			bn_abs(_b[0], b);
@@ -847,7 +849,7 @@ void gt_exp(gt_t c, const gt_t a, const bn_t b) {
 		return;
 	}
 
-#if FP_PRIME == 1536 || FP_PRIME == 544 || FP_PRIME == 1023
+#if FP_PRIME == 1536 || FP_PRIME == 544
 	bn_t n, _b;
 
 	bn_null(n);
@@ -898,7 +900,7 @@ void gt_exp(gt_t c, const gt_t a, const bn_t b) {
 }
 
 void gt_exp_sec(gt_t c, const gt_t a, const bn_t b) {
-#if FP_PRIME < 1536 && FP_PRIME != 544 && FP_PRIME != 1023
+#if FP_PRIME < 1536 && FP_PRIME != 544
 	size_t d = ep_curve_frdim();
 	d = (d > 4 ? d / 4 : 1);
 	/* The subscalars are split evenly into d groups. */
@@ -906,7 +908,7 @@ void gt_exp_sec(gt_t c, const gt_t a, const bn_t b) {
 		d++;
 	}
 	gt_exp_reg_sac(c, a, b, d, ep_curve_frdim());
-#elif FP_PRIME == 1536 || FP_PRIME == 544 || FP_PRIME == 1023
+#elif FP_PRIME == 1536 || FP_PRIME == 544
 	/* There is no decomposition for these curves. */
 	gt_exp_reg_gls(c, a, b, 1);
 #else
@@ -972,7 +974,7 @@ void gt_exp_sim(gt_t e, const gt_t a, const bn_t b, const gt_t c, const bn_t d) 
 		return gt_exp(e, a, b);
 	}
 
-#if FP_PRIME == 1536 || FP_PRIME == 544 || FP_PRIME == 1023
+#if FP_PRIME == 1536 || FP_PRIME == 544
 	bn_t n, _b, _d;
 
 	bn_null_all(n, _b, _d);
@@ -1050,7 +1052,7 @@ void gt_exp_sim_lot(gt_t e, const gt_t *a, const bn_t *b, size_t m) {
 		return;
 	}
 
-#if FP_PRIME < 1536 && FP_PRIME != 544 && FP_PRIME != 1023
+#if FP_PRIME < 1536 && FP_PRIME != 544
 	gls = (ep_curve_embed() != 18);
 #endif
 	for (size_t i = 0; i < m; i++) {
@@ -1102,7 +1104,7 @@ void gt_exp_sim_lot(gt_t e, const gt_t *a, const bn_t *b, size_t m) {
 				}
 			}
 		} else if (gls) {
-#if FP_PRIME < 1536 && FP_PRIME != 544 && FP_PRIME != 1023
+#if FP_PRIME < 1536 && FP_PRIME != 544
 			/* Interleave as many elements as fit their tables in 1 MiB of
 			 * stack, and multiply the partial results. */
 			size_t f = ep_curve_frdim();

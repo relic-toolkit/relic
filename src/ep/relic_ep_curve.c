@@ -251,6 +251,10 @@ static void ep_curve_set(const fp_t a, const fp_t b, const ep_t g, const bn_t r,
 	RLC_TRY {
 		bn_new(x);
 		bn_zero(&(ctx->ep_rec));
+#ifdef WITH_EPX
+		/* The curve parameters set any lattice after the curve. */
+		ctx->ep_lat_bits = 0;
+#endif
 		if (!bn_is_zero(r) && ctx->ep_is_pairf) {
 			ep_curve_frbase(x);
 			if (!bn_is_zero(x)) {
@@ -287,6 +291,12 @@ void ep_curve_init(void) {
 		bn_make(&(ctx->ep_v2[i]), RLC_FP_DIGS);
 	}
 	bn_make(&(ctx->ep_rec), 2 * RLC_FP_DIGS + 1);
+#ifdef WITH_EPX
+	for (int i = 0; i < RLC_EP_LAT; i++) {
+		bn_make(&(ctx->ep_lat[i]), RLC_FP_DIGS);
+	}
+	ctx->ep_lat_bits = 0;
+#endif
 }
 
 void ep_curve_clean(void) {
@@ -299,6 +309,11 @@ void ep_curve_clean(void) {
 			bn_clean(&(ctx->ep_v2[i]));
 		}
 		bn_clean(&(ctx->ep_rec));
+#ifdef WITH_EPX
+		for (int i = 0; i < RLC_EP_LAT; i++) {
+			bn_clean(&(ctx->ep_lat[i]));
+		}
+#endif
 	}
 }
 
@@ -324,6 +339,30 @@ const bn_st *ep_curve_get_v2(void) {
 
 const bn_st *ep_curve_get_rec(void) {
 	return (const bn_st *)&(core_get()->ep_rec);
+}
+
+const bn_st *ep_curve_get_lat(void) {
+#ifdef WITH_EPX
+	if (core_get()->ep_lat_bits != 0) {
+		return (const bn_st *)core_get()->ep_lat;
+	}
+#endif
+	return NULL;
+}
+
+void ep_curve_set_lat(const bn_t *l, size_t bits) {
+#ifdef WITH_EPX
+	ctx_t *ctx = core_get();
+
+	for (int i = 0; i < RLC_EP_LAT; i++) {
+		bn_copy(&(ctx->ep_lat[i]), l[i]);
+	}
+	ctx->ep_lat_bits = bits;
+#else
+	(void)l;
+	(void)bits;
+	RLC_THROW(ERR_NO_CONFIG);
+#endif
 }
 
 int ep_curve_opt_a(void) {
@@ -637,4 +676,29 @@ void ep_curve_frbase(bn_t u) {
 			bn_mod(u, &(core_get()->prime), &(core_get()->ep_r));
 			break;
 	}
+}
+
+size_t ep_curve_frbits(void) {
+	size_t bits;
+	bn_t u;
+
+#ifdef WITH_EPX
+	if (core_get()->ep_lat_bits != 0) {
+		return core_get()->ep_lat_bits;
+	}
+#endif
+
+	bn_null(u);
+
+	RLC_TRY {
+		bn_new(u);
+		ep_curve_frbase(u);
+		bits = bn_bits(u);
+	} RLC_CATCH_ANY {
+		RLC_THROW(ERR_CAUGHT);
+		bits = 0;
+	} RLC_FINALLY {
+		bn_free(u);
+	}
+	return bits;
 }

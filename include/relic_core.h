@@ -319,6 +319,13 @@ typedef struct _ctx_t {
 	/** Constant for dividing by the base of Frobenius expansions in
 	 * decompositions of scalars. */
 	bn_st ep_rec;
+#ifdef WITH_EPX
+	/** Lattice of Frobenius decompositions, if they do not take digits in a
+	 * base, and the length in bits of their subscalars. @{ */
+	bn_st ep_lat[RLC_EP_LAT];
+	size_t ep_lat_bits;
+	/** @} */
+#endif
 	/** Optimization identifier for the a-coefficient. */
 	int ep_opt_a;
 	/** Optimization identifier for the b-coefficient. */

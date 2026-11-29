@@ -216,6 +216,12 @@ enum {
 /*============================================================================*/
 
 /**
+ * Number of entries of the lattice of Frobenius decompositions in dimension 4:
+ * the first row of n * B^(-1) and the 16 entries of the basis B.
+ */
+#define RLC_EP_LAT				(4 + 4 * 4)
+
+/**
  * Denotes a divisive twist.
  */
 #define RLC_EP_DTYPE			1
@@ -560,6 +566,13 @@ const bn_st *ep_curve_get_v2(void);
 const bn_st *ep_curve_get_rec(void);
 
 /**
+ * Returns the lattice of Frobenius decompositions of scalars of the prime
+ * curve, in the format of bn_rec_frb(), or NULL if the decompositions take
+ * digits in the base of ep_curve_frbase().
+ */
+const bn_st *ep_curve_get_lat(void);
+
+/**
  * Returns a optimization identifier based on the a-coefficient of the curve.
  *
  * @return the optimization identifier.
@@ -714,6 +727,24 @@ int ep_curve_frdim(void);
  * @param[out] u			- the base.
  */
 void ep_curve_frbase(bn_t u);
+
+/**
+ * Returns the length in bits of the subscalars of Frobenius decompositions of
+ * the currently configured elliptic curve, up to the few extra bits of those
+ * taken from a lattice: the length of the base or, for curves without a
+ * family, the length bounding the lattice.
+ */
+size_t ep_curve_frbits(void);
+
+/**
+ * Configures the lattice of Frobenius decompositions of the currently
+ * configured elliptic curve, which ep_curve_set_plain(), ep_curve_set_endom()
+ * and ep_curve_set_super() remove.
+ *
+ * @param[in] l				- the RLC_EP_LAT entries of the lattice.
+ * @param[in] bits			- the length in bits of the subscalars.
+ */
+void ep_curve_set_lat(const bn_t *l, size_t bits);
 
 /**
  * Configures a prime elliptic curve by its parameter identifier.

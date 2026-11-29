@@ -2980,7 +2980,7 @@ static int interpolation(void) {
 
 static int recoding(void) {
 	int code = RLC_ERR;
-	bn_t a, b, c, v1[3], v2[3];
+	bn_t a, b, c, v1[3], v2[3], v3[4];
 	int w, k;
 	uint8_t d[RLC_BN_BITS + 1];
 	int8_t e[2 * (RLC_BN_BITS + 1)];
@@ -2990,11 +2990,17 @@ static int recoding(void) {
 	for (k = 0; k < 3; k++) {
 		bn_null_all(v1[k], v2[k]);
 	}
+	for (k = 0; k < 4; k++) {
+		bn_null(v3[k]);
+	}
 
 	RLC_TRY {
 		bn_new_all(a, b, c);
 		for (k = 0; k < 3; k++) {
 			bn_new_all(v1[k], v2[k]);
+		}
+		for (k = 0; k < 4; k++) {
+			bn_new(v3[k]);
 		}
 
 		TEST_CASE("window recoding is correct") {
@@ -3287,7 +3293,7 @@ static int recoding(void) {
 				for (w = 0; w < 4; w++) {
 					bn_rand(a, (w & 1) ? RLC_NEG : RLC_POS,
 							3 * (bn_bits(b) - 1));
-					bn_rec_frb(v1, 3, a, b, c, ep_curve_get_rec(), 0);
+					bn_rec_frb(v1, 3, a, b, c, ep_curve_get_rec(), NULL);
 					bn_mul(v2[0], v1[2], b);
 					bn_add(v2[0], v2[0], v1[1]);
 					bn_mul(v2[0], v2[0], b);
@@ -3302,7 +3308,7 @@ static int recoding(void) {
 						} else {
 							bn_add(a, a, v2[0]);
 						}
-						bn_rec_frb(v2, 3, a, b, c, ep_curve_get_rec(), 0);
+						bn_rec_frb(v2, 3, a, b, c, ep_curve_get_rec(), NULL);
 						TEST_ASSERT(bn_cmp(v2[0], v1[0]) == RLC_EQ &&
 								bn_cmp(v2[1], v1[1]) == RLC_EQ &&
 								bn_cmp(v2[2], v1[2]) == RLC_EQ, end);
@@ -3316,6 +3322,36 @@ static int recoding(void) {
 				}
 			} TEST_END;
 		}
+
+#if defined(WITH_EPX)
+		/* The lattice decompositions recombine with the eigenvalue p mod n
+		 * of the endomorphism, into subscalars of the bounded length. */
+		if (ep_param_set_any_pairf() == RLC_OK && ep_curve_get_lat() != NULL) {
+			TEST_CASE("lattice recoding is correct") {
+				ep_curve_get_ord(c);
+				bn_read_raw(b, fp_prime_get(), RLC_FP_DIGS);
+				bn_mod(b, b, c);
+				for (w = 0; w < 4; w++) {
+					bn_rand_mod(a, c);
+					if (w & 1) {
+						bn_neg(a, a);
+					}
+					bn_rec_frb(v3, 4, a, b, c, ep_curve_get_rec(),
+							ep_curve_get_lat());
+					bn_zero(v1[0]);
+					for (k = 3; k >= 0; k--) {
+						TEST_ASSERT(bn_bits(v3[k]) <= ep_curve_frbits() + 3,
+								end);
+						bn_mul(v1[0], v1[0], b);
+						bn_add(v1[0], v1[0], v3[k]);
+					}
+					bn_sub(v1[0], v1[0], a);
+					bn_mod(v1[0], v1[0], c);
+					TEST_ASSERT(bn_is_zero(v1[0]), end);
+				}
+			} TEST_END;
+		}
+#endif
 
 		TEST_CASE("glv recoding is correct") {
 			if (ep_param_set_any_endom() == RLC_OK) {
@@ -3396,8 +3432,8 @@ static int recoding(void) {
 				}
 				bn_copy(v1[0], b);
 				bn_copy(v1[1], c);
-				bn_rec_sac(ptr, &l, v1, v2[1], 1, 2, bn_bits(v2[0]),
-						ep_curve_is_pairf() == EP_BN);
+				bn_rec_sac(ptr, &l, v1, bn_bits(v2[1]), 1, 2, bn_bits(v2[0]),
+						ep_curve_get_lat() != NULL);
 				for (size_t j = 0; j < l; j++) {
 					TEST_ASSERT(ptr[j] == 0 || ptr[j] == 1, end);
 					TEST_ASSERT(ptr[l + j] == 0 || ptr[l + j] == 1, end);
@@ -3414,6 +3450,9 @@ static int recoding(void) {
 	bn_free_all(a, b, c);
 	for (k = 0; k < 3; k++) {
 		bn_free_all(v1[k], v2[k]);
+	}
+	for (k = 0; k < 4; k++) {
+		bn_free(v3[k]);
 	}
 	return code;
 }

@@ -1836,37 +1836,40 @@ void bn_rec_glv(bn_t k0, bn_t k1, const bn_t k, const bn_t n, const bn_st *v1,
 		const bn_st *v2);
 
 /**
- * Recodes a scalar in subscalars according to Frobenius endomorphism. The
- * recoding runs in constant time for scalars below the group order n in
- * absolute value, and larger scalars are first reduced modulo n in variable
- * time.
+ * Recodes a scalar in subscalars according to Frobenius endomorphism, as
+ * digits in base x or, given a lattice, by rounding to the closest lattice
+ * vector. The lattice holds the first row v of n * B^(-1), followed by the
+ * rows of the basis B of the vectors (k_j) with sum k_j * e^j = 0 mod n for
+ * the eigenvalue e of the endomorphism, all of sub entries. The recoding runs
+ * in constant time for scalars below the group order n in absolute value,
+ * and larger scalars are first reduced modulo n in variable time.
  *
  * @param[out] ki			- the recoded subscalars.
- * @param[in] sub			- the number of subscalars.
+ * @param[in] sub			- the number of subscalars, at most 4 with a lattice.
  * @param[in] k				- the scalar to recode.
- * @param[in] x				- the elliptic curve parameter.
+ * @param[in] x				- the base, unused with a lattice.
  * @param[in] n				- the elliptic curve group order.
  * @param[in] u				- the constant from bn_rec_pre() for x and n.
- * @param[in] cof 			- flag to indicate if it is a curve with cofactor 1.
+ * @param[in] lat			- the lattice, or NULL for digits in base x.
  */
 void bn_rec_frb(bn_t *ki, int sub, const bn_t k, const bn_t x, const bn_t n,
-	const bn_st *u, int cof);
+	const bn_st *u, const bn_st *lat);
 
 /**
- * Recodes subscalars in the signed aligned column representation..
+ * Recodes subscalars in the signed aligned column representation.
  *
  * @param[out] b			- the recoded subscalars.
  * @param[in,out] len		- the length in bytes of the recoding.
  * @param[in] k				- the subscalars to recode.
- * @param[in] u				- the curve parameter.
+ * @param[in] u				- the length in bits of the subscalars.
  * @param[in] c				- the splitting factor.
  * @param[in] m				- the number of subscalars to recode.
  * @param[in] n				- the bit length of the group order.
- * @param[in] cof 			- flag to indicate if it is a curve with cofactor 1.
+ * @param[in] lat 			- flag to indicate subscalars from a lattice.
  * @throw ERR_NO_BUFFER		- if the buffer capacity is insufficient.
  */
-void bn_rec_sac(int8_t *b, size_t *len, const bn_t *k, const bn_t u, size_t c,
-		size_t m, size_t n, int cof);
+void bn_rec_sac(int8_t *b, size_t *len, const bn_t *k, size_t u, size_t c,
+		size_t m, size_t n, int lat);
 
 /**
  * Computes the coefficients of the polynomial representing the Lagrange

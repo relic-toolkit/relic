@@ -794,6 +794,14 @@
 #define CP12_P1023_H	"4D4B7D8B8678BD3BA2A6FED1FCA43F30960AEAA92B17C55C72ED798484029FA58F79326E8653724454753D193968A775C400DE50D90025F45403DF804BB35EDAF"
 #define CP12_P1023_BETA	"6AD7C162A5E25E74E1FF361076E29A488B0D960AE78086B0B074ED036C7AF098454624117A96CDC61EA5166AB1A2D8583963A7E26A827DEC467CD1E5243A52124A67C529A96AA9EF09D041AC3CD33B450A5ECCD4F8EB0B7757E210297A61CBE32576FE87008F023B557B17F6284B9453C893F1EC60DA9F14A5AFD060947F06BE"
 #define CP12_P1023_LAMB	"8A69B7D232C96A6BA790D6F4BA454DF0923D69C34CB7DA02CFD6DC0B2BA4215948BACC03B009CE6182ABD5E00823E7F0800000811E000000001"
+/*
+ * Lattice of the Frobenius decompositions, with eigenvalue p mod r: the first
+ * row of r * B^(-1) for the LLL-reduced basis B, then the rows of B, whose
+ * first row is also the short vector of the optimal ate pairing. Subscalars
+ * have at most 128 bits.
+ */
+#define CP12_P1023_LATV	"-5C4D970FB0D807E9184F910FA939FFDDB21641F685939813FD1B563F720E5C99FFE5B2ED4737DD87E76F1973002AFE6;-2FBFC820D3CDF706F8C2E29ACAEB0EE0471283EDB68971B61C3296E531B01CC12F19C424360E31006A4021C3715207BF;7940DA47CAB1602B2499D0986BE63CE4EFA23DD8BD4A9BA71F739A8086346E0715B47C801C2B5662FC278ABCBD5CC08;-D44E5B2BA03DD351401CDBDE4EA899C21E275454BBBFFD6718E7C3C3A19B491220A391728DD54448009BABFF6881CB1"
+#define CP12_P1023_LATB	"11FA23CB4EAE70DAB5E62328CFFD501A;74D8F71333486622C3C8491C853614F2;7951700DD345E8F76407E6BCBD5CC08;289E346B241A93C53FFC5BC3715207BF;-74D8F71333486622C3C8491C853614F2;-198F3ACC2BE2CF6A2C26A1949BD31C22;-289E346B241A93C53FFC5BC3715207BF;11FA23CB4EAE70DAB5E62328CFFD501A;-7951700DD345E8F76407E6BCBD5CC08;-289E346B241A93C53FFC5BC3715207BF;198F3ACC2BE2CF6A2C26A1949BD31C22;9D772B7E5762F9E803C4A4DFF6881CB1;-289E346B241A93C53FFC5BC3715207BF;11FA23CB4EAE70DAB5E62328CFFD501A;9D772B7E5762F9E803C4A4DFF6881CB1;7951700DD345E8F76407E6BCBD5CC08"
 /** @} */
 #endif
 
@@ -957,6 +965,116 @@ static void ep_param_set_ctmap(const char *a_str, const char *b_str,
 	coeffs->deg_xd = ep_param_get_coeffs(coeffs->xd, xd_str);
 	coeffs->deg_yn = ep_param_get_coeffs(coeffs->yn, yn_str);
 	coeffs->deg_yd = ep_param_get_coeffs(coeffs->yd, yd_str);
+}
+
+#endif
+
+#ifdef WITH_EPX
+
+/**
+ * First row of n * B^(-1) for the lattice basis B of BN curves [Galbraith-
+ * Scott], as polynomials in x listed from the constant term up.
+ */
+static const int8_t lat_bn_v[4][4] = {
+	{ 1, 3, 2, 0 }, { 0, 1, 8, 12 }, { 0, 1, 4, 6 }, { 0, -1, -2, 0 }
+};
+
+/**
+ * Lattice basis B of BN curves [Galbraith-Scott], each entry a * x + b
+ * stored as { a, b }.
+ */
+static const int8_t lat_bn_b[4][4][2] = {
+	{ { 1, 1 }, { 1, 0 }, { 1, 0 }, { -2, 0 } },
+	{ { 2, 1 }, { -1, 0 }, { -1, -1 }, { -1, 0 } },
+	{ { 2, 0 }, { 2, 1 }, { 2, 1 }, { 2, 1 } },
+	{ { 1, -1 }, { 4, 2 }, { -2, 1 }, { 1, -1 } }
+};
+
+/**
+ * Configures the lattice of Frobenius decompositions of the curve just set,
+ * for BN curves from the parameter x and for curves without a family from
+ * the strings of their parameters.
+ *
+ * @param[in] pairf			- the family of the pairing-friendly curve.
+ */
+static void ep_param_set_lat(int pairf) {
+	bn_t x, l[RLC_EP_LAT];
+	size_t bits = 0;
+
+	if (pairf != EP_BN && pairf != EP_CP12) {
+		return;
+	}
+
+	bn_null(x);
+	for (int i = 0; i < RLC_EP_LAT; i++) {
+		bn_null(l[i]);
+	}
+
+	RLC_TRY {
+		bn_new(x);
+		for (int i = 0; i < RLC_EP_LAT; i++) {
+			bn_new(l[i]);
+		}
+
+		if (pairf == EP_BN) {
+			fp_prime_get_par(x);
+			bits = bn_bits(x);
+			/* v_i = l_i(x) by Horner, then B[i][j] = a * x + b. */
+			for (int i = 0; i < 4; i++) {
+				bn_zero(l[i]);
+				for (int j = 3; j >= 0; j--) {
+					bn_mul(l[i], l[i], x);
+					if (lat_bn_v[i][j] < 0) {
+						bn_sub_dig(l[i], l[i], -lat_bn_v[i][j]);
+					} else {
+						bn_add_dig(l[i], l[i], lat_bn_v[i][j]);
+					}
+				}
+			}
+			for (int i = 0; i < 16; i++) {
+				int a = lat_bn_b[i / 4][i % 4][0], b = lat_bn_b[i / 4][i % 4][1];
+				bn_mul_dig(l[4 + i], x, a < 0 ? -a : a);
+				if (a < 0) {
+					bn_neg(l[4 + i], l[4 + i]);
+				}
+				if (b < 0) {
+					bn_sub_dig(l[4 + i], l[4 + i], -b);
+				} else {
+					bn_add_dig(l[4 + i], l[4 + i], b);
+				}
+			}
+		}
+#if FP_PRIME == 1023
+		if (pairf == EP_CP12 && ep_param_get() == CP12_P1023) {
+			const char *str[2] = { CP12_P1023_LATV, CP12_P1023_LATB };
+			int k = 0;
+			for (int i = 0; i < 2; i++) {
+				const char *s = str[i], *e;
+				do {
+					e = strchr(s, ';');
+					size_t len = (e == NULL ? strlen(s) : (size_t)(e - s));
+					bn_read_str(l[k++], s, len, 16);
+					s = (e == NULL ? s : e + 1);
+				} while (e != NULL && k < RLC_EP_LAT);
+			}
+			bits = 128;
+		}
+#endif
+		if (bits == 0) {
+			RLC_THROW(ERR_NO_VALID);
+		} else {
+			ep_curve_set_lat((const bn_t *)l, bits);
+		}
+	}
+	RLC_CATCH_ANY {
+		RLC_THROW(ERR_CAUGHT);
+	}
+	RLC_FINALLY {
+		bn_free(x);
+		for (int i = 0; i < RLC_EP_LAT; i++) {
+			bn_free(l[i]);
+		}
+	}
 }
 
 #endif
@@ -1524,6 +1642,10 @@ int ep_param_set(int param) {
 		if (super) {
 			ep_curve_set_super(a, b, g, r, h, ctmap);
 		}
+
+#ifdef WITH_EPX
+		ep_param_set_lat(pairf);
+#endif
 
 #ifdef WITH_PP
 		/* Set up the twist that holds G_2 for pairing-friendly curves. */

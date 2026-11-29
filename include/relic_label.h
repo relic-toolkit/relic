@@ -1046,6 +1046,7 @@
 #undef ep_curve_get_v1
 #undef ep_curve_get_v2
 #undef ep_curve_get_rec
+#undef ep_curve_get_lat
 #undef ep_curve_opt_a
 #undef ep_curve_opt_b
 #undef ep_curve_mul_a
@@ -1065,6 +1066,8 @@
 #undef ep_curve_embed
 #undef ep_curve_frdim
 #undef ep_curve_frbase
+#undef ep_curve_frbits
+#undef ep_curve_set_lat
 #undef ep_param_set
 #undef ep_param_set_any
 #undef ep_param_set_any_plain
@@ -1141,6 +1144,7 @@
 #define ep_curve_get_v1 	RLC_PREFIX(ep_curve_get_v1)
 #define ep_curve_get_v2 	RLC_PREFIX(ep_curve_get_v2)
 #define ep_curve_get_rec 	RLC_PREFIX(ep_curve_get_rec)
+#define ep_curve_get_lat 	RLC_PREFIX(ep_curve_get_lat)
 #define ep_curve_opt_a 	RLC_PREFIX(ep_curve_opt_a)
 #define ep_curve_opt_b 	RLC_PREFIX(ep_curve_opt_b)
 #define ep_curve_mul_a 	RLC_PREFIX(ep_curve_mul_a)
@@ -1160,6 +1164,8 @@
 #define ep_curve_embed 	RLC_PREFIX(ep_curve_embed)
 #define ep_curve_frdim 	RLC_PREFIX(ep_curve_frdim)
 #define ep_curve_frbase 	RLC_PREFIX(ep_curve_frbase)
+#define ep_curve_frbits 	RLC_PREFIX(ep_curve_frbits)
+#define ep_curve_set_lat 	RLC_PREFIX(ep_curve_set_lat)
 #define ep_param_set 	RLC_PREFIX(ep_param_set)
 #define ep_param_set_any 	RLC_PREFIX(ep_param_set_any)
 #define ep_param_set_any_plain 	RLC_PREFIX(ep_param_set_any_plain)

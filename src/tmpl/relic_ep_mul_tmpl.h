@@ -140,7 +140,7 @@
 			ep_curve_frbase(u);												\
 			bn_mod(_k[0], k, n);											\
 			bn_rec_frb(_k, s, _k[0], u, n, ep_curve_get_rec(),				\
-					ep_curve_is_pairf() == EP_BN);							\
+					ep_curve_get_lat());									\
 			/* Short scalars need no tables past the last nonzero digit. */	\
 			while (s > 1 && bn_is_zero(_k[s - 1])) {						\
 				s--;														\
@@ -150,7 +150,7 @@
 			for (size_t i = 0; i < s; i++) {								\
 				l = RLC_MAX(l, bn_bits(_k[i]));								\
 			}																\
-			if (l < bn_bits(u) / 2) {										\
+			if (l < ep_curve_frbits() / 2) {								\
 				w = 2;														\
 			}																\
 			/* The tables are 2^(w - 2) points apart, so contiguous. */		\
@@ -235,7 +235,7 @@
  */
 #define TMPL_EP_MUL_REG_GLS(C, F, S, T)										\
 	static void C##_mul_reg_gls(C##_t r, const C##_t p, const bn_t k) {		\
-		const int flag = (ep_curve_is_pairf() == EP_BN);					\
+		const bn_st *lat = ep_curve_get_lat();								\
 		size_t l;															\
 		bn_t n, _k[S], u;													\
 		int8_t even[T] = { 0 }, col, sac[T][(S / T) * (RLC_FP_BITS + 1)];	\
@@ -271,7 +271,7 @@
 			C##_curve_get_ord(n);											\
 			ep_curve_frbase(u);												\
 			/* The decomposition runs in constant time for |k| < n. */		\
-			bn_rec_frb(_k, s, k, u, n, ep_curve_get_rec(), flag);			\
+			bn_rec_frb(_k, s, k, u, n, ep_curve_get_rec(), lat);			\
 																			\
 			C##_norm(q[0], p);												\
 			for (size_t i = 1; i < s; i++) {								\
@@ -300,8 +300,8 @@
 				C##_norm_sim(t[i] + l, (const C##_t *)t[i] + l,				\
 						(1 << (g - 1)) - l);								\
 				l = RLC_FP_BITS + 1;										\
-				bn_rec_sac(sac[i], &l, _k + i * g, u, c, g,					\
-						bn_bits(n), flag);									\
+				bn_rec_sac(sac[i], &l, _k + i * g, ep_curve_frbits(), c, g,	\
+						bn_bits(n), lat != NULL);							\
 			}																\
 																			\
 			F##_set_dig(q[1]->z, 1);										\
@@ -424,10 +424,10 @@
 			ep_curve_frbase(u);												\
 			bn_mod(_k[0], k, n);											\
 			bn_rec_frb(_k, S, _k[0], u, n, ep_curve_get_rec(),				\
-					ep_curve_is_pairf() == EP_BN);							\
+					ep_curve_get_lat());									\
 			bn_mod(_m[0], m, n);											\
 			bn_rec_frb(_m, S, _m[0], u, n, ep_curve_get_rec(),				\
-					ep_curve_is_pairf() == EP_BN);							\
+					ep_curve_get_lat());									\
 			/* Short scalars need no tables past the last nonzero digit. */	\
 			while (s > 1 && bn_is_zero(_k[s - 1]) &&						\
 					bn_is_zero(_m[s - 1])) {								\
@@ -441,7 +441,8 @@
 			}																\
 			/* Windows do not pay off for short subscalars or when the		\
 			 * endomorphism is expensive, since each table entry needs it. */\
-			if (l < bn_bits(u) / 2 || ep_curve_is_pairf() == EP_K16 ||		\
+			if (l < ep_curve_frbits() / 2 ||								\
+					ep_curve_is_pairf() == EP_K16 ||						\
 					ep_curve_is_pairf() == EP_AFG16 ||						\
 					ep_curve_embed() == 18) {								\
 				w = 2;														\
@@ -558,7 +559,7 @@
 #define TMPL_EP_MUL_SIM_LOT(C, S)											\
 	void C##_mul_sim_lot(C##_t r, const C##_t p[], const bn_t k[],			\
 			size_t n) {														\
-		const int flag = (ep_curve_is_pairf() == EP_BN);					\
+		const bn_st *lat = ep_curve_get_lat();								\
 		const size_t len = RLC_FP_BITS + 1;									\
 		size_t i, j, m;														\
 		bn_t _k[S], q, x;													\
@@ -600,12 +601,13 @@
 				for (i = 0; i < n; i++) {									\
 					bn_mod(_s[S * i], k[i], q);								\
 					bn_rec_frb(_s + S * i, S, _s[S * i], x, q,				\
-							ep_curve_get_rec(), flag);						\
+							ep_curve_get_rec(), lat);						\
 					for (j = 0; j < S; j++) {								\
 						l = RLC_MAX(l, bn_bits(_s[S * i + j]));				\
 					}														\
 				}															\
-				if (l < bn_bits(x) / 2 || ep_curve_is_pairf() == EP_K16 ||	\
+				if (l < ep_curve_frbits() / 2 ||							\
+						ep_curve_is_pairf() == EP_K16 ||					\
 						ep_curve_is_pairf() == EP_AFG16 ||					\
 						ep_curve_embed() == 18) {							\
 					w = 2;													\
@@ -735,7 +737,7 @@
 					}														\
 					bn_mod(_k[0], k[i], q);									\
 					bn_rec_frb(_k, S, _k[0], x, q,							\
-							ep_curve_get_rec(), flag);						\
+							ep_curve_get_rec(), lat);						\
 					for (j = 0; j < S; j++) {								\
 						_l[j] = len;										\
 						bn_rec_naf(&naf[(S*i + j)*len], &_l[j], _k[j], w);	\
