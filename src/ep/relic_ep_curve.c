@@ -570,6 +570,7 @@ int ep_curve_embed(void) {
 		case EP_BN:
 		case EP_B12:
 		case EP_SS3:
+		case EP_CP12:
 			return 12;
 		case EP_AFG16:
 		case EP_FM16:
@@ -630,6 +631,10 @@ void ep_curve_frbase(bn_t u) {
 			/* The endomorphism acts as multiplication by 3u^2 = p^11 mod r. */
 			bn_sqr(u, u);
 			bn_mul_dig(u, u, 3);
+			break;
+		case EP_CP12:
+			/* Without a family, the endomorphism acts as p mod r. */
+			bn_mod(u, &(core_get()->prime), &(core_get()->ep_r));
 			break;
 	}
 }

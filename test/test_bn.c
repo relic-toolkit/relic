@@ -3274,9 +3274,11 @@ static int recoding(void) {
 		} TEST_END;
 
 #if defined(WITH_EP)
-		/* Curves without a twist have no Frobenius recoding. */
+		/* Curves without a twist have no Frobenius recoding, and curves
+		 * without a family have a base as long as the order. */
 		if (ep_param_set_any_pairf() == RLC_OK &&
-				ep_curve_is_pairf() != EP_SS2 && ep_curve_is_pairf() != EP_K1) {
+				ep_curve_is_pairf() != EP_SS2 && ep_curve_is_pairf() != EP_K1 &&
+				ep_curve_is_pairf() != EP_CP12) {
 			TEST_CASE("frobenius recoding is correct") {
 				/* Without a cofactor, the subscalars are signed digits in
 				 * base x, so scalars below |x|^3 take three digits. */

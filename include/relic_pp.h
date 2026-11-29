@@ -49,11 +49,16 @@
  * Bounds the length in bits of the parameter of the optimal ate Miller loop
  * for each embedding degree, as the parameters of the supported families
  * have about 1/8, 1/4 (the 6x + 2 of BN curves), 1/10, 1/8, 1/10, 1/18 and
- * 1/20 of the bits of the prime for K = 8, 12, 16, 18, 24, 48 and 54.
+ * 1/20 of the bits of the prime for K = 8, 12, 16, 18, 24, 48 and 54. The
+ * four parameters of the Cocks-Pinch curve CP12-1023 add up to about 1/2.
  */
 /** @{ */
 #define RLC_PP_BITS_K8		(RLC_FP_BITS / 8 + 4)
+#if FP_PRIME == 1023
+#define RLC_PP_BITS_K12		(RLC_FP_BITS / 2 + 4)
+#else
 #define RLC_PP_BITS_K12		(RLC_FP_BITS / 4 + 4)
+#endif
 #define RLC_PP_BITS_K16		(RLC_FP_BITS / 10 + 4)
 #define RLC_PP_BITS_K18		(RLC_FP_BITS / 8 + 4)
 #define RLC_PP_BITS_K24		(RLC_FP_BITS / 10 + 4)

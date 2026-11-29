@@ -76,6 +76,13 @@
 
 #define STR_P672	"9401FF90F28BFFB0C610FB10BF9E0FEFD59211629A7991563C5E468D43EC9CFE1549FD59C20AB5B9A7CDA7F27A0067B8303EEB4B31555CF4F24050ED155555CD7FA7A5F8AAAAAAAD47EDE1A6AAAAAAAAB69E6DCB"
 
+#elif FP_PRIME == 1023
+/**
+ * Random prime modulus for the Cocks-Pinch curve of embedding degree 12 that
+ * forms a 2-chain with the BLS24-509 curve B24-P509S.
+ */
+#define STR_P1023	"706AA4F353E5B768473F744C7D4CE2B2F4838D30017BA7C363EECD3F2DF0EBE2F3821B3001BC54F221D7778E3ABF4DED7D8A49D5177B13E1CA104EE8C347D171DC839B5EABC19C9F8845738EA5DFEB4DDC8837E9F2C5CAE47FCA4E8E863E06D044FD17CB58A3905924B8695CF927D61894ECE8C9064A195AFF43E2694064C153"
+
 #elif FP_PRIME == 1024
 /**
  * CTIDH prime with 1024 bits.
@@ -711,6 +718,11 @@ int fp_param_set(int param) {
 				bn_neg(t0, t0);
 				fp_prime_set_pairf(t0, EP_FM18);
 				break;
+#elif FP_PRIME == 1023
+			case CP12_1023:
+				bn_read_str(p, STR_P1023, strlen(STR_P1023), 16);
+				fp_prime_set_dense(p);
+				break;
 #elif FP_PRIME == 1024
 			case CTIDH_1024:
 				bn_read_str(p, STR_P1024, strlen(STR_P1024), 16);
@@ -952,6 +964,8 @@ int fp_param_set_any_tower(void) {
 	//fp_param_set(K16_766);
 #elif FP_PRIME == 768
 	r = fp_param_set(FM18_768);
+#elif FP_PRIME == 1023
+	r = fp_param_set(CP12_1023);
 #elif FP_PRIME == 1150
 	r = fp_param_set(B12_1150);
 #elif FP_PRIME == 1536

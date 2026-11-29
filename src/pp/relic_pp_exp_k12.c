@@ -344,6 +344,123 @@ static void pp_exp_b12(fp12_t c, fp12_t a) {
 	}
 }
 
+#if FP_PRIME == 1023
+/**
+ * Exponents (e_0, e_1, e_2, e_3) of the hard part of the final exponentiation
+ * for the Cocks-Pinch curve CP12-1023, a short vector of the lattice of
+ * e_0 + e_1 p + e_2 p^2 + e_3 p^3 = m (p^4 - p^2 + 1)/r with gcd(m, r) = 1,
+ * found by lattice reduction, as the curve has no family.
+ */
+/** @{ */
+#define CP12_P1023_E0	"8BDB4AF2052D2EB1910B8E93C33B7DF4C190E91590B3E40CE0DA95609EDA37D5DE942C38F1ADBE72D02C5E4A6143E19605891DA1213EEA5EAE2530722B091F63D7BE480416E99EB3E271341E73316020AEB58A9DC446BA62A23EBEA11ABDD5571216F55EFFD55A79C607096B025D5F8"
+#define CP12_P1023_E1	"-401A2C7ECD8F7DFD6B6CA5C9F55CA032829022F3EFC5AD5B4DB06E85867D8A2F80D24336B61432B8370EB4F7CF8D4D65FEFCE52B305CF4D47554BDCC798186AB21F92CDC4D135262A1E6449FB2507C22D48768313602DED9B9E7E6C2FFAA4DB0E536CF7CCDF8B995450D1DBE9CB9DA85"
+#define CP12_P1023_E2	"1BDE8E6F2B299E35BDBCD9BDCE8A4388930019F67602CAD8567753AA9916EA68ECB55667B2FC63DF64446C9F11B44C69DB2E1F950F33DC5735242ED1B1C8351960272DF013C60BC75A26EB3855EC07FA9677AF199E78788388FE548A539B83E5D9792082B6792FC4FD7F07763EA57551"
+#define CP12_P1023_E3	"-A6921043F68A1F5E8253375DD69BC28B7B64D0CF9F40E6DABBED23CB0B15F983BAA894094BB9AF0888FB22CB5995AAF967AB823AEF6F9ACDDCE5DB550B263FE879F9DB64A8A26B77C37F2F789F67BA453BDE149601C9F006D3BB6F52AD78E8DC1A50B4F1FCA23581A620BBAB8B277370"
+/** @} */
+
+/**
+ * Size of the table of odd powers of each base in the w-NAF exponentiation.
+ */
+#define CP12_P1023_TAB	(1 << (RLC_WIDTH - 2))
+
+/**
+ * Computes the final exponentiation of a pairing defined over the Cocks-Pinch
+ * curve CP12-1023. The hard part raises f, f^p, f^(p^2) and f^(p^3) to the
+ * four exponents of about r^(3/4) bits, sharing the cyclotomic squarings in
+ * an interleaved w-NAF exponentiation over one table and its Frobenius maps.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the extension field element to exponentiate.
+ */
+static void pp_exp_cp12(fp12_t c, fp12_t a) {
+	const char *str[4] = { CP12_P1023_E0, CP12_P1023_E1, CP12_P1023_E2,
+		CP12_P1023_E3 };
+	fp12_t t[4][CP12_P1023_TAB], u;
+	int8_t naf[4][RLC_FP_BITS + 1], d;
+	size_t l[4], len = 0;
+	int i, j, k, one = 1;
+	bn_t e;
+
+	bn_null(e);
+	fp12_null(u);
+	for (i = 0; i < 4; i++) {
+		for (j = 0; j < CP12_P1023_TAB; j++) {
+			fp12_null(t[i][j]);
+		}
+	}
+
+	RLC_TRY {
+		bn_new(e);
+		fp12_new(u);
+		for (i = 0; i < 4; i++) {
+			for (j = 0; j < CP12_P1023_TAB; j++) {
+				fp12_new(t[i][j]);
+			}
+		}
+
+		/* First, compute f = a^((p^6 - 1)(p^2 + 1)). */
+		fp12_conv_cyc(c, a);
+
+		/* Table of f^(2j + 1), conjugated for a negative exponent. */
+		fp12_sqr_cyc(u, c);
+		fp12_copy(t[0][0], c);
+		for (j = 1; j < CP12_P1023_TAB; j++) {
+			fp12_mul(t[0][j], t[0][j - 1], u);
+		}
+		for (i = 0; i < 4; i++) {
+			bn_read_str(e, str[i], strlen(str[i]), 16);
+			for (j = 0; i > 0 && j < CP12_P1023_TAB; j++) {
+				fp12_frb(t[i][j], t[0][j], i);
+			}
+			if (bn_sign(e) == RLC_NEG) {
+				for (j = 0; j < CP12_P1023_TAB; j++) {
+					fp12_inv_cyc(t[i][j], t[i][j]);
+				}
+				bn_neg(e, e);
+			}
+			l[i] = RLC_FP_BITS + 1;
+			bn_rec_naf(naf[i], &l[i], e, RLC_WIDTH);
+			len = RLC_MAX(len, l[i]);
+		}
+
+		for (k = len - 1; k >= 0; k--) {
+			if (!one) {
+				fp12_sqr_cyc(c, c);
+			}
+			for (i = 0; i < 4; i++) {
+				d = (k < (int)l[i] ? naf[i][k] : 0);
+				if (d == 0) {
+					continue;
+				}
+				if (d > 0) {
+					fp12_copy(u, t[i][d / 2]);
+				} else {
+					fp12_inv_cyc(u, t[i][-d / 2]);
+				}
+				if (one) {
+					fp12_copy(c, u);
+					one = 0;
+				} else {
+					fp12_mul(c, c, u);
+				}
+			}
+		}
+	}
+	RLC_CATCH_ANY {
+		RLC_THROW(ERR_CAUGHT);
+	}
+	RLC_FINALLY {
+		bn_free(e);
+		fp12_free(u);
+		for (i = 0; i < 4; i++) {
+			for (j = 0; j < CP12_P1023_TAB; j++) {
+				fp12_free(t[i][j]);
+			}
+		}
+	}
+}
+#endif
+
 /*============================================================================*/
 /* Public definitions                                                         */
 /*============================================================================*/
@@ -360,6 +477,16 @@ void pp_exp_k12(fp12_t c, fp12_t a) {
 		case EP_B12:
 			pp_exp_b12(c, a);
 			break;
+#if FP_PRIME == 1023
+		case EP_CP12:
+			/* The exponents below are specific to the CP12-1023 parameters. */
+			if (ep_param_get() == CP12_P1023) {
+				pp_exp_cp12(c, a);
+				break;
+			}
+			RLC_THROW(ERR_NO_VALID);
+			break;
+#endif
 		default:
 			RLC_THROW(ERR_NO_VALID);
 			break;

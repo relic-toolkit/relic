@@ -185,6 +185,8 @@ enum {
 	AFG16_766,
 	/** 768-bit prime for FM curve with embedding degree 18. */
 	FM18_768,
+	/** 1023-bit prime for Cocks-Pinch curve with embedding degree 12. */
+	CP12_1023,
 	/** 1024-bit prime for CTIDH. */
 	CTIDH_1024,
 	/** 1150-bit prime for BLS curve with embedding degree 12. */

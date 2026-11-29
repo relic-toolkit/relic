@@ -65,6 +65,8 @@ enum {
     EP_CP6,
     /* Cocks-Pinch family discovered by Guillevic, Masson and Thomé. */
     EP_CP8,
+    /* Cocks-Pinch curves with embedding degree 12, without a family. */
+    EP_CP12,
     /* Barreto-Lynn-Scott family with embedding degree 12. */
     EP_B12,
     /* New family from Fotiadis-Martindale family with embedding degree 16. */
@@ -199,6 +201,8 @@ enum {
 	AFG16_P766,
 	/* Fotiadis-Moartindale with embedding degree 18. */
 	FM18_P768,
+	/** Cocks-Pinch curve with embedding degree 12 (2-chain outer curve). */
+	CP12_P1023,
 	/** Barreto-Lynn-Scott curve with embedding degree 12. */
 	B12_P1150,
 	/** 1536-bit supersingular curve. */

@@ -114,7 +114,7 @@ static void gt_psi(gt_t c, const gt_t a) {
  */
 #define RLC_GT_TABLE		(1 << (RLC_WIDTH - 2))
 
-#if FP_PRIME < 1536 && FP_PRIME != 544
+#if FP_PRIME < 1536 && FP_PRIME != 544 && FP_PRIME != 1023
 
 /**
  * Exponentiates elements from G_T simultaneously, decomposing the exponents
@@ -440,7 +440,7 @@ static void gt_exp_gls_sac(gt_t c, const gt_t a, const bn_t b, size_t d,
 
 #endif
 
-#if FP_PRIME < 1536 && FP_PRIME != 544
+#if FP_PRIME < 1536 && FP_PRIME != 544 && FP_PRIME != 1023
 
 /**
  * Exponentiates an element from G_T in constant time using the GLS-SAC method.
@@ -572,7 +572,7 @@ static void gt_exp_reg_sac(gt_t c, const gt_t a, const bn_t b, size_t d,
 
 #endif
 
-#if FP_PRIME == 1536 || FP_PRIME == 544
+#if FP_PRIME == 1536 || FP_PRIME == 544 || FP_PRIME == 1023
 
 /**
  * Exponentiates an element from G_T in constant time.
@@ -847,7 +847,7 @@ void gt_exp(gt_t c, const gt_t a, const bn_t b) {
 		return;
 	}
 
-#if FP_PRIME == 1536 || FP_PRIME == 544
+#if FP_PRIME == 1536 || FP_PRIME == 544 || FP_PRIME == 1023
 	bn_t n, _b;
 
 	bn_null(n);
@@ -898,7 +898,7 @@ void gt_exp(gt_t c, const gt_t a, const bn_t b) {
 }
 
 void gt_exp_sec(gt_t c, const gt_t a, const bn_t b) {
-#if FP_PRIME < 1536 && FP_PRIME != 544
+#if FP_PRIME < 1536 && FP_PRIME != 544 && FP_PRIME != 1023
 	size_t d = ep_curve_frdim();
 	d = (d > 4 ? d / 4 : 1);
 	/* The subscalars are split evenly into d groups. */
@@ -906,7 +906,7 @@ void gt_exp_sec(gt_t c, const gt_t a, const bn_t b) {
 		d++;
 	}
 	gt_exp_reg_sac(c, a, b, d, ep_curve_frdim());
-#elif FP_PRIME == 1536 || FP_PRIME == 544
+#elif FP_PRIME == 1536 || FP_PRIME == 544 || FP_PRIME == 1023
 	/* There is no decomposition for these curves. */
 	gt_exp_reg_gls(c, a, b, 1);
 #else
@@ -972,7 +972,7 @@ void gt_exp_sim(gt_t e, const gt_t a, const bn_t b, const gt_t c, const bn_t d) 
 		return gt_exp(e, a, b);
 	}
 
-#if FP_PRIME == 1536 || FP_PRIME == 544
+#if FP_PRIME == 1536 || FP_PRIME == 544 || FP_PRIME == 1023
 	bn_t n, _b, _d;
 
 	bn_null_all(n, _b, _d);
@@ -1050,7 +1050,7 @@ void gt_exp_sim_lot(gt_t e, const gt_t *a, const bn_t *b, size_t m) {
 		return;
 	}
 
-#if FP_PRIME < 1536 && FP_PRIME != 544
+#if FP_PRIME < 1536 && FP_PRIME != 544 && FP_PRIME != 1023
 	gls = (ep_curve_embed() != 18);
 #endif
 	for (size_t i = 0; i < m; i++) {
@@ -1102,7 +1102,7 @@ void gt_exp_sim_lot(gt_t e, const gt_t *a, const bn_t *b, size_t m) {
 				}
 			}
 		} else if (gls) {
-#if FP_PRIME < 1536 && FP_PRIME != 544
+#if FP_PRIME < 1536 && FP_PRIME != 544 && FP_PRIME != 1023
 			/* Interleave as many elements as fit their tables in 1 MiB of
 			 * stack, and multiply the partial results. */
 			size_t f = ep_curve_frdim();
