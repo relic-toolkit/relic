@@ -146,11 +146,58 @@ static void ep2_mul_cof_b12(ep2_t r, const ep2_t p) {
 	}
 }
 
+#if FP_PRIME == 1023
+/**
+ * Coefficients (a, b) of a short element a + b * w of the ideal of Z[w] that
+ * annihilates the points of order dividing the cofactor of the twist of the
+ * Cocks-Pinch curve CP12-1023, for the endomorphism w(x, y) = (beta * x, y).
+ */
+#define CP12_P1023_COF	"-1572B767E8E029C0C13533F8CDE052C873EF775C05EA972F6995BE94299BE482CB5A6AC8998042F213790574DAEE70CE7C2FB26D6DF873EC06BEC8488E3D872E4321E87635CA7AB3B4B66C1B8C0D286FF79BC11EC637CBF9A10EED51C42FCFBC0;3596E911E484A824ECCA606F2F28FCF30494C1F91CAD77587604A290F26B16C4806AE6C820634F5F05FE296F4EA3C2C8AA50C20D3A6DD93E4AD635EB86D890E4E2F87FAB10BC2503FC09AD25EFB3C6CB3759832CC7419397BBEB0EABF278E172"
+#endif
+
 /*============================================================================*/
 /* Public definitions                                                         */
 /*============================================================================*/
 
 TMPL_EPX_MUL(ep2, fp2, 4, 1, WNAF);
+
+#if FP_PRIME == 1023
+/**
+ * Multiplies a point of the twist of the Cocks-Pinch curve CP12-1023 by an
+ * element a + b * w of Z[w] about half as long as the cofactor, which maps
+ * it into G_2. It interleaves both multiplications, as the decompositions
+ * with the endomorphisms assume a point of G_2.
+ *
+ * @param[out] r			- the result.
+ * @param[in] p				- the point to multiply.
+ */
+static void ep2_mul_cof_cp12(ep2_t r, const ep2_t p) {
+	const char *s = strchr(CP12_P1023_COF, ';');
+	bn_t a, b;
+	ep2_t q;
+
+	bn_null_all(a, b);
+	ep2_null(q);
+
+	RLC_TRY {
+		bn_new_all(a, b);
+		ep2_new(q);
+
+		bn_read_str(a, CP12_P1023_COF, s - CP12_P1023_COF, 16);
+		bn_read_str(b, s + 1, strlen(s + 1), 16);
+		/* q = w(p) = (beta * x, y), also in projective coordinates. */
+		ep2_copy(q, p);
+		fp_mul(q->x[0], q->x[0], ep_curve_get_beta());
+		fp_mul(q->x[1], q->x[1], ep_curve_get_beta());
+		ep2_mul_sim_plain(r, p, a, q, b);
+	} RLC_CATCH_ANY {
+		RLC_THROW(ERR_CAUGHT);
+	} RLC_FINALLY {
+		bn_free_all(a, b);
+		ep2_free(q);
+	}
+}
+#endif
 
 void ep2_mul_cof(ep2_t r, const ep2_t p) {
 	bn_t k;
@@ -167,6 +214,16 @@ void ep2_mul_cof(ep2_t r, const ep2_t p) {
 			case EP_B12:
 				ep2_mul_cof_b12(r, p);
 				break;
+#if FP_PRIME == 1023
+			case EP_CP12:
+				if (ep_param_get() == CP12_P1023) {
+					ep2_mul_cof_cp12(r, p);
+					break;
+				}
+				ep2_curve_get_cof(k);
+				ep2_mul_big(r, p, k);
+				break;
+#endif
 			default:
 				/* Now, multiply by cofactor to get the correct group. */
 				ep2_curve_get_cof(k);
