@@ -2202,6 +2202,12 @@
 		C##_t s, v;															\
 		fp##K##_t l;														\
 																			\
+		/* Builds for other primes keep fewer chains. */					\
+		if (n > RLC_PP_CHAINS) {											\
+			RLC_THROW(ERR_NO_VALID);										\
+			return;															\
+		}																	\
+																			\
 		C##_null_all(s, v);													\
 		fp##K##_null(l);													\
 																			\
