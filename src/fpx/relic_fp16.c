@@ -273,10 +273,12 @@ void fp16_frb(fp16_t c, const fp16_t a, int i) {
 		fp2_mul_frb(c[1][0][1], c[1][0][1], 2, 2);
 		fp2_mul_frb(c[1][1][0], c[1][1][0], 2, 2);
 		fp2_mul_frb(c[1][1][1], c[1][1][1], 2, 2);
+		/* Multiply by w^(p mod 8 - 1) for w^2 = v and v^2 = s: by v if
+		 * p = 3 mod 8, by s if p = 5 mod 8 and by both if p = 7 mod 8. */
 		if (fp_prime_get_mod8() % 4 != 1) {
 			fp8_mul_art(c[1], c[1]);
 		}
-		if (fp_prime_get_mod8() == 5) {
+		if (fp_prime_get_mod8() == 5 || fp_prime_get_mod8() == 7) {
 			fp4_mul_art(c[1][0], c[1][0]);
 			fp4_mul_art(c[1][1], c[1][1]);
 		}
