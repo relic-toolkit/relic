@@ -329,6 +329,57 @@ void fp3_field_init(void) {
 	}
 }
 
+int fp7_field_get_qnr(void) {
+	return core_get()->qnr7;
+}
+
+void fp7_field_init(void) {
+	bn_t e;
+	fp_t t;
+	ctx_t *ctx = core_get();
+	dig_t rem;
+
+	bn_null(e);
+	fp_null(t);
+
+	RLC_TRY {
+		bn_new(e);
+		fp_new(t);
+
+		ctx->qnr7 = 0;
+		bn_read_raw(e, fp_prime_get(), RLC_FP_DIGS);
+		bn_sub_dig(e, e, 1);
+		bn_mod_dig(&rem, e, 7);
+		if (rem == 0) {
+			/* Find the smallest E that is neither a square, a cube nor a
+			 * seventh power, so that the extension and its towers of degree
+			 * 21 and 42 are fields. */
+			bn_div_dig(e, e, 7);
+			for (dis_t c = 2; c < 256; c++) {
+				fp_set_dig(t, c);
+				if (fp_is_sqr(t) || fp_is_cub(t)) {
+					continue;
+				}
+				fp_exp(t, t, e);
+				if (fp_cmp_dig(t, 1) != RLC_EQ) {
+					ctx->qnr7 = c;
+					break;
+				}
+			}
+			/* Powers of the seventh root of unity E^((p - 1)/7). */
+			fp_set_dig(ctx->fp7_p[0], 1);
+			for (int i = 1; i < 7; i++) {
+				fp_mul(ctx->fp7_p[i], ctx->fp7_p[i - 1], t);
+			}
+		}
+	} RLC_CATCH_ANY {
+		RLC_THROW(ERR_CAUGHT);
+	} RLC_FINALLY {
+		bn_free(e);
+		fp_free(t);
+	}
+}
+
 void fp4_field_init(void) {
 	bn_t e;
 	fp4_t t0;

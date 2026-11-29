@@ -201,6 +201,12 @@ echo "#undef dv3_t"
 echo "#define fp3_st		RLC_PREFIX(fp3_st)"
 echo "#define fp3_t			RLC_PREFIX(fp3_t)"
 echo "#define dv3_t			RLC_PREFIX(dv3_t)"
+echo "#undef fp7_st"
+echo "#undef fp7_t"
+echo "#undef dv7_t"
+echo "#define fp7_st		RLC_PREFIX(fp7_st)"
+echo "#define fp7_t			RLC_PREFIX(fp7_t)"
+echo "#define dv7_t			RLC_PREFIX(dv7_t)"
 echo "#undef fp6_st"
 echo "#undef fp6_t"
 echo "#undef dv6_t"
@@ -254,6 +260,8 @@ REDEF2 fpx fp2
 REDEF2_LOW fpx fp2
 REDEF2 fpx fp3
 REDEF2_LOW fpx fp3
+REDEF2 fpx fp7
+REDEF2_LOW fpx fp7
 REDEF2 fpx fp4
 REDEF2 fpx fp6
 REDEF2 fpx fp8

@@ -886,6 +886,25 @@ void fp_prime_set_pairf(const bn_t x, int pairf) {
 				bn_add(p, p, t0);
 				fp_prime_set_dense(p);
 				break;
+			case EP_B42:
+				/* p = ((x + 1)^2 + 3 * y^2)/4, y = (x - 1)(2x^7 - 1)/3. */
+				bn_sqr(t1, t0);
+				bn_mul(t1, t1, t0);
+				bn_sqr(t1, t1);
+				bn_mul(t1, t1, t0);
+				bn_dbl(t1, t1);
+				bn_sub_dig(t1, t1, 1);
+				bn_sub_dig(p, t0, 1);
+				bn_mul(t1, t1, p);
+				bn_div_dig(t1, t1, 3);
+				bn_sqr(t1, t1);
+				bn_mul_dig(t1, t1, 3);
+				bn_add_dig(p, t0, 1);
+				bn_sqr(p, p);
+				bn_add(p, p, t1);
+				bn_div_dig(p, p, 4);
+				fp_prime_set_dense(p);
+				break;
 			case EP_B48:
 				/* p = (x - 1)^2*(x^16 - x^8 + 1) / 3 + x. */
 				bn_sqr(t1, t0);
@@ -1018,6 +1037,7 @@ void fp_prime_calc(void) {
 	if (fp_prime_get_cnr() != 0) {
 		fp3_field_init();
 	}
+	fp7_field_init();
 #endif
 }
 

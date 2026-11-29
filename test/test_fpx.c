@@ -31,6 +31,7 @@
 
 #include "relic.h"
 #include "relic_test.h"
+#include "relic_fpx_low.h"
 
 static int memory2(void) {
 	err_t e = ERR_CAUGHT;
@@ -1655,6 +1656,179 @@ static int digit3(void) {
 	code = RLC_OK;
   end:
 	fp3_free_all(a, b, c, d);
+	return code;
+}
+
+static int septic7(void) {
+	int code = RLC_ERR;
+	fp7_t a, b, c, d[2];
+	dv7_t e;
+	bn_t k;
+	uint8_t bin[7 * RLC_FP_BYTES];
+
+	fp7_null_all(a, b, c, d[0], d[1]);
+	dv7_null(e);
+	bn_null(k);
+
+	RLC_TRY {
+		fp7_new_all(a, b, c, d[0], d[1]);
+		dv7_new(e);
+		bn_new(k);
+
+		TEST_CASE("copy, comparison, zero and digit assignment are correct") {
+			fp7_rand(a);
+			fp7_copy(b, a);
+			TEST_ASSERT(fp7_cmp(a, b) == RLC_EQ, end);
+			fp7_zero(c);
+			TEST_ASSERT(fp7_is_zero(c), end);
+			fp7_set_dig(c, 2);
+			TEST_ASSERT(fp7_cmp_dig(c, 2) == RLC_EQ, end);
+			fp7_copy_sec(c, a, 0);
+			TEST_ASSERT(fp7_cmp_dig(c, 2) == RLC_EQ, end);
+			fp7_copy_sec(c, a, 1);
+			TEST_ASSERT(fp7_cmp(c, a) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("reading and writing are consistent") {
+			fp7_rand(a);
+			fp7_write_bin(bin, sizeof(bin), a, 0);
+			TEST_ASSERT(fp7_read_bin(b, bin, sizeof(bin)) == RLC_OK, end);
+			TEST_ASSERT(fp7_cmp(a, b) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("addition, subtraction, negation and doubling agree") {
+			fp7_rand(a);
+			fp7_rand(b);
+			fp7_add(c, a, b);
+			fp7_sub(c, c, b);
+			TEST_ASSERT(fp7_cmp(c, a) == RLC_EQ, end);
+			fp7_neg(c, a);
+			fp7_add(c, c, a);
+			TEST_ASSERT(fp7_is_zero(c), end);
+			fp7_dbl(c, a);
+			fp7_add(b, a, a);
+			TEST_ASSERT(fp7_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("multiplication is commutative, associative and distributive") {
+			fp7_rand(a);
+			fp7_rand(b);
+			fp7_rand(c);
+			fp7_mul(d[0], a, b);
+			fp7_mul(d[1], b, a);
+			TEST_ASSERT(fp7_cmp(d[0], d[1]) == RLC_EQ, end);
+			fp7_mul(d[0], d[0], c);
+			fp7_mul(d[1], b, c);
+			fp7_mul(d[1], a, d[1]);
+			TEST_ASSERT(fp7_cmp(d[0], d[1]) == RLC_EQ, end);
+			fp7_add(d[0], b, c);
+			fp7_mul(d[0], a, d[0]);
+			fp7_mul(b, a, b);
+			fp7_mul(c, a, c);
+			fp7_add(d[1], b, c);
+			TEST_ASSERT(fp7_cmp(d[0], d[1]) == RLC_EQ, end);
+			fp7_set_dig(b, 1);
+			fp7_mul(c, a, b);
+			TEST_ASSERT(fp7_cmp(c, a) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("multiplication by the adjoined root and digits is correct") {
+			fp7_rand(a);
+			fp7_zero(b);
+			fp_set_dig(b[1], 1);
+			fp7_mul(c, a, b);
+			fp7_mul_art(b, a);
+			TEST_ASSERT(fp7_cmp(b, c) == RLC_EQ, end);
+			/* v^7 = E. */
+			fp7_zero(b);
+			fp_set_dig(b[1], 1);
+			fp7_copy(c, b);
+			for (int j = 1; j < 7; j++) {
+				fp7_mul(c, c, b);
+			}
+			TEST_ASSERT(fp7_cmp_dig(c, fp7_field_get_qnr()) == RLC_EQ, end);
+			fp7_mul_dig(b, a, 3);
+			fp7_set_dig(c, 3);
+			fp7_mul(c, a, c);
+			TEST_ASSERT(fp7_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("squaring and lazy reduction are correct") {
+			fp7_rand(a);
+			fp7_rand(b);
+			fp7_sqr(c, a);
+			fp7_mul(d[0], a, a);
+			TEST_ASSERT(fp7_cmp(c, d[0]) == RLC_EQ, end);
+			fp7_muln_low(e, a, b);
+			fp7_rdcn_low(c, e);
+			fp7_mul(d[0], a, b);
+			TEST_ASSERT(fp7_cmp(c, d[0]) == RLC_EQ, end);
+			/* The lazy multiplication by v agrees with the reduced one, on a
+			 * fresh product, as the reduction overwrites its input. */
+			fp7_muln_low(e, a, b);
+			fp7_nord_low(e, e);
+			fp7_rdcn_low(c, e);
+			fp7_mul_art(d[0], d[0]);
+			TEST_ASSERT(fp7_cmp(c, d[0]) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("inversion is correct") {
+			do {
+				fp7_rand(a);
+				fp7_rand(b);
+			} while (fp7_is_zero(a) || fp7_is_zero(b));
+			fp7_inv(c, a);
+			fp7_mul(c, a, c);
+			TEST_ASSERT(fp7_cmp_dig(c, 1) == RLC_EQ, end);
+			fp7_copy(d[0], a);
+			fp7_copy(d[1], b);
+			fp7_inv_sim(d, (const fp7_t *)d, 2);
+			fp7_inv(a, a);
+			fp7_inv(b, b);
+			TEST_ASSERT(fp7_cmp(d[0], a) == RLC_EQ &&
+					fp7_cmp(d[1], b) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("exponentiation and frobenius are consistent") {
+			fp7_rand(a);
+			bn_rand(k, RLC_POS, RLC_FP_BITS);
+			fp7_exp(b, a, k);
+			bn_neg(k, k);
+			fp7_exp(c, a, k);
+			fp7_inv(c, c);
+			TEST_ASSERT(fp7_cmp(b, c) == RLC_EQ, end);
+			bn_read_raw(k, fp_prime_get(), RLC_FP_DIGS);
+			fp7_copy(c, a);
+			for (int j = 0; j <= 7; j++) {
+				fp7_frb(b, a, j);
+				TEST_ASSERT(fp7_cmp(b, c) == RLC_EQ, end);
+				fp7_exp(c, c, k);
+			}
+		} TEST_END;
+
+		TEST_CASE("square root extraction is correct") {
+			fp7_rand(a);
+			fp7_sqr(b, a);
+			TEST_ASSERT(fp7_is_sqr(b), end);
+			TEST_ASSERT(fp7_srt(c, b), end);
+			fp7_neg(d[0], c);
+			TEST_ASSERT(fp7_cmp(c, a) == RLC_EQ ||
+					fp7_cmp(d[0], a) == RLC_EQ, end);
+			/* The non-residue E is not a square, nor is a * E with a. */
+			fp7_set_dig(c, fp7_field_get_qnr());
+			fp7_mul(c, c, b);
+			TEST_ASSERT(!fp7_is_sqr(c) && !fp7_srt(d[0], c), end);
+		} TEST_END;
+	}
+	RLC_CATCH_ANY {
+		util_print("FATAL ERROR!\n");
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	fp7_free_all(a, b, c, d[0], d[1]);
+	dv7_free(e);
+	bn_free(k);
 	return code;
 }
 
@@ -8935,6 +9109,18 @@ int main(void) {
 		}
 
 		if (digit2() != RLC_OK) {
+			core_clean();
+			return 1;
+		}
+	}
+
+	/* Only execute these if the prime supports the septic extension. */
+	if (fp7_field_get_qnr()) {
+		util_print("\n-- Septic extension: %d as non-residue\n",
+				fp7_field_get_qnr());
+		util_banner("Arithmetic:", 1);
+
+		if (septic7() != RLC_OK) {
 			core_clean();
 			return 1;
 		}

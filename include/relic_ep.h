@@ -85,6 +85,8 @@ enum {
     EP_SG18,
     /* Barreto-Lynn-Scott family with embedding degree 24. */
     EP_B24,
+    /* Barreto-Lynn-Scott family with embedding degree 42. */
+    EP_B42,
     /* Barreto-Lynn-Scott family with embedding degree 48. */
     EP_B48,
     /** Scott-Guillevic family with embedding degree 54. */

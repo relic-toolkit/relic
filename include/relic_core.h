@@ -520,6 +520,11 @@ typedef struct _ctx_t {
 	fp_st fp3_p0[2];
 	fp3_st fp3_p1[5];
 	fp3_st fp3_p2[2];
+	/** Integer part of the non-residue of the septic extension, and the
+	 * powers of the seventh root of unity E^((p - 1)/7). @{ */
+	dis_t qnr7;
+	fp_st fp7_p[7];
+	/** @} */
 	int frb4;
 	fp2_st fp4_p1;
 	/** The constant fp4_p1 squared and cubed, for fp4_mul_frb(). */

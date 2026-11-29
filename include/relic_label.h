@@ -2200,6 +2200,12 @@
 #define fp3_st		RLC_PREFIX(fp3_st)
 #define fp3_t			RLC_PREFIX(fp3_t)
 #define dv3_t			RLC_PREFIX(dv3_t)
+#undef fp7_st
+#undef fp7_t
+#undef dv7_t
+#define fp7_st		RLC_PREFIX(fp7_st)
+#define fp7_t			RLC_PREFIX(fp7_t)
+#define dv7_t			RLC_PREFIX(dv7_t)
 #undef fp6_st
 #undef fp6_t
 #undef dv6_t
@@ -2506,6 +2512,100 @@
 #define fp3_sqrn_low 	RLC_PREFIX(fp3_sqrn_low)
 #define fp3_sqrm_low 	RLC_PREFIX(fp3_sqrm_low)
 #define fp3_rdcn_low 	RLC_PREFIX(fp3_rdcn_low)
+
+#undef fp7_field_init
+#undef fp7_field_get_qnr
+#undef fp7_copy
+#undef fp7_copy_sec
+#undef fp7_zero
+#undef fp7_is_zero
+#undef fp7_rand
+#undef fp7_print
+#undef fp7_size_bin
+#undef fp7_read_bin
+#undef fp7_write_bin
+#undef fp7_cmp
+#undef fp7_cmp_dig
+#undef fp7_set_dig
+#undef fp7_add
+#undef fp7_add_dig
+#undef fp7_sub
+#undef fp7_sub_dig
+#undef fp7_neg
+#undef fp7_dbl
+#undef fp7_mul
+#undef fp7_mul_art
+#undef fp7_mul_dig
+#undef fp7_mul_fp
+#undef fp7_sqr
+#undef fp7_inv
+#undef fp7_inv_sim
+#undef fp7_exp
+#undef fp7_frb
+#undef fp7_is_sqr
+#undef fp7_srt
+
+#define fp7_field_init 	RLC_PREFIX(fp7_field_init)
+#define fp7_field_get_qnr 	RLC_PREFIX(fp7_field_get_qnr)
+#define fp7_copy 	RLC_PREFIX(fp7_copy)
+#define fp7_copy_sec 	RLC_PREFIX(fp7_copy_sec)
+#define fp7_zero 	RLC_PREFIX(fp7_zero)
+#define fp7_is_zero 	RLC_PREFIX(fp7_is_zero)
+#define fp7_rand 	RLC_PREFIX(fp7_rand)
+#define fp7_print 	RLC_PREFIX(fp7_print)
+#define fp7_size_bin 	RLC_PREFIX(fp7_size_bin)
+#define fp7_read_bin 	RLC_PREFIX(fp7_read_bin)
+#define fp7_write_bin 	RLC_PREFIX(fp7_write_bin)
+#define fp7_cmp 	RLC_PREFIX(fp7_cmp)
+#define fp7_cmp_dig 	RLC_PREFIX(fp7_cmp_dig)
+#define fp7_set_dig 	RLC_PREFIX(fp7_set_dig)
+#define fp7_add 	RLC_PREFIX(fp7_add)
+#define fp7_add_dig 	RLC_PREFIX(fp7_add_dig)
+#define fp7_sub 	RLC_PREFIX(fp7_sub)
+#define fp7_sub_dig 	RLC_PREFIX(fp7_sub_dig)
+#define fp7_neg 	RLC_PREFIX(fp7_neg)
+#define fp7_dbl 	RLC_PREFIX(fp7_dbl)
+#define fp7_mul 	RLC_PREFIX(fp7_mul)
+#define fp7_mul_art 	RLC_PREFIX(fp7_mul_art)
+#define fp7_mul_dig 	RLC_PREFIX(fp7_mul_dig)
+#define fp7_mul_fp 	RLC_PREFIX(fp7_mul_fp)
+#define fp7_sqr 	RLC_PREFIX(fp7_sqr)
+#define fp7_inv 	RLC_PREFIX(fp7_inv)
+#define fp7_inv_sim 	RLC_PREFIX(fp7_inv_sim)
+#define fp7_exp 	RLC_PREFIX(fp7_exp)
+#define fp7_frb 	RLC_PREFIX(fp7_frb)
+#define fp7_is_sqr 	RLC_PREFIX(fp7_is_sqr)
+#define fp7_srt 	RLC_PREFIX(fp7_srt)
+
+#undef fp7_addn_low
+#undef fp7_addm_low
+#undef fp7_subn_low
+#undef fp7_subm_low
+#undef fp7_addd_low
+#undef fp7_addc_low
+#undef fp7_subd_low
+#undef fp7_subc_low
+#undef fp7_nord_low
+#undef fp7_muln_low
+#undef fp7_mulm_low
+#undef fp7_sqrn_low
+#undef fp7_sqrm_low
+#undef fp7_rdcn_low
+
+#define fp7_addn_low 	RLC_PREFIX(fp7_addn_low)
+#define fp7_addm_low 	RLC_PREFIX(fp7_addm_low)
+#define fp7_subn_low 	RLC_PREFIX(fp7_subn_low)
+#define fp7_subm_low 	RLC_PREFIX(fp7_subm_low)
+#define fp7_addd_low 	RLC_PREFIX(fp7_addd_low)
+#define fp7_addc_low 	RLC_PREFIX(fp7_addc_low)
+#define fp7_subd_low 	RLC_PREFIX(fp7_subd_low)
+#define fp7_subc_low 	RLC_PREFIX(fp7_subc_low)
+#define fp7_nord_low 	RLC_PREFIX(fp7_nord_low)
+#define fp7_muln_low 	RLC_PREFIX(fp7_muln_low)
+#define fp7_mulm_low 	RLC_PREFIX(fp7_mulm_low)
+#define fp7_sqrn_low 	RLC_PREFIX(fp7_sqrn_low)
+#define fp7_sqrm_low 	RLC_PREFIX(fp7_sqrm_low)
+#define fp7_rdcn_low 	RLC_PREFIX(fp7_rdcn_low)
 
 #undef fp4_field_init
 #undef fp4_copy

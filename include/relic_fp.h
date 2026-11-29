@@ -175,6 +175,8 @@ enum {
 	K18_638,
     /** 638-bit prime for SG curve with embedding degree 18. */
     SG18_638,
+	/** 688-bit prime for BLS curve with embedding degree 42. */
+	B42_688,
 	/** Random 672-bit prime for Cocks-Pinch curve with embedding degree 6. */
 	CP6_672,
 	/** 765-bit prime for FM curve with embedding degree 16. */

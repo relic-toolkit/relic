@@ -736,6 +736,86 @@ static void arith3(void) {
 	bn_free(e);
 }
 
+static void arith7(void) {
+	fp7_t a, b, c, d[2];
+	bn_t e;
+
+	fp7_null_all(a, b, c, d[0], d[1]);
+	bn_null(e);
+
+	fp7_new_all(a, b, c, d[0], d[1]);
+	bn_new(e);
+
+	BENCH_RUN("fp7_add") {
+		fp7_rand(a);
+		fp7_rand(b);
+		BENCH_ADD(fp7_add(c, a, b));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp7_mul") {
+		fp7_rand(a);
+		fp7_rand(b);
+		BENCH_ADD(fp7_mul(c, a, b));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp7_mul_art") {
+		fp7_rand(a);
+		BENCH_ADD(fp7_mul_art(c, a));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp7_sqr") {
+		fp7_rand(a);
+		BENCH_ADD(fp7_sqr(c, a));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp7_inv") {
+		fp7_rand(a);
+		BENCH_ADD(fp7_inv(c, a));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp7_inv_sim (2)") {
+		fp7_rand(d[0]);
+		fp7_rand(d[1]);
+		BENCH_ADD(fp7_inv_sim(d, (const fp7_t *)d, 2));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp7_exp") {
+		fp7_rand(a);
+		e->used = RLC_FP_DIGS;
+		dv_copy(e->dp, fp_prime_get(), RLC_FP_DIGS);
+		BENCH_ADD(fp7_exp(c, a, e));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp7_frb") {
+		fp7_rand(a);
+		BENCH_ADD(fp7_frb(c, a, 1));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp7_is_sqr") {
+		fp7_rand(a);
+		BENCH_ADD(fp7_is_sqr(a));
+	}
+	BENCH_END;
+
+	BENCH_RUN("fp7_srt") {
+		fp7_rand(a);
+		fp7_sqr(a, a);
+		BENCH_ADD(fp7_srt(c, a));
+	}
+	BENCH_END;
+
+	fp7_free_all(a, b, c, d[0], d[1]);
+	bn_free(e);
+}
+
 static void memory4(void) {
 	fp4_t a[RLC_BENCH];
 
@@ -3841,6 +3921,12 @@ int main(void) {
 		util3();
 		util_banner("Arithmetic:", 1);
 		arith3();
+	}
+
+	if (fp7_field_get_qnr()) {
+		util_banner("Septic extension:", 0);
+		util_banner("Arithmetic:", 1);
+		arith7();
 	}
 
 	if (fp_prime_get_qnr()) {

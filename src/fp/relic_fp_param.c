@@ -663,6 +663,15 @@ int fp_param_set(int param) {
 				bn_neg(t0, t0);
 				fp_prime_set_pairf(t0, EP_SG18);
 				break;
+#elif FP_PRIME == 688
+			case B42_688:
+				/* x = 0x86E80000001 = 2^43 + 2^38 + 2^37 + 2^35 + 2^34 + 2^33 +
+				 * 2^31 + 1. */
+				bn_set_dig(t0, 0x86E8);
+				bn_lsh(t0, t0, 28);
+				bn_add_dig(t0, t0, 1);
+				fp_prime_set_pairf(t0, EP_B42);
+				break;
 #elif FP_PRIME == 672
 			case CP6_672:
 				bn_read_str(p, STR_P672, strlen(STR_P672), 16);
@@ -969,6 +978,8 @@ int fp_param_set_any_tower(void) {
 #endif
 #elif FP_PRIME == 672
 	r = fp_param_set(CP6_672);
+#elif FP_PRIME == 688
+	r = fp_param_set(B42_688);
 #elif FP_PRIME == 765
 	r = fp_param_set(FM16_765);
 #elif FP_PRIME == 766

@@ -379,4 +379,91 @@ void fp3_sqrm_low(fp3_t c, const fp3_t a);
  */
 void fp3_rdcn_low(fp3_t c, dv3_t a);
 
+/**
+ * Adds two septic extension field elements of a single precision, or
+ * subtracts them, with or without modular reduction, coefficient by
+ * coefficient: the n versions do not reduce, the m versions reduce modulo p.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the first septic extension field element.
+ * @param[in] b				- the second septic extension field element.
+ */
+/** @{ */
+void fp7_addn_low(fp7_t c, const fp7_t a, const fp7_t b);
+void fp7_addm_low(fp7_t c, const fp7_t a, const fp7_t b);
+void fp7_subn_low(fp7_t c, const fp7_t a, const fp7_t b);
+void fp7_subm_low(fp7_t c, const fp7_t a, const fp7_t b);
+/** @} */
+
+/**
+ * Adds or subtracts two double-precision septic extension field elements:
+ * the d versions do not reduce, the c versions reduce modulo p * R.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the first double-precision element.
+ * @param[in] b				- the second double-precision element.
+ */
+/** @{ */
+void fp7_addd_low(dv7_t c, dv7_t a, dv7_t b);
+void fp7_addc_low(dv7_t c, dv7_t a, dv7_t b);
+void fp7_subd_low(dv7_t c, dv7_t a, dv7_t b);
+void fp7_subc_low(dv7_t c, dv7_t a, dv7_t b);
+/** @} */
+
+/**
+ * Multiplies a double-precision septic extension field element by the
+ * adjoined root v, modulo p * R. Computes c = a * v.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the double-precision element to multiply.
+ */
+void fp7_nord_low(dv7_t c, dv7_t a);
+
+/**
+ * Multiplies two septic extension field elements without reducing the
+ * result, which stays below p * R in each coefficient. Computes c = a * b.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the first septic extension field element.
+ * @param[in] b				- the second septic extension field element.
+ */
+void fp7_muln_low(dv7_t c, const fp7_t a, const fp7_t b);
+
+/**
+ * Multiplies two septic extension field elements and reduces the result
+ * modulo p. Computes c = a * b.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the first septic extension field element.
+ * @param[in] b				- the second septic extension field element.
+ */
+void fp7_mulm_low(fp7_t c, const fp7_t a, const fp7_t b);
+
+/**
+ * Squares a septic extension field element without reducing the result,
+ * which stays below p * R in each coefficient. Computes c = a^2.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the septic extension field element to square.
+ */
+void fp7_sqrn_low(dv7_t c, const fp7_t a);
+
+/**
+ * Squares a septic extension field element and reduces the result modulo p.
+ * Computes c = a^2.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the septic extension field element to square.
+ */
+void fp7_sqrm_low(fp7_t c, const fp7_t a);
+
+/**
+ * Reduces a double-precision septic extension field element modulo the
+ * configured prime p. Computes c = a mod p.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the digit vector to reduce.
+ */
+void fp7_rdcn_low(fp7_t c, dv7_t a);
+
 #endif /* !RLC_FPX_LOW_H */

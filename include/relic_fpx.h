@@ -82,6 +82,25 @@ typedef dv_t dv3_t[3];
 typedef fp_st fp3_st[3];
 
 /**
+ * Represents a septic extension prime field element.
+ *
+ * This extension is constructed with the basis {1, v, ..., v^6}, where
+ * v^7 = E is an adjoined seventh root of a prime field element.
+ */
+typedef fp_t fp7_t[7];
+
+/**
+ * Represents a double-precision septic extension field element.
+ */
+typedef dv_t dv7_t[7];
+
+/**
+ * Represents a septic extension field element with automatic memory
+ * allocation.
+ */
+typedef fp_st fp7_st[7];
+
+/**
  * Represents a quartic extension prime field element.
  *
  * This extension is constructed with the basis {1, s}, where s^2 = E is an
@@ -447,6 +466,33 @@ typedef dv18_t dv54_t[3];
 #define fp3_null_all(...)	RLC_EACH(fp3_null, __VA_ARGS__)
 #define fp3_new_all(...)		RLC_EACH(fp3_new, __VA_ARGS__)
 #define fp3_free_all(...)	RLC_EACH(fp3_free, __VA_ARGS__)
+/** @} */
+
+/**
+ * Initializes, allocates or frees a septic extension field element, or its
+ * double-precision version with the dv7_ variants.
+ *
+ * @param[out] A			- the septic extension field element.
+ */
+/** @{ */
+#define dv7_null(A)															\
+	for (int _k = 0; _k < 7; _k++) { dv_null(A[_k]); }
+#define dv7_new(A)															\
+	for (int _k = 0; _k < 7; _k++) { dv_new(A[_k]); }
+#define dv7_free(A)															\
+	for (int _k = 0; _k < 7; _k++) { dv_free(A[_k]); }
+#define fp7_null(A)															\
+	for (int _k = 0; _k < 7; _k++) { fp_null(A[_k]); }
+#define fp7_new(A)															\
+	for (int _k = 0; _k < 7; _k++) { fp_new(A[_k]); }
+#define fp7_free(A)															\
+	for (int _k = 0; _k < 7; _k++) { fp_free(A[_k]); }
+#define dv7_null_all(...)	RLC_EACH(dv7_null, __VA_ARGS__)
+#define dv7_new_all(...)		RLC_EACH(dv7_new, __VA_ARGS__)
+#define dv7_free_all(...)	RLC_EACH(dv7_free, __VA_ARGS__)
+#define fp7_null_all(...)	RLC_EACH(fp7_null, __VA_ARGS__)
+#define fp7_new_all(...)		RLC_EACH(fp7_new, __VA_ARGS__)
+#define fp7_free_all(...)	RLC_EACH(fp7_free, __VA_ARGS__)
 /** @} */
 
 /**
@@ -2442,6 +2488,282 @@ int fp3_is_cub(const fp3_t a);
  * @return					- 1 if there is a square root, 0 otherwise.
  */
 int fp3_srt(fp3_t c, const fp3_t a);
+
+/**
+ * Initializes the septic extension field arithmetic module, if the prime is
+ * 1 mod 7 and a small integer is neither a square, a cube nor a seventh
+ * power, as the extension and its towers need.
+ */
+void fp7_field_init(void);
+
+/**
+ * Returns the integer part of the non-residue of the septic extension, or
+ * zero if the prime does not support the extension.
+ */
+int fp7_field_get_qnr(void);
+
+/**
+ * Copies the second argument to the first argument.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the septic extension field element to copy.
+ */
+void fp7_copy(fp7_t c, const fp7_t a);
+
+/**
+ * Conditionally copies the second argument to the first argument.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the septic extension field element to copy.
+ * @param[in] bit			- the condition bit to evaluate.
+ */
+void fp7_copy_sec(fp7_t c, const fp7_t a, dig_t bit);
+
+/**
+ * Assigns zero to a septic extension field element.
+ *
+ * @param[out] a			- the septic extension field element to zero.
+ */
+void fp7_zero(fp7_t a);
+
+/**
+ * Tests if a septic extension field element is zero or not.
+ *
+ * @param[in] a				- the septic extension field element to test.
+ * @return 1 if the argument is zero, 0 otherwise.
+ */
+int fp7_is_zero(const fp7_t a);
+
+/**
+ * Assigns a random value to a septic extension field element.
+ *
+ * @param[out] a			- the septic extension field element to assign.
+ */
+void fp7_rand(fp7_t a);
+
+/**
+ * Prints a septic extension field element to standard output.
+ *
+ * @param[in] a				- the septic extension field element to print.
+ */
+void fp7_print(const fp7_t a);
+
+/**
+ * Returns the number of bytes necessary to store a septic extension field
+ * element.
+ *
+ * @param[in] a				- the extension field element.
+ * @param[in] pack			- the flag to indicate compression.
+ * @return the number of bytes.
+ */
+int fp7_size_bin(const fp7_t a, int pack);
+
+/**
+ * Reads a septic extension field element from a byte vector in big-endian
+ * format.
+ *
+ * @param[out] a			- the result.
+ * @param[in] bin			- the byte vector.
+ * @param[in] len			- the buffer capacity.
+ * @return RLC_OK if the element was read, RLC_ERR otherwise.
+ * @throw ERR_NO_BUFFER		- if the buffer capacity is not correct.
+ */
+int fp7_read_bin(fp7_t a, const uint8_t *bin, size_t len);
+
+/**
+ * Writes a septic extension field element to a byte vector in big-endian
+ * format.
+ *
+ * @param[out] bin			- the byte vector.
+ * @param[in] len			- the buffer capacity.
+ * @param[in] a				- the extension field element to write.
+ * @param[in] pack			- the flag to indicate compression.
+ * @throw ERR_NO_BUFFER		- if the buffer capacity is not correct.
+ */
+void fp7_write_bin(uint8_t *bin, size_t len, const fp7_t a, int pack);
+
+/**
+ * Returns the result of a comparison between two septic extension field
+ * elements.
+ *
+ * @param[in] a				- the first septic extension field element.
+ * @param[in] b				- the second septic extension field element.
+ * @return RLC_EQ if a == b, and RLC_NE otherwise.
+ */
+int fp7_cmp(const fp7_t a, const fp7_t b);
+
+/**
+ * Returns the result of a signed comparison between a septic extension field
+ * element and a digit.
+ *
+ * @param[in] a				- the septic extension field element.
+ * @param[in] b				- the digit.
+ * @return RLC_EQ if a == b, and RLC_NE otherwise.
+ */
+int fp7_cmp_dig(const fp7_t a, const dig_t b);
+
+/**
+ * Assigns a septic extension field element to a digit.
+ *
+ * @param[in] a				- the septic extension field element.
+ * @param[in] b				- the digit.
+ */
+void fp7_set_dig(fp7_t a, const dig_t b);
+
+/**
+ * Adds two septic extension field elements. Computes c = a + b.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the first septic extension field element.
+ * @param[in] b				- the second septic extension field element.
+ */
+void fp7_add(fp7_t c, const fp7_t a, const fp7_t b);
+
+/**
+ * Adds a septic extension field element and a digit. Computes c = a + b.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the septic extension field element.
+ * @param[in] b				- the digit.
+ */
+void fp7_add_dig(fp7_t c, const fp7_t a, dig_t b);
+
+/**
+ * Subtracts a septic extension field element from another. Computes
+ * c = a - b.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the septic extension field element.
+ * @param[in] b				- the septic extension field element.
+ */
+void fp7_sub(fp7_t c, const fp7_t a, const fp7_t b);
+
+/**
+ * Subtracts a digit from a septic extension field element. Computes
+ * c = a - b.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the septic extension field element.
+ * @param[in] b				- the digit.
+ */
+void fp7_sub_dig(fp7_t c, const fp7_t a, dig_t b);
+
+/**
+ * Negates a septic extension field element. Computes c = -a.
+ *
+ * @param[out] c			- the result.
+ * @param[out] a			- the septic extension field element to negate.
+ */
+void fp7_neg(fp7_t c, const fp7_t a);
+
+/**
+ * Doubles a septic extension field element. Computes c = 2 * a.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the septic extension field element to double.
+ */
+void fp7_dbl(fp7_t c, const fp7_t a);
+
+/**
+ * Multiplies two septic extension field elements. Computes c = a * b.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the first septic extension field element.
+ * @param[in] b				- the second septic extension field element.
+ */
+void fp7_mul(fp7_t c, const fp7_t a, const fp7_t b);
+
+/**
+ * Multiplies a septic extension field element by the adjoined root v.
+ * Computes c = a * v.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the septic extension field element.
+ */
+void fp7_mul_art(fp7_t c, const fp7_t a);
+
+/**
+ * Multiplies a septic extension field element by a digit. Computes c = a * b.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the septic extension field element.
+ * @param[in] b				- the digit to multiply.
+ */
+void fp7_mul_dig(fp7_t c, const fp7_t a, dig_t b);
+
+/**
+ * Multiplies a septic extension field element by a prime field element.
+ * Computes c = a * b.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the septic extension field element.
+ * @param[in] b				- the prime field element.
+ */
+void fp7_mul_fp(fp7_t c, const fp7_t a, const fp_t b);
+
+/**
+ * Computes the square of a septic extension field element. Computes
+ * c = a * a.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the septic extension field element to square.
+ */
+void fp7_sqr(fp7_t c, const fp7_t a);
+
+/**
+ * Inverts a septic extension field element. Computes c = 1/a.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the septic extension field element to invert.
+ */
+void fp7_inv(fp7_t c, const fp7_t a);
+
+/**
+ * Inverts multiple septic extension field elements simultaneously.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the septic extension field elements to invert.
+ * @param[in] n				- the number of elements.
+ */
+void fp7_inv_sim(fp7_t *c, const fp7_t *a, int n);
+
+/**
+ * Computes a power of a septic extension field element. Computes c = a^b.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the septic extension element to exponentiate.
+ * @param[in] b				- the exponent.
+ */
+void fp7_exp(fp7_t c, const fp7_t a, const bn_t b);
+
+/**
+ * Computes a power of the Frobenius map of a septic extension field element.
+ * Computes c = a^(p^i).
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the septic extension field element.
+ * @param[in] i				- the power of the Frobenius map.
+ */
+void fp7_frb(fp7_t c, const fp7_t a, int i);
+
+/**
+ * Tests if a septic extension field element is a quadratic residue.
+ *
+ * @param[in] a				- the septic extension field element to test.
+ * @return 1 if the argument is a square, and 0 otherwise.
+ */
+int fp7_is_sqr(const fp7_t a);
+
+/**
+ * Extracts the square root of a septic extension field element. Computes
+ * c = sqrt(a). The other square root is the negation of c. The output value
+ * shall not be used in case 0 is returned.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the extension field element.
+ * @return					- 1 if there is a square root, 0 otherwise.
+ */
+int fp7_srt(fp7_t c, const fp7_t a);
 
 /**
  * Initializes the quartic extension field arithmetic module.
