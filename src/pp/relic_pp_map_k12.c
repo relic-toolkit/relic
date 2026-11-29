@@ -121,51 +121,7 @@ static void pp_par_k12(bn_t *a, int *n) {
 	}
 }
 
-/**
- * Multiplies by the final lines of the optimal ate pairing over Cocks-Pinch
- * curves, which join the chains T_k = c_k Frob^k(Q) from the last one, at P.
- * The sum of all chains is the point at infinity, so the line through the
- * sum of the last three and T_0 is vertical and the final exponentiation
- * removes it.
- *
- * @param[in,out] r			- the result.
- * @param[in] t				- the four chains of the pair.
- * @param[in] p				- the point at which to evaluate the lines.
- * @param[in] f				- the flag to record lines instead of multiplying.
- * @param[out] u			- the table of lines, if recording.
- * @param[out] y			- the coefficients of y_P, if recording.
- * @param[in,out] j			- the number of lines in the table, if recording.
- */
-static void pp_fin_k12_lat(fp12_t r, const ep2_t *t, const ep_t p, int f,
-		fp2_t *u, fp2_t *y, int *j) {
-	ep2_t s, v;
-	fp12_t l;
-
-	ep2_null_all(s, v);
-	fp12_null(l);
-
-	RLC_TRY {
-		ep2_new_all(s, v);
-		fp12_new(l);
-
-		ep2_copy(s, t[3]);
-		for (int k = 2; k >= 1; k--) {
-			ep2_norm(v, t[k]);
-			fp12_zero(l);
-			pp_add_k12(l, s, v, p);
-			if (f) {
-				pp_rec_k12(u, y, j, l);
-			} else {
-				fp12_mul_dxs(r, r, l);
-			}
-		}
-	} RLC_CATCH_ANY {
-		RLC_THROW(ERR_CAUGHT);
-	} RLC_FINALLY {
-		ep2_free_all(s, v);
-		fp12_free(l);
-	}
-}
+TMPL_PP_FIN_LAT(12, ep2, fp2);
 
 /**
  * Multiplies by the final lines of the optimal ate pairing over BN and
@@ -186,7 +142,7 @@ static void pp_fin_k12(fp12_t r, ep2_t *t, ep2_t *q, ep_t *p, int m) {
 			break;
 		case EP_CP12:
 			for (int i = 0; i < m; i++) {
-				pp_fin_k12_lat(r, (const ep2_t *)t + 4 * i, p[i], 0, NULL,
+				pp_fin_k12_lat(r, (const ep2_t *)t + 4 * i, p[i], 4, NULL,
 						NULL, NULL);
 			}
 			break;
@@ -211,7 +167,7 @@ static void pp_pre_fin_k12(fp2_t *t, fp2_t *y, int *j, fp12_t l, ep2_t *r,
 	ep2_t q1, q2;
 
 	if (ep_curve_is_pairf() == EP_CP12) {
-		pp_fin_k12_lat(l, (const ep2_t *)r, e, 1, t, y, j);
+		pp_fin_k12_lat(l, (const ep2_t *)r, e, 4, t, y, j);
 		return;
 	}
 	if (ep_curve_is_pairf() != EP_BN) {

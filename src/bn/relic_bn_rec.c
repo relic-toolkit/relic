@@ -109,6 +109,12 @@ static void tnaf_hlv(bn_t r0, bn_t r1, bn_t tmp, int8_t u) {
 #define RLC_REC_DIGS		(2 * RLC_BN_DIGS + 2)
 
 /**
+ * Maximum dimension of the lattice of the decompositions, that of the
+ * Frobenius on curves with embedding degree 24 without a family.
+ */
+#define RLC_REC_LAT			8
+
+/**
  * Adds a digit to a digit vector of s digits, propagating the carry through
  * all digits in constant time.
  *
@@ -1039,8 +1045,8 @@ void bn_rec_frb(bn_t *ki, int sub, const bn_t k, const bn_t x, const bn_t n,
 	size_t d = n->used, s = d + 1, w = 2 * d;
 	dig_t a[RLC_REC_DIGS], m[RLC_REC_DIGS], mu[RLC_REC_DIGS];
 	dig_t q[RLC_REC_DIGS], r[RLC_REC_DIGS], t[2 * RLC_REC_DIGS];
-	dig_t b[4][RLC_REC_DIGS], c[RLC_REC_DIGS], h;
-	int sk = bn_sign(k), sx = bn_sign(x), sv[4];
+	dig_t b[RLC_REC_LAT][RLC_REC_DIGS], c[RLC_REC_DIGS], h;
+	int sk = bn_sign(k), sx = bn_sign(x), sv[RLC_REC_LAT];
 	bn_t l[4];
 
 	if (2 * d + 1 > RLC_REC_DIGS) {
@@ -1048,7 +1054,7 @@ void bn_rec_frb(bn_t *ki, int sub, const bn_t k, const bn_t x, const bn_t n,
 		return;
 	}
 
-	if (lat != NULL && sub > 4) {
+	if (lat != NULL && sub > RLC_REC_LAT) {
 		RLC_THROW(ERR_NO_VALID);
 		return;
 	}

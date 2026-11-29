@@ -1845,7 +1845,7 @@ void bn_rec_glv(bn_t k0, bn_t k1, const bn_t k, const bn_t n, const bn_st *v1,
  * and larger scalars are first reduced modulo n in variable time.
  *
  * @param[out] ki			- the recoded subscalars.
- * @param[in] sub			- the number of subscalars, at most 4 with a lattice.
+ * @param[in] sub			- the number of subscalars, at most 8 with a lattice.
  * @param[in] k				- the scalar to recode.
  * @param[in] x				- the base, unused with a lattice.
  * @param[in] n				- the elliptic curve group order.

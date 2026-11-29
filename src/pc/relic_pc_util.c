@@ -44,30 +44,45 @@
  */
 #define gt_rand_imp(A)			RLC_CAT(RLC_GT_LOWER, rand)(A)
 
-#if FP_PRIME == 1023
+#if FP_PRIME == 1023 || FP_PRIME == 1381
 /**
  * Coefficients (a, b) of a short vector with a + b * lambda = 0 mod r for the
  * eigenvalue lambda of the endomorphism (x, y) -> (beta * x, y) of the
- * Cocks-Pinch curve CP12-1023, such that a^2 - ab + b^2 is coprime to the
- * cofactor: [a]P + [b](beta * x, y) is the point at infinity only in G_1.
+ * Cocks-Pinch curves, such that a^2 - ab + b^2 is coprime to the cofactor:
+ * [a]P + [b](beta * x, y) is the point at infinity only in G_1.
  */
-#define CP12_P1023_MEM	"2C8FBA1C4210ABE70CC1F7A2FEDB0C155EAF0056D454AFFFFFFD4F5FFFFFFFFF;-2C8FBA1C4210ABE70CC1F7A2FEDB0C155EAF0056D454B0000005614000000001"
+/** @{ */
+#if FP_PRIME == 1023
+#define CP_MEM			"2C8FBA1C4210ABE70CC1F7A2FEDB0C155EAF0056D454AFFFFFFD4F5FFFFFFFFF;-2C8FBA1C4210ABE70CC1F7A2FEDB0C155EAF0056D454B0000005614000000001"
+#define CP_PARAM		CP12_P1023
+#else
+#define CP_MEM			"-81ED038340B5C7DC386AFEA786DAAE09F5487CAB2ADBEF851BD4E373FD171460A5E1F54000059F00000001;81ED038340B5C7DC386AFEA786DAAE09F5487CAB2ADBEF851BD4E373FD171460A5E1F53FFFFD307FFFFFFF"
+#define CP_PARAM		CP24_P1381
+#endif
+/** @} */
 
 /* Simultaneous multiplications that, unlike those with a decomposition by an
  * endomorphism, hold for points outside the subgroup of order r. */
 TMPL_EC_MUL_SIM_PLAIN(ep, RLC_FP_BITS);
+#if FP_PRIME == 1023
 TMPL_EC_MUL_SIM_PLAIN(ep2, RLC_FP_BITS);
+#define g2_mul_sim_plain	ep2_mul_sim_plain
+#else
+TMPL_EC_MUL_SIM_PLAIN(ep4, RLC_FP_BITS);
+#define g2_mul_sim_plain	ep4_mul_sim_plain
+#endif
 
 /**
  * Reads two coefficients of the short vector in the first row of the basis
- * of the lattice of Frobenius decompositions.
+ * of the lattice of Frobenius decompositions, which follows the first row of
+ * n * B^(-1).
  *
  * @param[out] c			- the first coefficient.
  * @param[out] d			- the second coefficient.
  * @param[in] i				- the index of the first coefficient.
  */
 static void pc_get_lat(bn_t c, bn_t d, int i) {
-	const bn_st *l = ep_curve_get_lat() + 4 + i;
+	const bn_st *l = ep_curve_get_lat() + ep_curve_frdim() + i;
 
 	bn_read_raw(c, l[0].dp, l[0].used);
 	c->sign = l[0].sign;
@@ -295,13 +310,14 @@ int g1_is_valid(const g1_t a) {
 					g1_neg(v, v);
 					r = g1_on_curve(a) && (g1_cmp(a, v) == RLC_EQ);
 					break;
-#if FP_PRIME == 1023
+#if FP_PRIME == 1023 || FP_PRIME == 1381
 				case EP_CP12:
+				case EP_CP24:
 					/* Check that [a]P + [b](beta * x, y) == O, which only the
 					 * points of G_1 satisfy. */
-					if (ep_param_get() == CP12_P1023) {
-						const char *s = strchr(CP12_P1023_MEM, ';');
-						bn_read_str(n, CP12_P1023_MEM, s - CP12_P1023_MEM, 16);
+					if (ep_param_get() == CP_PARAM) {
+						const char *s = strchr(CP_MEM, ';');
+						bn_read_str(n, CP_MEM, s - CP_MEM, 16);
 						bn_read_str(t, s + 1, strlen(s + 1), 16);
 						g1_copy(u, a);
 						fp_mul(u->x, u->x, ep_curve_get_beta());
@@ -505,20 +521,23 @@ int g2_is_valid(const g2_t a) {
 				g2_frb(v, a, 11);
 				r = g2_on_curve(a) && (g2_cmp(u, v) == RLC_EQ);
 				break;
-#if FP_PRIME == 1023
+#if FP_PRIME == 1023 || FP_PRIME == 1381
 			case EP_CP12:
-				/* With c = (c_0, c_1, c_2, c_3) the first row of the lattice
-				 * of the Frobenius decompositions, check that sum c_i psi^i(P)
-				 * == O, as the resultant of sum c_i x^i and the characteristic
-				 * polynomial of psi is coprime to the cofactor. */
+			case EP_CP24:
+				/* With c the first row of the lattice of the Frobenius
+				 * decompositions, check that sum c_i psi^i(P) == O, as the
+				 * resultant of sum c_i x^i and the characteristic polynomial
+				 * of psi is coprime to the cofactor. Pairs of terms are
+				 * interleaved and gathered by Horner's rule in psi^2. */
 				if (ep_curve_get_lat() != NULL) {
 					g2_frb(u, a, 1);
-					pc_get_lat(n, m, 0);
-					ep2_mul_sim_plain(v, a, n, u, m);
-					pc_get_lat(n, m, 2);
-					ep2_mul_sim_plain(w, a, n, u, m);
-					g2_frb(w, w, 2);
-					g2_add(v, v, w);
+					g2_set_infty(v);
+					for (int k = ep_curve_frdim() - 2; k >= 0; k -= 2) {
+						g2_frb(v, v, 2);
+						pc_get_lat(n, m, k);
+						g2_mul_sim_plain(w, a, n, u, m);
+						g2_add(v, v, w);
+					}
 					r = g2_on_curve(a) && g2_is_infty(v);
 					break;
 				}
@@ -759,22 +778,25 @@ int gt_is_valid(const gt_t a) {
 				r = gt_is_unity(u);
 				r &= fp54_test_cyc((void *)a);
 				break;
-#if FP_PRIME == 1023
+#if FP_PRIME == 1023 || FP_PRIME == 1381
 			case EP_CP12:
+			case EP_CP24:
 				/* With c the first row of the lattice, check that the product
 				 * of psi^i(a)^c_i is one, as sum c_i p^i = m * r with m
-				 * coprime to Phi_12(p)/r. The exponentiations assume that a
+				 * coprime to Phi_k(p)/r. The exponentiations assume that a
 				 * is in the cyclotomic subgroup, so test it first. */
 				if (ep_curve_get_lat() != NULL) {
-					r = fp12_test_cyc((void *)a);
+					r = RLC_CAT(RLC_GT_LOWER, test_cyc)((void *)a);
 					if (r) {
 						gt_frb(u, a, 1);
-						pc_get_lat(n, m, 0);
-						fp12_exp_cyc_sim((void *)v, (void *)a, n, (void *)u, m);
-						pc_get_lat(n, m, 2);
-						fp12_exp_cyc_sim((void *)w, (void *)a, n, (void *)u, m);
-						gt_frb(w, w, 2);
-						gt_mul(v, v, w);
+						gt_set_unity(v);
+						for (int k = ep_curve_frdim() - 2; k >= 0; k -= 2) {
+							gt_frb(v, v, 2);
+							pc_get_lat(n, m, k);
+							RLC_CAT(RLC_GT_LOWER, exp_cyc_sim)((void *)w,
+									(void *)a, n, (void *)u, m);
+							gt_mul(v, v, w);
+						}
 						r = gt_is_unity(v);
 					}
 					break;

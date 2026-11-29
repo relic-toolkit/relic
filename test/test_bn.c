@@ -2980,7 +2980,7 @@ static int interpolation(void) {
 
 static int recoding(void) {
 	int code = RLC_ERR;
-	bn_t a, b, c, v1[3], v2[3], v3[4];
+	bn_t a, b, c, v1[3], v2[3], v3[RLC_EP_DIM];
 	int w, k;
 	uint8_t d[RLC_BN_BITS + 1];
 	int8_t e[2 * (RLC_BN_BITS + 1)];
@@ -2990,7 +2990,7 @@ static int recoding(void) {
 	for (k = 0; k < 3; k++) {
 		bn_null_all(v1[k], v2[k]);
 	}
-	for (k = 0; k < 4; k++) {
+	for (k = 0; k < RLC_EP_DIM; k++) {
 		bn_null(v3[k]);
 	}
 
@@ -2999,7 +2999,7 @@ static int recoding(void) {
 		for (k = 0; k < 3; k++) {
 			bn_new_all(v1[k], v2[k]);
 		}
-		for (k = 0; k < 4; k++) {
+		for (k = 0; k < RLC_EP_DIM; k++) {
 			bn_new(v3[k]);
 		}
 
@@ -3284,7 +3284,8 @@ static int recoding(void) {
 		 * without a family have a base as long as the order. */
 		if (ep_param_set_any_pairf() == RLC_OK &&
 				ep_curve_is_pairf() != EP_SS2 && ep_curve_is_pairf() != EP_K1 &&
-				ep_curve_is_pairf() != EP_CP12) {
+				ep_curve_is_pairf() != EP_CP12 &&
+				ep_curve_is_pairf() != EP_CP24) {
 			TEST_CASE("frobenius recoding is correct") {
 				/* Without a cofactor, the subscalars are signed digits in
 				 * base x, so scalars below |x|^3 take three digits. */
@@ -3336,10 +3337,10 @@ static int recoding(void) {
 					if (w & 1) {
 						bn_neg(a, a);
 					}
-					bn_rec_frb(v3, 4, a, b, c, ep_curve_get_rec(),
-							ep_curve_get_lat());
+					bn_rec_frb(v3, ep_curve_frdim(), a, b, c,
+							ep_curve_get_rec(), ep_curve_get_lat());
 					bn_zero(v1[0]);
-					for (k = 3; k >= 0; k--) {
+					for (k = ep_curve_frdim() - 1; k >= 0; k--) {
 						TEST_ASSERT(bn_bits(v3[k]) <= ep_curve_frbits() + 3,
 								end);
 						bn_mul(v1[0], v1[0], b);
@@ -3451,7 +3452,7 @@ static int recoding(void) {
 	for (k = 0; k < 3; k++) {
 		bn_free_all(v1[k], v2[k]);
 	}
-	for (k = 0; k < 4; k++) {
+	for (k = 0; k < RLC_EP_DIM; k++) {
 		bn_free(v3[k]);
 	}
 	return code;

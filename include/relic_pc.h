@@ -71,7 +71,7 @@
 #if FP_PRIME == 575
 #define RLC_G2_LOWER			ep8_
 #define RLC_G2_BASEF(A)			A[0][0][0]
-#elif FP_PRIME == 315 || FP_PRIME == 317 || FP_PRIME == 330 || FP_PRIME == 509 || FP_PRIME == 510 || FP_PRIME == 765 || FP_PRIME == 766
+#elif FP_PRIME == 315 || FP_PRIME == 317 || FP_PRIME == 330 || FP_PRIME == 509 || FP_PRIME == 510 || FP_PRIME == 765 || FP_PRIME == 766 || FP_PRIME == 1381
 #define RLC_G2_LOWER			ep4_
 #define RLC_G2_BASEF(A)			A[0][0]
 #elif FP_PRIME == 354 || FP_PRIME == 508 || FP_PRIME == 768 || FP_PRIME == 638 && !defined(FP_QNRES)
@@ -90,7 +90,7 @@
 #if FP_PRIME == 575
 #define RLC_GT_LOWER			fp48_
 #define RLC_GT_EMBED      		48
-#elif FP_PRIME == 315 || FP_PRIME == 317 || FP_PRIME == 509
+#elif FP_PRIME == 315 || FP_PRIME == 317 || FP_PRIME == 509 || FP_PRIME == 1381
 #define RLC_GT_LOWER			fp24_
 #define RLC_GT_EMBED      		24
 #elif FP_PRIME == 354 || FP_PRIME == 508 || FP_PRIME == 768 || FP_PRIME == 638 && !defined(FP_QNRES)

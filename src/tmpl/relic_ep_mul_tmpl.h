@@ -874,7 +874,10 @@
 /**
  * Defines a template for all point multiplications of an elliptic curve over
  * an extension field with a GLS endomorphism: variable-base, fixed-base and
- * simultaneous methods, and their dispatchers.
+ * simultaneous methods, and their dispatchers. The plain simultaneous method
+ * also takes scalars up to twice the length of the prime, as the cofactors
+ * of twists of curves without a family are cleared by elements of Z[w] of
+ * half the length of a cofactor that is longer than the field.
  *
  * @param[in] C			- the curve prefix.
  * @param[in] F			- the field prefix.
@@ -888,7 +891,7 @@
 	TMPL_EC_MUL_NAF_IMP(C, RLC_FP_BITS)										\
 	TMPL_EC_MUL_REG_IMP(C, RLC_FP_BITS)										\
 	TMPL_EP_MUL_SIM_ENDOM_GLS(C, S)											\
-	TMPL_EC_MUL_SIM_PLAIN(C, RLC_FP_BITS)									\
+	TMPL_EC_MUL_SIM_PLAIN(C, 2 * RLC_FP_BITS)								\
 	TMPL_EC_MUL_BASIC(C)													\
 	TMPL_EC_MUL_MONTY(C)													\
 	TMPL_EP_MUL_LWNAF(C, gls)												\

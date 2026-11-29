@@ -620,6 +620,7 @@ int ep_curve_embed(void) {
 		case EP_SG18:
 			return 18;
 		case EP_B24:
+		case EP_CP24:
 			return 24;
 		case EP_B48:
 			return 48;
@@ -672,6 +673,7 @@ void ep_curve_frbase(bn_t u) {
 			bn_mul_dig(u, u, 3);
 			break;
 		case EP_CP12:
+		case EP_CP24:
 			/* Without a family, the endomorphism acts as p mod r. */
 			bn_mod(u, &(core_get()->prime), &(core_get()->ep_r));
 			break;

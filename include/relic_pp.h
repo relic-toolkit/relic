@@ -50,7 +50,8 @@
  * for each embedding degree, as the parameters of the supported families
  * have about 1/8, 1/4 (the 6x + 2 of BN curves), 1/10, 1/8, 1/10, 1/18 and
  * 1/20 of the bits of the prime for K = 8, 12, 16, 18, 24, 48 and 54. The
- * four parameters of the Cocks-Pinch curve CP12-1023 add up to about 1/2.
+ * parameters of the Cocks-Pinch curves CP12-1023 and CP24-1381 add up to
+ * about 1/2.
  */
 /** @{ */
 #define RLC_PP_BITS_K8		(RLC_FP_BITS / 8 + 4)
@@ -61,17 +62,27 @@
 #endif
 #define RLC_PP_BITS_K16		(RLC_FP_BITS / 10 + 4)
 #define RLC_PP_BITS_K18		(RLC_FP_BITS / 8 + 4)
+#if FP_PRIME == 1381
+#define RLC_PP_BITS_K24		(RLC_FP_BITS / 2 + 4)
+#else
 #define RLC_PP_BITS_K24		(RLC_FP_BITS / 10 + 4)
+#endif
 #define RLC_PP_BITS_K48		(RLC_FP_BITS / 18 + 4)
 #define RLC_PP_BITS_K54		(RLC_FP_BITS / 20 + 4)
 /** @} */
 
 /**
  * Maximum number of parameters of the optimal ate Miller loop, one per chain:
- * one for curves in a family and four for Cocks-Pinch curves of embedding
- * degree 12, from a short vector of a lattice of dimension phi(12) = 4.
+ * one for curves in a family and phi(k) for the Cocks-Pinch curves of
+ * embedding degree k = 12 and 24, from a short vector of a lattice.
  */
+#if FP_PRIME == 1381
+#define RLC_PP_CHAINS		8
+#elif FP_PRIME == 1023
 #define RLC_PP_CHAINS		4
+#else
+#define RLC_PP_CHAINS		1
+#endif
 
 /**
  * Number of twist field elements in the table of a fixed argument for a

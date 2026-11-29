@@ -191,6 +191,8 @@ enum {
 	CTIDH_1024,
 	/** 1150-bit prime for BLS curve with embedding degree 12. */
 	B12_1150,
+	/** 1381-bit prime for Cocks-Pinch curve with embedding degree 24. */
+	CP24_1381,
 	/** 1536-bit prime for supersingular curve with embedding degree k = 2. */
 	SS_1536,
 	/** 2048-bit prime for CTDIH. */

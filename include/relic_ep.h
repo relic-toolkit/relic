@@ -67,6 +67,8 @@ enum {
     EP_CP8,
     /* Cocks-Pinch curves with embedding degree 12, without a family. */
     EP_CP12,
+    /* Cocks-Pinch curves with embedding degree 24, without a family. */
+    EP_CP24,
     /* Barreto-Lynn-Scott family with embedding degree 12. */
     EP_B12,
     /* New family from Fotiadis-Martindale family with embedding degree 16. */
@@ -203,6 +205,8 @@ enum {
 	FM18_P768,
 	/** Cocks-Pinch curve with embedding degree 12 (2-chain outer curve). */
 	CP12_P1023,
+	/** Cocks-Pinch curve with embedding degree 24 (2-chain outer curve). */
+	CP24_P1381,
 	/** Barreto-Lynn-Scott curve with embedding degree 12. */
 	B12_P1150,
 	/** 1536-bit supersingular curve. */
@@ -216,10 +220,20 @@ enum {
 /*============================================================================*/
 
 /**
- * Number of entries of the lattice of Frobenius decompositions in dimension 4:
- * the first row of n * B^(-1) and the 16 entries of the basis B.
+ * Dimension of the lattice of Frobenius decompositions, 8 only for the curve
+ * with embedding degree 24 without a family.
  */
-#define RLC_EP_LAT				(4 + 4 * 4)
+#if FP_PRIME == 1381
+#define RLC_EP_DIM				8
+#else
+#define RLC_EP_DIM				4
+#endif
+
+/**
+ * Number of entries of the lattice of Frobenius decompositions: the first row
+ * of n * B^(-1) and the entries of the basis B.
+ */
+#define RLC_EP_LAT				(RLC_EP_DIM + RLC_EP_DIM * RLC_EP_DIM)
 
 /**
  * Denotes a divisive twist.

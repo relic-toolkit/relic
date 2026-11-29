@@ -31,6 +31,7 @@
 
 #include "relic_core.h"
 #include "relic_pp.h"
+#include "relic_pp_tmpl.h"
 #include "relic_util.h"
 
 /*============================================================================*/
@@ -358,107 +359,7 @@ static void pp_exp_b12(fp12_t c, fp12_t a) {
 #define CP12_P1023_E3	"-A6921043F68A1F5E8253375DD69BC28B7B64D0CF9F40E6DABBED23CB0B15F983BAA894094BB9AF0888FB22CB5995AAF967AB823AEF6F9ACDDCE5DB550B263FE879F9DB64A8A26B77C37F2F789F67BA453BDE149601C9F006D3BB6F52AD78E8DC1A50B4F1FCA23581A620BBAB8B277370"
 /** @} */
 
-/**
- * Size of the table of odd powers of each base in the w-NAF exponentiation.
- */
-#define CP12_P1023_TAB	(1 << (RLC_WIDTH - 2))
-
-/**
- * Computes the final exponentiation of a pairing defined over the Cocks-Pinch
- * curve CP12-1023. The hard part raises f, f^p, f^(p^2) and f^(p^3) to the
- * four exponents of about r^(3/4) bits, sharing the cyclotomic squarings in
- * an interleaved w-NAF exponentiation over one table and its Frobenius maps.
- *
- * @param[out] c			- the result.
- * @param[in] a				- the extension field element to exponentiate.
- */
-static void pp_exp_cp12(fp12_t c, fp12_t a) {
-	const char *str[4] = { CP12_P1023_E0, CP12_P1023_E1, CP12_P1023_E2,
-		CP12_P1023_E3 };
-	fp12_t t[4][CP12_P1023_TAB], u;
-	int8_t naf[4][RLC_FP_BITS + 1], d;
-	size_t l[4], len = 0;
-	int i, j, k, one = 1;
-	bn_t e;
-
-	bn_null(e);
-	fp12_null(u);
-	for (i = 0; i < 4; i++) {
-		for (j = 0; j < CP12_P1023_TAB; j++) {
-			fp12_null(t[i][j]);
-		}
-	}
-
-	RLC_TRY {
-		bn_new(e);
-		fp12_new(u);
-		for (i = 0; i < 4; i++) {
-			for (j = 0; j < CP12_P1023_TAB; j++) {
-				fp12_new(t[i][j]);
-			}
-		}
-
-		/* First, compute f = a^((p^6 - 1)(p^2 + 1)). */
-		fp12_conv_cyc(c, a);
-
-		/* Table of f^(2j + 1), conjugated for a negative exponent. */
-		fp12_sqr_cyc(u, c);
-		fp12_copy(t[0][0], c);
-		for (j = 1; j < CP12_P1023_TAB; j++) {
-			fp12_mul(t[0][j], t[0][j - 1], u);
-		}
-		for (i = 0; i < 4; i++) {
-			bn_read_str(e, str[i], strlen(str[i]), 16);
-			for (j = 0; i > 0 && j < CP12_P1023_TAB; j++) {
-				fp12_frb(t[i][j], t[0][j], i);
-			}
-			if (bn_sign(e) == RLC_NEG) {
-				for (j = 0; j < CP12_P1023_TAB; j++) {
-					fp12_inv_cyc(t[i][j], t[i][j]);
-				}
-				bn_neg(e, e);
-			}
-			l[i] = RLC_FP_BITS + 1;
-			bn_rec_naf(naf[i], &l[i], e, RLC_WIDTH);
-			len = RLC_MAX(len, l[i]);
-		}
-
-		for (k = len - 1; k >= 0; k--) {
-			if (!one) {
-				fp12_sqr_cyc(c, c);
-			}
-			for (i = 0; i < 4; i++) {
-				d = (k < (int)l[i] ? naf[i][k] : 0);
-				if (d == 0) {
-					continue;
-				}
-				if (d > 0) {
-					fp12_copy(u, t[i][d / 2]);
-				} else {
-					fp12_inv_cyc(u, t[i][-d / 2]);
-				}
-				if (one) {
-					fp12_copy(c, u);
-					one = 0;
-				} else {
-					fp12_mul(c, c, u);
-				}
-			}
-		}
-	}
-	RLC_CATCH_ANY {
-		RLC_THROW(ERR_CAUGHT);
-	}
-	RLC_FINALLY {
-		bn_free(e);
-		fp12_free(u);
-		for (i = 0; i < 4; i++) {
-			for (j = 0; j < CP12_P1023_TAB; j++) {
-				fp12_free(t[i][j]);
-			}
-		}
-	}
-}
+TMPL_PP_EXP_LAT(12);
 #endif
 
 /*============================================================================*/
@@ -481,7 +382,9 @@ void pp_exp_k12(fp12_t c, fp12_t a) {
 		case EP_CP12:
 			/* The exponents below are specific to the CP12-1023 parameters. */
 			if (ep_param_get() == CP12_P1023) {
-				pp_exp_cp12(c, a);
+				const char *str[4] = { CP12_P1023_E0, CP12_P1023_E1,
+					CP12_P1023_E2, CP12_P1023_E3 };
+				pp_exp_lat_k12(c, a, str, 4);
 				break;
 			}
 			RLC_THROW(ERR_NO_VALID);

@@ -45,14 +45,86 @@ TMPL_PP_MIL_LIT(24, ep4);
 
 TMPL_PP_LIN(24, fp4);
 
+TMPL_PP_FIN_LAT(24, ep4, fp4);
+
 /**
- * Hooks of the pairing with a fixed argument: the loop runs over the
- * parameter itself, and there are no final lines.
+ * Sets the parameters of the Miller loop: the seed x for BLS24 curves and,
+ * for Cocks-Pinch curves, the eight coefficients of a short vector (c_i) with
+ * sum c_i p^i = 0 mod r, the first row of the basis of the lattice of
+ * Frobenius decompositions.
+ *
+ * @param[in,out] a			- the parameters, with the seed on input.
+ * @param[out] n			- the number of parameters.
+ */
+static void pp_par_k24(bn_t *a, int *n) {
+	if (ep_curve_is_pairf() == EP_CP24) {
+		if (ep_curve_get_lat() == NULL || RLC_PP_CHAINS < 8) {
+			RLC_THROW(ERR_NO_VALID);
+			return;
+		}
+		for (int i = 0; i < 8; i++) {
+			const bn_st *c = &ep_curve_get_lat()[8 + i];
+			bn_read_raw(a[i], c->dp, c->used);
+			if (c->sign == RLC_NEG) {
+				bn_neg(a[i], a[i]);
+			}
+		}
+		*n = 8;
+	}
+}
+
+/**
+ * Multiplies by the final lines of the optimal ate pairing over Cocks-Pinch
+ * curves, for m pairs, after the Miller loop of pp_mil_k24().
+ *
+ * @param[in,out] r			- the result.
+ * @param[in,out] t			- the resulting points, eight per pair.
+ * @param[in] p				- the points of G_1.
+ * @param[in] m				- the number of pairs.
+ */
+static void pp_fin_k24(fp24_t r, ep4_t *t, ep_t *p, int m) {
+	if (ep_curve_is_pairf() == EP_CP24) {
+		for (int i = 0; i < m; i++) {
+			pp_fin_k24_lat(r, (const ep4_t *)t + 8 * i, p[i], 8, NULL, NULL,
+					NULL);
+		}
+	}
+}
+
+/**
+ * Multiplies by the six final lines of the optimal ate pairing over
+ * Cocks-Pinch curves, stored by pp_fin_k24_lat().
+ *
+ * @param[in,out] r			- the result.
+ * @param[out] l			- a scratch line.
+ * @param[in] t				- the table of lines.
+ * @param[in,out] j			- the next line in the table.
+ * @param[in] p				- the point of G_1.
+ */
+static void pp_fix_fin_k24(fp24_t r, fp24_t l, const fp4_t *t, int *j,
+		const ep_t p) {
+	if (ep_curve_is_pairf() == EP_CP24) {
+		for (int i = 0; i < 6; i++) {
+			pp_lin_k24(l, t, j, p);
+			fp24_mul_dxs(r, r, l);
+		}
+	}
+}
+
+/**
+ * Hooks of the pairing: the loop runs over the parameter itself for BLS24
+ * curves, without final lines, and over the chains of a short vector of the
+ * lattice for Cocks-Pinch curves, joined by final lines.
  */
 /** @{ */
-#define TMPL_PP_PAR_24(A, N)	/* No change of the parameter. */
-#define TMPL_PP_PRE_FIN_24(T, Y, J, L, R, Q, E)	/* No final lines. */
-#define TMPL_PP_FIX_FIN_24(R, L, T, J, P, D, G)	/* No final lines. */
+#define TMPL_PP_FIN_24(R, T, Q, P, M)	pp_fin_k24(R, T, P, M);
+#define TMPL_PP_PAR_24(A, N)	pp_par_k24(A, &N);
+#define TMPL_PP_PRE_FIN_24(T, Y, J, L, R, Q, E)								\
+	if (ep_curve_is_pairf() == EP_CP24) {									\
+		pp_fin_k24_lat(L, (const ep4_t *)R, E, 8, T, Y, J);					\
+	}
+#define TMPL_PP_FIX_FIN_24(R, L, T, J, P, D, G)								\
+	pp_fix_fin_k24(R, L, T, J, P);
 /** @} */
 
 /*============================================================================*/
