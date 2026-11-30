@@ -101,6 +101,12 @@ enum {
 #define RLC_DSTAG				RLC_STRING
 #endif
 
+/**
+ * Prefix of the hash that replaces a domain separation tag longer than the
+ * 255 bytes the expansion functions take, from Section 5.3.3 of RFC 9380.
+ */
+#define RLC_DSTOVER				"H2C-OVERSIZE-DST-"
+
 /*============================================================================*/
 /* Macro definitions                                                          */
 /*============================================================================*/
