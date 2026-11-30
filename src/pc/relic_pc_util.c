@@ -61,33 +61,151 @@
 #endif
 /** @} */
 
-/* Simultaneous multiplications that, unlike those with a decomposition by an
- * endomorphism, hold for points outside the subgroup of order r. */
+/* Simultaneous multiplication that, unlike those with a decomposition by an
+ * endomorphism, holds for points outside the subgroup of order r. */
 TMPL_EC_MUL_SIM_PLAIN(ep, RLC_FP_BITS);
+
+/**
+ * Width of the w-NAFs that evaluate a short vector of the lattice of Frobenius
+ * decompositions at the Frobenius of a point or of a field element.
+ */
+#define PC_LAT_W		4
+
+/* Multiplication by a polynomial in psi, for points outside G_2. */
 #if FP_PRIME == 1023
-TMPL_EC_MUL_SIM_PLAIN(ep2, RLC_FP_BITS);
-#define g2_mul_sim_plain	ep2_mul_sim_plain
+TMPL_EC_MUL_FRB_PLAIN(ep2, PC_LAT_W);
+#define g2_mul_frb_plain	ep2_mul_frb_plain
 #else
-TMPL_EC_MUL_SIM_PLAIN(ep4, RLC_FP_BITS);
-#define g2_mul_sim_plain	ep4_mul_sim_plain
+TMPL_EC_MUL_FRB_PLAIN(ep4, PC_LAT_W);
+#define g2_mul_frb_plain	ep4_mul_frb_plain
 #endif
 
 /**
- * Reads two coefficients of the short vector in the first row of the basis
- * of the lattice of Frobenius decompositions, which follows the first row of
- * n * B^(-1).
+ * Reads the short vector in the first row of the basis of the lattice of
+ * Frobenius decompositions, which follows the first row of n * B^(-1).
  *
- * @param[out] c			- the first coefficient.
- * @param[out] d			- the second coefficient.
- * @param[in] i				- the index of the first coefficient.
+ * @param[out] c			- the ep_curve_frdim() coefficients.
  */
-static void pc_get_lat(bn_t c, bn_t d, int i) {
-	const bn_st *l = ep_curve_get_lat() + ep_curve_frdim() + i;
+static void pc_get_lat(bn_t *c) {
+	const bn_st *v = ep_curve_get_lat() + ep_curve_frdim();
 
-	bn_read_raw(c, l[0].dp, l[0].used);
-	c->sign = l[0].sign;
-	bn_read_raw(d, l[1].dp, l[1].used);
-	d->sign = l[1].sign;
+	for (int i = 0; i < ep_curve_frdim(); i++) {
+		bn_read_raw(c[i], v[i].dp, v[i].used);
+		c[i]->sign = v[i].sign;
+	}
+}
+
+/**
+ * Evaluates the short vector c in the first row of the lattice of Frobenius
+ * decompositions at the Frobenius of a point, computing sum c_i psi^i(P). The
+ * point need not be in G_2.
+ *
+ * @param[out] r			- the result.
+ * @param[in] a				- the point.
+ */
+static void pc_lat_g2(g2_t r, const g2_t a) {
+	bn_t c[RLC_EP_DIM];
+
+	for (int i = 0; i < RLC_EP_DIM; i++) {
+		bn_null(c[i]);
+	}
+
+	RLC_TRY {
+		for (int i = 0; i < RLC_EP_DIM; i++) {
+			bn_new(c[i]);
+		}
+		pc_get_lat(c);
+		g2_mul_frb_plain(r, a, (const bn_t *)c, ep_curve_frdim());
+	} RLC_CATCH_ANY {
+		RLC_THROW(ERR_CAUGHT);
+	} RLC_FINALLY {
+		for (int i = 0; i < RLC_EP_DIM; i++) {
+			bn_free(c[i]);
+		}
+	}
+}
+
+/**
+ * Evaluates the short vector c in the first row of the lattice of Frobenius
+ * decompositions at the Frobenius of a field element, computing the product
+ * of the a^(c_i p^i) as the multiplication by a polynomial in psi does for
+ * points. The element must be in
+ * the cyclotomic subgroup, for the squarings and inversions.
+ *
+ * @param[out] r			- the result.
+ * @param[in] a				- the field element.
+ */
+static void pc_lat_gt(gt_t r, const gt_t a) {
+	const size_t f = ep_curve_frdim(), e = 1 << (PC_LAT_W - 2);
+	int8_t naf[RLC_EP_DIM * (RLC_FP_BITS + 1)];
+	gt_t u, t[RLC_EP_DIM << (PC_LAT_W - 2)];
+	bn_t c[RLC_EP_DIM];
+	size_t l = 0, _l;
+
+	gt_null(u);
+	for (size_t i = 0; i < f * e; i++) {
+		gt_null(t[i]);
+	}
+	for (int i = 0; i < RLC_EP_DIM; i++) {
+		bn_null(c[i]);
+	}
+
+	RLC_TRY {
+		gt_new(u);
+		for (size_t i = 0; i < f * e; i++) {
+			gt_new(t[i]);
+		}
+		for (int i = 0; i < RLC_EP_DIM; i++) {
+			bn_new(c[i]);
+		}
+		pc_get_lat(c);
+		for (size_t i = 0; i < f; i++) {
+			int8_t *n = naf + i * (RLC_FP_BITS + 1);
+			_l = RLC_FP_BITS + 1;
+			bn_rec_naf(n, &_l, c[i], PC_LAT_W);
+			for (size_t j = 0; j < _l; j++) {
+				n[j] = (bn_sign(c[i]) == RLC_NEG ? -n[j] : n[j]);
+			}
+			for (size_t j = _l; j <= RLC_FP_BITS; j++) {
+				n[j] = 0;
+			}
+			l = RLC_MAX(l, _l);
+		}
+		/* Odd powers of a, then their images under the Frobenius. */
+		gt_sqr(u, a);
+		gt_copy(t[0], a);
+		for (size_t j = 1; j < e; j++) {
+			gt_mul(t[j], t[j - 1], u);
+		}
+		for (size_t i = 1; i < f; i++) {
+			for (size_t j = 0; j < e; j++) {
+				gt_frb(t[i * e + j], t[(i - 1) * e + j], 1);
+			}
+		}
+		gt_set_unity(r);
+		for (int k = l - 1; k >= 0; k--) {
+			gt_sqr(r, r);
+			for (size_t i = 0; i < f; i++) {
+				int8_t d = naf[i * (RLC_FP_BITS + 1) + k];
+				if (d > 0) {
+					gt_mul(r, r, t[i * e + d / 2]);
+				} else if (d < 0) {
+					gt_inv(u, t[i * e + (-d) / 2]);
+					gt_mul(r, r, u);
+				}
+			}
+		}
+	} RLC_CATCH_ANY {
+		RLC_THROW(ERR_CAUGHT);
+	} RLC_FINALLY {
+		gt_free(u);
+		for (size_t i = 0; i < f * e; i++) {
+			gt_free(t[i]);
+		}
+		for (int i = 0; i < RLC_EP_DIM; i++) {
+			bn_free(c[i]);
+		}
+	}
 }
 #endif
 
@@ -586,17 +704,9 @@ int g2_is_valid(const g2_t a) {
 				/* With c the first row of the lattice of the Frobenius
 				 * decompositions, check that sum c_i psi^i(P) == O, as the
 				 * resultant of sum c_i x^i and the characteristic polynomial
-				 * of psi is coprime to the cofactor. Pairs of terms are
-				 * interleaved and gathered by Horner's rule in psi^2. */
+				 * of psi is coprime to the cofactor. */
 				if (ep_curve_get_lat() != NULL) {
-					g2_frb(u, a, 1);
-					g2_set_infty(v);
-					for (int k = ep_curve_frdim() - 2; k >= 0; k -= 2) {
-						g2_frb(v, v, 2);
-						pc_get_lat(n, m, k);
-						g2_mul_sim_plain(w, a, n, u, m);
-						g2_add(v, v, w);
-					}
+					pc_lat_g2(v, a);
 					r = g2_on_curve(a) && g2_is_infty(v);
 					break;
 				}
@@ -870,15 +980,7 @@ int gt_is_valid(const gt_t a) {
 				if (ep_curve_get_lat() != NULL) {
 					r = RLC_CAT(RLC_GT_LOWER, test_cyc)((void *)a);
 					if (r) {
-						gt_frb(u, a, 1);
-						gt_set_unity(v);
-						for (int k = ep_curve_frdim() - 2; k >= 0; k -= 2) {
-							gt_frb(v, v, 2);
-							pc_get_lat(n, m, k);
-							RLC_CAT(RLC_GT_LOWER, exp_cyc_sim)((void *)w,
-									(void *)a, n, (void *)u, m);
-							gt_mul(v, v, w);
-						}
+						pc_lat_gt(v, a);
 						r = gt_is_unity(v);
 					}
 					break;

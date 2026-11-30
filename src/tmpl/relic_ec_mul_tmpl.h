@@ -876,6 +876,91 @@
 	}
 
 /**
+ * Defines a template for multiplying a point by a polynomial in the Frobenius
+ * endomorphism psi, computing sum k_i psi^i(P) for i < n by interleaving
+ * w-NAFs over one table of odd multiples of P and its images under psi^i,
+ * which cost little. Unlike the decompositions, it holds for points outside
+ * the subgroup of order r. The number of coefficients must be positive.
+ *
+ * @param[in] C			- the curve.
+ * @param[in] W			- the width of the w-NAFs.
+ */
+#define TMPL_EC_MUL_FRB_PLAIN(C, W)											\
+	static void C##_mul_frb_plain(C##_t r, const C##_t p, const bn_t k[],	\
+			int n) {														\
+		const size_t e = 1 << ((W) - 2);									\
+		size_t l = 0, *_l = RLC_ALLOCA(size_t, n);							\
+		int8_t *naf;														\
+		C##_t *t = RLC_ALLOCA(C##_t, n * e);								\
+		int i, j;															\
+																			\
+		for (i = 0; i < n; i++) {											\
+			l = RLC_MAX(l, bn_bits(k[i]) + 1);								\
+		}																	\
+		naf = RLC_ALLOCA(int8_t, n * l);									\
+		for (i = 0; i < n * (int)e; i++) {									\
+			C##_null(t[i]);													\
+		}																	\
+																			\
+		RLC_TRY {															\
+			if (naf == NULL || t == NULL || _l == NULL) {					\
+				RLC_THROW(ERR_NO_MEMORY);									\
+			}																\
+			for (i = 0; i < n * (int)e; i++) {								\
+				C##_new(t[i]);												\
+			}																\
+			for (i = 0; i < n; i++) {										\
+				_l[i] = l;													\
+				bn_rec_naf(naf + i * l, &_l[i], k[i], W);					\
+				if (bn_sign(k[i]) == RLC_NEG) {								\
+					for (j = 0; j < (int)_l[i]; j++) {						\
+						naf[i * l + j] = -naf[i * l + j];					\
+					}														\
+				}															\
+				for (j = _l[i]; j < (int)l; j++) {							\
+					naf[i * l + j] = 0;										\
+				}															\
+			}																\
+			/* Odd multiples of P in affine coordinates, then their		\
+			 * images under psi, which keep them affine. P is copied first,	\
+			 * as r may alias it. */										\
+			C##_copy(t[0], p);												\
+			C##_dbl(r, t[0]);												\
+			for (j = 1; j < (int)e; j++) {									\
+				C##_add(t[j], t[j - 1], r);									\
+			}																\
+			C##_norm_sim(t, (const C##_t *)t, e);							\
+			for (i = 1; i < n; i++) {										\
+				for (j = 0; j < (int)e; j++) {								\
+					C##_frb(t[i * e + j], t[(i - 1) * e + j], 1);			\
+				}															\
+			}																\
+			C##_set_infty(r);												\
+			for (j = l - 1; j >= 0; j--) {									\
+				C##_dbl(r, r);												\
+				for (i = 0; i < n; i++) {									\
+					int8_t d = naf[i * l + j];								\
+					if (d > 0) {											\
+						C##_add(r, r, t[i * e + d / 2]);					\
+					} else if (d < 0) {										\
+						C##_sub(r, r, t[i * e + (-d) / 2]);					\
+					}														\
+				}															\
+			}																\
+			C##_norm(r, r);													\
+		} RLC_CATCH_ANY {													\
+			RLC_THROW(ERR_CAUGHT);											\
+		} RLC_FINALLY {														\
+			for (i = 0; i < n * (int)e; i++) {								\
+				C##_free(t[i]);												\
+			}																\
+			RLC_FREE(t);													\
+			RLC_FREE(_l);													\
+			RLC_FREE(naf);													\
+		}																	\
+	}
+
+/**
  * Defines a template for simultaneous point multiplication by interleaving
  * w-NAFs.
  *
