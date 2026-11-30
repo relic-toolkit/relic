@@ -1511,6 +1511,23 @@ static int hashing(void) {
 			TEST_ASSERT(ep_on_curve(b) && ep_is_infty(b) == 1, end);
 		}
 		TEST_END;
+
+		TEST_CASE("point hashing with a tag longer than 255 bytes is correct") {
+			uint8_t dst[256], tag[RLC_MD_LEN];
+			const uint8_t *in[2] = { (const uint8_t *)RLC_DSTOVER, dst };
+			const size_t lens[2] = { sizeof(RLC_DSTOVER) - 1, sizeof(dst) };
+
+			rand_bytes(msg, ep_map_rnd_size());
+			rand_bytes(dst, sizeof(dst));
+			md_map_lot(tag, in, lens, 2);
+			ep_map_dst(a, msg, ep_map_rnd_size(), dst, sizeof(dst));
+			ep_map_dst(b, msg, ep_map_rnd_size(), tag, RLC_MD_LEN);
+			TEST_ASSERT(ep_cmp(a, b) == RLC_EQ, end);
+			TEST_ASSERT(ep_on_curve(a) && ep_is_infty(a) == 0, end);
+			ep_mul_basic(a, a, n);
+			TEST_ASSERT(ep_on_curve(a) && ep_is_infty(a) == 1, end);
+		}
+		TEST_END;
 #endif
 
 #if EP_MAP == EP_SSWUM && (FP_PRIME == 256 || FP_PRIME == 384 || \
