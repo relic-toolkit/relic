@@ -37,7 +37,7 @@
 /* Private definitions                                                        */
 /*============================================================================*/
 
-TMPL_EC_MUL_SIM_PLAIN(ed, RLC_FP_BITS);
+TMPL_EC_MUL_SIM_PLAIN(ed, RLC_FP_BITS, plain);
 
 TMPL_EC_MUL_SIM_LOT_PLAIN(ed);
 

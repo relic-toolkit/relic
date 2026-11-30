@@ -31,6 +31,7 @@
 #include "relic_pc.h"
 #include "relic_core.h"
 #include "relic_ec_mul_tmpl.h"
+#include "relic_fpx_cyc_tmpl.h"
 
 /*============================================================================*/
 /* Private definitions                                                        */
@@ -63,21 +64,20 @@
 
 /* Simultaneous multiplication that, unlike those with a decomposition by an
  * endomorphism, holds for points outside the subgroup of order r. */
-TMPL_EC_MUL_SIM_PLAIN(ep, RLC_FP_BITS);
+TMPL_EC_MUL_SIM_PLAIN(ep, RLC_FP_BITS, pc);
 
-/**
- * Width of the w-NAFs that evaluate a short vector of the lattice of Frobenius
- * decompositions at the Frobenius of a point or of a field element.
- */
-#define PC_LAT_W		4
-
-/* Multiplication by a polynomial in psi, for points outside G_2. */
+/* Multiplication and exponentiation by a polynomial in the Frobenius, for
+ * elements outside G_2 and G_T. */
 #if FP_PRIME == 1023
-TMPL_EC_MUL_FRB_PLAIN(ep2, PC_LAT_W);
-#define g2_mul_frb_plain	ep2_mul_frb_plain
+TMPL_EC_MUL_FRB_PLAIN(ep2, pc);
+TMPL_FPX_EXP_FRB_PLAIN(fp12, pc);
+#define g2_mul_frb_pc	ep2_mul_frb_pc
+#define gt_exp_frb_pc	fp12_exp_frb_pc
 #else
-TMPL_EC_MUL_FRB_PLAIN(ep4, PC_LAT_W);
-#define g2_mul_frb_plain	ep4_mul_frb_plain
+TMPL_EC_MUL_FRB_PLAIN(ep4, pc);
+TMPL_FPX_EXP_FRB_PLAIN(fp24, pc);
+#define g2_mul_frb_pc	ep4_mul_frb_pc
+#define gt_exp_frb_pc	fp24_exp_frb_pc
 #endif
 
 /**
@@ -115,7 +115,7 @@ static void pc_lat_g2(g2_t r, const g2_t a) {
 			bn_new(c[i]);
 		}
 		pc_get_lat(c);
-		g2_mul_frb_plain(r, a, (const bn_t *)c, ep_curve_frdim());
+		g2_mul_frb_pc(r, a, (const bn_t *)c, ep_curve_frdim());
 	} RLC_CATCH_ANY {
 		RLC_THROW(ERR_CAUGHT);
 	} RLC_FINALLY {
@@ -128,80 +128,28 @@ static void pc_lat_g2(g2_t r, const g2_t a) {
 /**
  * Evaluates the short vector c in the first row of the lattice of Frobenius
  * decompositions at the Frobenius of a field element, computing the product
- * of the a^(c_i p^i) as the multiplication by a polynomial in psi does for
- * points. The element must be in
- * the cyclotomic subgroup, for the squarings and inversions.
+ * of the a^(c_i p^i). The element must be in the cyclotomic subgroup, but
+ * need not be in G_T.
  *
  * @param[out] r			- the result.
  * @param[in] a				- the field element.
  */
 static void pc_lat_gt(gt_t r, const gt_t a) {
-	const size_t f = ep_curve_frdim(), e = 1 << (PC_LAT_W - 2);
-	int8_t naf[RLC_EP_DIM * (RLC_FP_BITS + 1)];
-	gt_t u, t[RLC_EP_DIM << (PC_LAT_W - 2)];
 	bn_t c[RLC_EP_DIM];
-	size_t l = 0, _l;
 
-	gt_null(u);
-	for (size_t i = 0; i < f * e; i++) {
-		gt_null(t[i]);
-	}
 	for (int i = 0; i < RLC_EP_DIM; i++) {
 		bn_null(c[i]);
 	}
 
 	RLC_TRY {
-		gt_new(u);
-		for (size_t i = 0; i < f * e; i++) {
-			gt_new(t[i]);
-		}
 		for (int i = 0; i < RLC_EP_DIM; i++) {
 			bn_new(c[i]);
 		}
 		pc_get_lat(c);
-		for (size_t i = 0; i < f; i++) {
-			int8_t *n = naf + i * (RLC_FP_BITS + 1);
-			_l = RLC_FP_BITS + 1;
-			bn_rec_naf(n, &_l, c[i], PC_LAT_W);
-			for (size_t j = 0; j < _l; j++) {
-				n[j] = (bn_sign(c[i]) == RLC_NEG ? -n[j] : n[j]);
-			}
-			for (size_t j = _l; j <= RLC_FP_BITS; j++) {
-				n[j] = 0;
-			}
-			l = RLC_MAX(l, _l);
-		}
-		/* Odd powers of a, then their images under the Frobenius. */
-		gt_sqr(u, a);
-		gt_copy(t[0], a);
-		for (size_t j = 1; j < e; j++) {
-			gt_mul(t[j], t[j - 1], u);
-		}
-		for (size_t i = 1; i < f; i++) {
-			for (size_t j = 0; j < e; j++) {
-				gt_frb(t[i * e + j], t[(i - 1) * e + j], 1);
-			}
-		}
-		gt_set_unity(r);
-		for (int k = l - 1; k >= 0; k--) {
-			gt_sqr(r, r);
-			for (size_t i = 0; i < f; i++) {
-				int8_t d = naf[i * (RLC_FP_BITS + 1) + k];
-				if (d > 0) {
-					gt_mul(r, r, t[i * e + d / 2]);
-				} else if (d < 0) {
-					gt_inv(u, t[i * e + (-d) / 2]);
-					gt_mul(r, r, u);
-				}
-			}
-		}
+		gt_exp_frb_pc(r, a, (const bn_t *)c, ep_curve_frdim());
 	} RLC_CATCH_ANY {
 		RLC_THROW(ERR_CAUGHT);
 	} RLC_FINALLY {
-		gt_free(u);
-		for (size_t i = 0; i < f * e; i++) {
-			gt_free(t[i]);
-		}
 		for (int i = 0; i < RLC_EP_DIM; i++) {
 			bn_free(c[i]);
 		}
@@ -218,7 +166,7 @@ static const int B42_PHI[13] = { 1, 1, 0, -1, -1, 0, 1, 0, -1, -1, 0, 1, 1 };
 
 /* Simultaneous multiplication that, unlike those with a decomposition by an
  * endomorphism, holds for points outside the subgroup of order r. */
-TMPL_EC_MUL_SIM_PLAIN(ep, RLC_FP_BITS);
+TMPL_EC_MUL_SIM_PLAIN(ep, RLC_FP_BITS, pc);
 #endif
 
 /*============================================================================*/
@@ -350,7 +298,7 @@ int g1_is_valid(const g1_t a) {
 					g1_copy(u, a);
 					fp_mul(u->x, u->x, ep_curve_get_beta());
 					g1_neg(u, u);
-					ep_mul_sim_plain(v, a, n, u, t);
+					ep_mul_sim_pc(v, a, n, u, t);
 					r = g1_on_curve(a) && g1_is_infty(v);
 					break;
 #endif
@@ -477,7 +425,7 @@ int g1_is_valid(const g1_t a) {
 						bn_read_str(t, s + 1, strlen(s + 1), 16);
 						g1_copy(u, a);
 						fp_mul(u->x, u->x, ep_curve_get_beta());
-						ep_mul_sim_plain(v, a, n, u, t);
+						ep_mul_sim_pc(v, a, n, u, t);
 						r = g1_on_curve(a) && g1_is_infty(v);
 						break;
 					}

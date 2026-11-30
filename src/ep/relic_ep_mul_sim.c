@@ -359,7 +359,7 @@ static void ep_mul_sim_lot_endom(ep_t r, const ep_t p[], const bn_t k[],
 	}
 }
 
-TMPL_EC_MUL_SIM_PLAIN(ep, RLC_FP_BITS);
+TMPL_EC_MUL_SIM_PLAIN(ep, RLC_FP_BITS, plain);
 
 TMPL_EC_MUL_SIM_LOT_PLAIN(ep);
 

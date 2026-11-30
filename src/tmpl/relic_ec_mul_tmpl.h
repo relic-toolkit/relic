@@ -880,18 +880,20 @@
  * endomorphism psi, computing sum k_i psi^i(P) for i < n by interleaving
  * w-NAFs over one table of odd multiples of P and its images under psi^i,
  * which cost little. Unlike the decompositions, it holds for points outside
- * the subgroup of order r. The number of coefficients must be positive.
+ * the subgroup of order r. The number of coefficients must be positive. The
+ * suffix S names the function C_mul_frb_S apart in each file that needs it,
+ * as the amalgamated build compiles all sources in one file.
  *
  * @param[in] C			- the curve.
- * @param[in] W			- the width of the w-NAFs.
+ * @param[in] S			- the suffix of the function name.
  */
-#define TMPL_EC_MUL_FRB_PLAIN(C, W)											\
-	static void C##_mul_frb_plain(C##_t r, const C##_t p, const bn_t k[],	\
+#define TMPL_EC_MUL_FRB_PLAIN(C, S)											\
+	static void C##_mul_frb_##S(C##_t r, const C##_t p, const bn_t k[],		\
 			int n) {														\
-		const size_t e = 1 << ((W) - 2);									\
+		const size_t e = 1 << (RLC_WIDTH - 2);								\
 		size_t l = 0, *_l = RLC_ALLOCA(size_t, n);							\
-		int8_t *naf;														\
 		C##_t *t = RLC_ALLOCA(C##_t, n * e);								\
+		int8_t *naf;														\
 		int i, j;															\
 																			\
 		for (i = 0; i < n; i++) {											\
@@ -911,7 +913,7 @@
 			}																\
 			for (i = 0; i < n; i++) {										\
 				_l[i] = l;													\
-				bn_rec_naf(naf + i * l, &_l[i], k[i], W);					\
+				bn_rec_naf(naf + i * l, &_l[i], k[i], RLC_WIDTH);			\
 				if (bn_sign(k[i]) == RLC_NEG) {								\
 					for (j = 0; j < (int)_l[i]; j++) {						\
 						naf[i * l + j] = -naf[i * l + j];					\
@@ -962,13 +964,15 @@
 
 /**
  * Defines a template for simultaneous point multiplication by interleaving
- * w-NAFs.
+ * w-NAFs. The suffix S names the function C_mul_sim_S apart in each file
+ * that needs it, as the amalgamated build compiles all sources in one file.
  *
  * @param[in] C			- the curve.
  * @param[in] B			- the bound on the bit length of the scalars.
+ * @param[in] S			- the suffix of the function name.
  */
-#define TMPL_EC_MUL_SIM_PLAIN(C, B)											\
-	static void C##_mul_sim_plain(C##_t r, const C##_t p, const bn_t k,		\
+#define TMPL_EC_MUL_SIM_PLAIN(C, B, S)										\
+	static void C##_mul_sim_##S(C##_t r, const C##_t p, const bn_t k,		\
 			const C##_t q, const bn_t m) {									\
 		int i;																\
 		/* Some of the supported prime curves have order > field. */		\

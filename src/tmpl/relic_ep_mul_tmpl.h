@@ -891,7 +891,7 @@
 	TMPL_EC_MUL_NAF_IMP(C, RLC_FP_BITS)										\
 	TMPL_EC_MUL_REG_IMP(C, RLC_FP_BITS)										\
 	TMPL_EP_MUL_SIM_ENDOM_GLS(C, S)											\
-	TMPL_EC_MUL_SIM_PLAIN(C, 2 * RLC_FP_BITS)								\
+	TMPL_EC_MUL_SIM_PLAIN(C, 2 * RLC_FP_BITS, plain)						\
 	TMPL_EC_MUL_BASIC(C)													\
 	TMPL_EC_MUL_MONTY(C)													\
 	TMPL_EP_MUL_LWNAF(C, gls)												\

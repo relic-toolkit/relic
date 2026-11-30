@@ -32,6 +32,33 @@
 
 #include "relic_core.h"
 #include "relic_md.h"
+#include "relic_ec_mul_tmpl.h"
+
+/*============================================================================*/
+/* Private definitions                                                        */
+/*============================================================================*/
+
+#if FP_PRIME == 1023 || FP_PRIME == 1381
+/**
+ * Coefficients (a, b) of a short element a + b * w of the ideal of Z[w] that
+ * annihilates the points of order dividing the cofactor of the Cocks-Pinch
+ * curves, for the endomorphism w(x, y) = (beta * x, y), but not those of order
+ * r, about half as long as the cofactor.
+ */
+/** @{ */
+#if FP_PRIME == 1023
+#define CP_COF			"-1ADE0DC88378980BE8FC87E2A8F15A55EB3778DE28FB7515293174EC43652F12A;CEF715F3433B5EA526CA6B2B8EC8515EB3BBA1B9A425DF0914936FC8BB81C4CD"
+#define CP_PARAM		CP12_P1023
+#else
+#define CP_COF			"-B504123875A2F6A48A2658942ED3EE06D2C831F930800FE4E61E7A86AB07DEBD0856AD3A97746695976300;445AAB404DE47F5EB948FDC29B8FE1021BC4D4DD88BC1B273BF17D476520DD499498552FA0CF6C0DE72095A"
+#define CP_PARAM		CP24_P1381
+#endif
+/** @} */
+
+/* Simultaneous multiplication that, unlike those with a decomposition by an
+ * endomorphism, holds for points outside the subgroup of order r. */
+TMPL_EC_MUL_SIM_PLAIN(ep, RLC_FP_BITS, cof);
+#endif
 
 /*============================================================================*/
 /* Public definitions                                                         */
@@ -156,6 +183,20 @@ void ep_mul_cof(ep_t r, const ep_t p) {
 				ep_sub(v, v, p);
 				ep_norm(r, v);
 				break;
+#if FP_PRIME == 1023 || FP_PRIME == 1381
+			case EP_CP12:
+			case EP_CP24:
+				/* Multiply by a + b * w, with w(P) = (beta * x, y). */
+				if (ep_param_get() == CP_PARAM) {
+					const char *s = strchr(CP_COF, ';');
+					bn_read_str(k, CP_COF, s - CP_COF, 16);
+					bn_read_str(l, s + 1, strlen(s + 1), 16);
+					ep_psi(v, p);
+					ep_mul_sim_cof(r, p, k, v, l);
+					break;
+				}
+				/* Fall through. */
+#endif
 			default:
 				(void)u;
 				(void)v;

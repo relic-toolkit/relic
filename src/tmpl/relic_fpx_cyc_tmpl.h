@@ -36,6 +36,92 @@
 /*============================================================================*/
 
 /**
+ * Defines a template for exponentiation in the cyclotomic subgroup by a
+ * polynomial in the Frobenius, computing the product of a^(k_i * p^i) for
+ * i < n by interleaving w-NAFs over one table of odd powers of a and its
+ * Frobenius images, which cost little. Unlike the decompositions, it holds
+ * for elements outside the subgroup of order r, but a must be in the
+ * cyclotomic subgroup. The number of exponents must be positive. The suffix
+ * S names the function X_exp_frb_S apart in each file that needs it, as the
+ * amalgamated build compiles all sources in one file.
+ *
+ * @param[in] X			- the extension field prefix.
+ * @param[in] S			- the suffix of the function name.
+ */
+#define TMPL_FPX_EXP_FRB_PLAIN(X, S)										\
+	static void X##_exp_frb_##S(X##_t c, const X##_t a, const bn_t k[],		\
+			int n) {														\
+		const int s = 1 << (RLC_WIDTH - 2);									\
+		size_t len = 0, l;													\
+		int i, j;															\
+		int8_t *naf, d;														\
+		X##_t u, *t = RLC_ALLOCA(X##_t, n * s);								\
+																			\
+		for (i = 0; i < n; i++) {											\
+			len = RLC_MAX(len, bn_bits(k[i]) + 1);							\
+		}																	\
+		naf = RLC_ALLOCA(int8_t, n * len);									\
+																			\
+		X##_null(u);														\
+		for (i = 0; i < n * s; i++) {										\
+			X##_null(t[i]);													\
+		}																	\
+																			\
+		RLC_TRY {															\
+			if (naf == NULL || t == NULL) {									\
+				RLC_THROW(ERR_NO_MEMORY);									\
+			}																\
+			X##_new(u);														\
+			for (i = 0; i < n * s; i++) {									\
+				X##_new(t[i]);												\
+			}																\
+			/* Signed w-NAFs, padded with zeros to the same length. */		\
+			for (i = 0; i < n; i++) {										\
+				l = len;													\
+				bn_rec_naf(naf + i * len, &l, k[i], RLC_WIDTH);				\
+				for (j = 0; j < (int)len; j++) {							\
+					d = (j < (int)l ? naf[i * len + j] : 0);				\
+					naf[i * len + j] = (bn_sign(k[i]) == RLC_NEG ? -d : d);	\
+				}															\
+			}																\
+			/* Odd powers of a, then their images under the Frobenius. */	\
+			X##_sqr_cyc(u, a);												\
+			X##_copy(t[0], a);												\
+			for (j = 1; j < s; j++) {										\
+				X##_mul(t[j], t[j - 1], u);									\
+			}																\
+			for (i = 1; i < n; i++) {										\
+				for (j = 0; j < s; j++) {									\
+					X##_frb(t[i * s + j], t[(i - 1) * s + j], 1);			\
+				}															\
+			}																\
+			/* The tables hold a, so c may alias it from here on. */		\
+			X##_set_dig(c, 1);												\
+			for (j = len - 1; j >= 0; j--) {								\
+				X##_sqr_cyc(c, c);											\
+				for (i = 0; i < n; i++) {									\
+					d = naf[i * len + j];									\
+					if (d > 0) {											\
+						X##_mul(c, c, t[i * s + d / 2]);					\
+					} else if (d < 0) {										\
+						X##_inv_cyc(u, t[i * s + (-d) / 2]);				\
+						X##_mul(c, c, u);									\
+					}														\
+				}															\
+			}																\
+		} RLC_CATCH_ANY {													\
+			RLC_THROW(ERR_CAUGHT);											\
+		} RLC_FINALLY {														\
+			X##_free(u);													\
+			for (i = 0; i < n * s; i++) {									\
+				X##_free(t[i]);												\
+			}																\
+			RLC_FREE(t);													\
+			RLC_FREE(naf);													\
+		}																	\
+	}
+
+/**
  * Defines a template for exponentiation in the cyclotomic subgroup using w-NAF,
  * for extension fields without compressed squarings.
  *

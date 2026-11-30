@@ -37,6 +37,7 @@
 #include "relic_core.h"
 #include "relic_fpx_low.h"
 #include "relic_fpx_dv_tmpl.h"
+#include "relic_fpx_cyc_tmpl.h"
 
 /*============================================================================*/
 /* Private definitions                                                        */
@@ -2268,8 +2269,8 @@
  * Defines a template for the final exponentiation of pairings over the curves
  * without a family. The hard part raises f, f^p, ..., f^(p^(n - 1)) to n
  * exponents given as strings, a short vector (e_i) with sum e_i p^i equal to
- * m * Phi_K(p)/r for m coprime to r, sharing the cyclotomic squarings in an
- * interleaved w-NAF exponentiation over one table and its Frobenius maps.
+ * m * Phi_K(p)/r for m coprime to r, by the exponentiation by a polynomial in
+ * the Frobenius of TMPL_FPX_EXP_FRB_PLAIN, instantiated first with suffix pp.
  * The result is the m-th power of the reduced pairing.
  *
  * @param[in] K			- the embedding degree.
@@ -2277,90 +2278,34 @@
 #define TMPL_PP_EXP_LAT(K)													\
 	static void pp_exp_lat_k##K(fp##K##_t c, const fp##K##_t a,				\
 			const char *str[], int n) {										\
-		const int s = (1 << (RLC_WIDTH - 2));								\
-		fp##K##_t *t = RLC_ALLOCA(fp##K##_t, n * s), u;						\
-		int8_t *naf = RLC_ALLOCA(int8_t, n * (RLC_FP_BITS + 1)), d;			\
-		size_t *l = RLC_ALLOCA(size_t, n), len = 0;							\
-		int i, j, k, one = 1;												\
-		bn_t e;																\
+		bn_t *e = RLC_ALLOCA(bn_t, n);										\
 																			\
-		bn_null(e);															\
-		fp##K##_null(u);													\
-		for (i = 0; i < n * s; i++) {										\
-			fp##K##_null(t[i]);												\
+		if (e == NULL) {													\
+			RLC_THROW(ERR_NO_MEMORY);										\
+			return;															\
+		}																	\
+		for (int i = 0; i < n; i++) {										\
+			bn_null(e[i]);													\
 		}																	\
 																			\
 		RLC_TRY {															\
-			bn_new(e);														\
-			fp##K##_new(u);													\
-			for (i = 0; i < n * s; i++) {									\
-				fp##K##_new(t[i]);											\
+			for (int i = 0; i < n; i++) {									\
+				bn_new(e[i]);												\
+				bn_read_str(e[i], str[i], strlen(str[i]), 16);				\
 			}																\
-																			\
-			/* First, compute f = a^((p^(K/2) - 1)(p^(K/6) + 1)). */		\
+			/* First, compute f = a^((p^(K/2) - 1)(p^(K/6) + 1)), then the	\
+			 * product of f^(e_i * p^i). */									\
 			fp##K##_conv_cyc(c, a);											\
-																			\
-			/* Tables of f^(2j + 1) under the Frobenius, conjugated for a	\
-			 * negative exponent. */										\
-			fp##K##_sqr_cyc(u, c);											\
-			fp##K##_copy(t[0], c);											\
-			for (j = 1; j < s; j++) {										\
-				fp##K##_mul(t[j], t[j - 1], u);								\
-			}																\
-			/* Apply the Frobenius before conjugating any table. */			\
-			for (i = 1; i < n; i++) {										\
-				for (j = 0; j < s; j++) {									\
-					fp##K##_frb(t[i * s + j], t[j], i);						\
-				}															\
-			}																\
-			for (i = 0; i < n; i++) {										\
-				bn_read_str(e, str[i], strlen(str[i]), 16);					\
-				if (bn_sign(e) == RLC_NEG) {								\
-					for (j = 0; j < s; j++) {								\
-						fp##K##_inv_cyc(t[i * s + j], t[i * s + j]);		\
-					}														\
-					bn_neg(e, e);											\
-				}															\
-				l[i] = RLC_FP_BITS + 1;										\
-				bn_rec_naf(naf + i * (RLC_FP_BITS + 1), &l[i], e, RLC_WIDTH);\
-				len = RLC_MAX(len, l[i]);									\
-			}																\
-																			\
-			for (k = len - 1; k >= 0; k--) {								\
-				if (!one) {													\
-					fp##K##_sqr_cyc(c, c);									\
-				}															\
-				for (i = 0; i < n; i++) {									\
-					d = (k < (int)l[i] ? naf[i * (RLC_FP_BITS + 1) + k] : 0);\
-					if (d == 0) {											\
-						continue;											\
-					}														\
-					if (d > 0) {											\
-						fp##K##_copy(u, t[i * s + d / 2]);					\
-					} else {												\
-						fp##K##_inv_cyc(u, t[i * s + (-d) / 2]);			\
-					}														\
-					if (one) {												\
-						fp##K##_copy(c, u);									\
-						one = 0;											\
-					} else {												\
-						fp##K##_mul(c, c, u);								\
-					}														\
-				}															\
-			}																\
+			fp##K##_exp_frb_pp(c, c, (const bn_t *)e, n);					\
 		}																	\
 		RLC_CATCH_ANY {														\
 			RLC_THROW(ERR_CAUGHT);											\
 		}																	\
 		RLC_FINALLY {														\
-			bn_free(e);														\
-			fp##K##_free(u);												\
-			for (i = 0; i < n * s; i++) {									\
-				fp##K##_free(t[i]);											\
+			for (int i = 0; i < n; i++) {									\
+				bn_free(e[i]);												\
 			}																\
-			RLC_FREE(t);													\
-			RLC_FREE(naf);													\
-			RLC_FREE(l);													\
+			RLC_FREE(e);													\
 		}																	\
 	}
 
