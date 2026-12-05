@@ -38,8 +38,12 @@ static void pdpub(void) {
 	bn_t t, x, r1, r2;
 	g1_t p, u1, v1, w1;
 	g2_t q, u2, v2, w2;
-	gt_t e, r, g[4];
+	gt_t e, r, g[4], tab[RLC_GT_TABLE];
 
+	for (int i = 0; i < RLC_GT_TABLE; i++) {
+		gt_null(tab[i]);
+		gt_new(tab[i]);
+	}
 	bn_null(t);
 	bn_null(x);
 	bn_null(r1);
@@ -145,11 +149,12 @@ static void pdpub(void) {
 	} BENCH_END;
 
 	BENCH_RUN("cp_amore_gen (1)") {
-		BENCH_ADD(cp_amore_gen(r1, e));
+		BENCH_ADD(cp_amore_gen(r1, e, tab));
 	} BENCH_END;
 
 	BENCH_RUN("cp_amore_ask (1)") {
-		BENCH_ADD(cp_amore_ask(&r1, &w1, v2, w2, u1, u2, r1, &p, &q, 1));
+		BENCH_ADD(cp_amore_ask(&r1, r, &w1, v2, w2, u1, u2, r1, e,
+				(const gt_t *)tab, &p, &q, 1));
 	} BENCH_END;
 
 	BENCH_RUN("cp_amore_ans (1)") {
@@ -157,7 +162,7 @@ static void pdpub(void) {
 	} BENCH_END;
 
 	BENCH_RUN("cp_amore_ver (1)") {
-		BENCH_ADD(cp_amore_ver(g, &r1, e, 1));
+		BENCH_ADD(cp_amore_ver(g, &r1, r, 1));
 	} BENCH_END;
 
 	bn_free(t);
@@ -178,6 +183,9 @@ static void pdpub(void) {
 	gt_free(g[1]);
 	gt_free(g[2]);
 	gt_free(g[3]);
+	for (int i = 0; i < RLC_GT_TABLE; i++) {
+		gt_free(tab[i]);
+	}
 }
 
 #define AGGS 	2
@@ -186,8 +194,12 @@ static void pdprv(void) {
 	bn_t r1, r2[3], ls[AGGS], b[AGGS];
 	g1_t p[AGGS], u1[2], v1[3], rs[AGGS];
 	g2_t q[AGGS], s[AGGS], qs[AGGS], u2[2], v2[4], w2[4];
-	gt_t e[2], r, ts[AGGS + 1], g[RLC_MAX(4, AGGS + 1)];
+	gt_t e[2], r, ts[AGGS + 1], g[RLC_MAX(4, AGGS + 1)], tab[RLC_GT_TABLE];
 
+	for (int i = 0; i < RLC_GT_TABLE; i++) {
+		gt_null(tab[i]);
+		gt_new(tab[i]);
+	}
 	bn_null(r1);
 	gt_null(r);
 
@@ -316,8 +328,10 @@ static void pdprv(void) {
 		BENCH_ADD(cp_mvbat_ver(g, ts, g, b, ls, u2[0], p, AGGS));
 	} BENCH_END;
 
+	cp_amore_gen(r1, e[0], tab);
 	BENCH_RUN("cp_amore_ask (AGGS)") {
-		BENCH_ADD(cp_amore_ask(ls, rs, v2[0], w2[0], u1[0], u2[0], r1, p, q, AGGS));
+		BENCH_ADD(cp_amore_ask(ls, r, rs, v2[0], w2[0], u1[0], u2[0], r1, e[0],
+				(const gt_t *)tab, p, q, AGGS));
 	} BENCH_END;
 
 	BENCH_RUN("cp_amore_ans (AGGS)") {
@@ -325,7 +339,7 @@ static void pdprv(void) {
 	} BENCH_END;
 
 	BENCH_RUN("cp_amore_ver (AGGS)") {
-		BENCH_ADD(cp_amore_ver(g, ls, e[0], AGGS));
+		BENCH_ADD(cp_amore_ver(g, ls, r, AGGS));
 	} BENCH_END;
 
 	bn_free(r1);
@@ -356,6 +370,9 @@ static void pdprv(void) {
 	gt_free(ts[AGGS]);
 	for (size_t i = 0; i < RLC_MAX(4, AGGS + 1); i++) {
 		gt_free(g[i]);
+	}
+	for (int i = 0; i < RLC_GT_TABLE; i++) {
+		gt_free(tab[i]);
 	}
 }
 

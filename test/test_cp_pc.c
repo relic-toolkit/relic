@@ -39,8 +39,11 @@ static int pdpub(void) {
 	bn_t x, t, r1, r2;
 	g1_t p, u1, v1, w1;
 	g2_t q, u2, v2, w2;
-	gt_t e, r, g[3], f;
+	gt_t e, r, g[3], f, tab[RLC_GT_TABLE];
 
+	for (size_t i = 0; i < RLC_GT_TABLE; i++) {
+		gt_null(tab[i]);
+	}
 	bn_null(t);
 	bn_null(x);
 	bn_null(r1);
@@ -61,6 +64,9 @@ static int pdpub(void) {
 	gt_null(f);
 
 	RLC_TRY {
+		for (size_t i = 0; i < RLC_GT_TABLE; i++) {
+			gt_new(tab[i]);
+		}
 		gt_new(f);
 		bn_new(t);
 		bn_new(x);
@@ -134,16 +140,19 @@ static int pdpub(void) {
 		} TEST_END;
 
 		TEST_CASE("amortized delegated batch pairing is correct") {
-			TEST_ASSERT(cp_amore_gen(r1, e) == RLC_OK, end);
-			TEST_ASSERT(cp_amore_ask(&r2, &w1, v2, w2, u1, u2, r1, &p, &q, 1) == RLC_OK, end);
+			TEST_ASSERT(cp_amore_gen(r1, e, tab) == RLC_OK, end);
+			TEST_ASSERT(cp_amore_ask(&r2, r, &w1, v2, w2, u1, u2, r1, e, (const gt_t *)tab, &p, &q, 1) == RLC_OK, end);
 			TEST_ASSERT(cp_amore_ans(g, &w1, v2, w2, &p, &q, 1) == RLC_OK, end);
 			/* A modified answer is rejected and gives no result. */
 			gt_rand(f);
 			gt_mul(g[0], g[0], f);
-			TEST_ASSERT(cp_amore_ver(g, &r2, e, 1) == 0, end);
+			TEST_ASSERT(cp_amore_ver(g, &r2, r, 1) == 0, end);
 			TEST_ASSERT(gt_is_unity(g[0]), end);
+			/* The key is blinded in every execution. */
 			TEST_ASSERT(cp_amore_ans(g, &w1, v2, w2, &p, &q, 1) == RLC_OK, end);
-			TEST_ASSERT(cp_amore_ver(g, &r2, e, 1) == 1, end);
+			TEST_ASSERT(cp_amore_ver(g, &r2, e, 1) == 0, end);
+			TEST_ASSERT(cp_amore_ans(g, &w1, v2, w2, &p, &q, 1) == RLC_OK, end);
+			TEST_ASSERT(cp_amore_ver(g, &r2, r, 1) == 1, end);
 			pc_map(e, p, q);
 			TEST_ASSERT(gt_cmp(e, g[0]) == RLC_EQ, end);
 		} TEST_END;
@@ -171,6 +180,9 @@ static int pdpub(void) {
 	gt_free(g[1]);
 	gt_free(g[2]);
 	gt_free(f);
+	for (size_t i = 0; i < RLC_GT_TABLE; i++) {
+		gt_free(tab[i]);
+	}
 	return code;
 }
 
@@ -292,8 +304,11 @@ static int pdbat(void) {
 	bn_t r, ls[AGGS], b[AGGS];
 	g1_t p[AGGS], rs[AGGS], u1;
 	g2_t q[AGGS], s[AGGS], qs[AGGS], u2, v2, w2;
-	gt_t e, ts[AGGS + 1], g[AGGS + 1], f;
+	gt_t e, ts[AGGS + 1], g[AGGS + 1], f, tab[RLC_GT_TABLE];
 
+	for (size_t i = 0; i < RLC_GT_TABLE; i++) {
+		gt_null(tab[i]);
+	}
 	bn_null(r);
 	g1_null(u1);
 	g2_null(u2);
@@ -338,6 +353,9 @@ static int pdbat(void) {
 		}
 		gt_new(ts[AGGS]);
 		gt_new(g[AGGS]);
+		for (size_t i = 0; i < RLC_GT_TABLE; i++) {
+			gt_new(tab[i]);
+		}
 
 		TEST_CASE("delegated batch pairing is correct") {
 			TEST_ASSERT(cp_pdbat_gen(u1, u2, e) == RLC_OK, end);
@@ -375,40 +393,43 @@ static int pdbat(void) {
 		} TEST_END;
 
 		TEST_CASE("amortized delegated batch pairing is correct") {
-			TEST_ASSERT(cp_amore_gen(r, e) == RLC_OK, end);
-			TEST_ASSERT(cp_amore_ask(ls, rs, v2, w2, u1, u2, r, p, q, 1) == RLC_OK, end);
+			TEST_ASSERT(cp_amore_gen(r, e, tab) == RLC_OK, end);
+			TEST_ASSERT(cp_amore_ask(ls, ts[0], rs, v2, w2, u1, u2, r, e, (const gt_t *)tab, p, q, 1) == RLC_OK, end);
 			TEST_ASSERT(cp_amore_ans(g, rs, v2, w2, p, q, 1) == RLC_OK, end);
 			/* A modified answer is rejected and gives no result. */
 			gt_rand(f);
 			gt_mul(g[0], g[0], f);
-			TEST_ASSERT(cp_amore_ver(g, ls, e, 1) == 0, end);
+			TEST_ASSERT(cp_amore_ver(g, ls, ts[0], 1) == 0, end);
 			TEST_ASSERT(gt_is_unity(g[0]), end);
 			TEST_ASSERT(cp_amore_ans(g, rs, v2, w2, p, q, 1) == RLC_OK, end);
-			TEST_ASSERT(cp_amore_ver(g, ls, e, 1) == 1, end);
+			TEST_ASSERT(cp_amore_ver(g, ls, ts[0], 1) == 1, end);
 			pc_map(e, p[0], q[0]);
 			TEST_ASSERT(gt_cmp(e, g[0]) == RLC_EQ, end);
-			TEST_ASSERT(cp_amore_gen(r, e) == RLC_OK, end);
-			TEST_ASSERT(cp_amore_ask(ls, rs, v2, w2, u1, u2, r, p, q, AGGS) == RLC_OK, end);
+			TEST_ASSERT(cp_amore_gen(r, e, tab) == RLC_OK, end);
+			TEST_ASSERT(cp_amore_ask(ls, ts[0], rs, v2, w2, u1, u2, r, e, (const gt_t *)tab, p, q, AGGS) == RLC_OK, end);
 			TEST_ASSERT(cp_amore_ans(g, rs, v2, w2, p, q, AGGS) == RLC_OK, end);
 			/* A modified answer is rejected and gives no result. */
 			gt_rand(f);
 			gt_mul(g[0], g[0], f);
-			TEST_ASSERT(cp_amore_ver(g, ls, e, AGGS) == 0, end);
+			TEST_ASSERT(cp_amore_ver(g, ls, ts[0], AGGS) == 0, end);
 			TEST_ASSERT(gt_is_unity(g[0]), end);
+			/* The key is blinded in every execution. */
 			TEST_ASSERT(cp_amore_ans(g, rs, v2, w2, p, q, AGGS) == RLC_OK, end);
-			TEST_ASSERT(cp_amore_ver(g, ls, e, AGGS) == 1, end);
+			TEST_ASSERT(cp_amore_ver(g, ls, e, AGGS) == 0, end);
+			TEST_ASSERT(cp_amore_ans(g, rs, v2, w2, p, q, AGGS) == RLC_OK, end);
+			TEST_ASSERT(cp_amore_ver(g, ls, ts[0], AGGS) == 1, end);
 			for (size_t j = 0; j < AGGS; j++) {
 				pc_map(e, p[j], q[j]);
 				TEST_ASSERT(gt_cmp(e, g[j]) == RLC_EQ, end);
 			}
 			/* Arguments at infinity are rejected, as they reveal the key. */
 			g1_set_infty(p[0]);
-			TEST_ASSERT(cp_amore_ask(ls, rs, v2, w2, u1, u2, r, p, q, 1) == RLC_ERR, end);
-			TEST_ASSERT(cp_amore_ask(ls, rs, v2, w2, u1, u2, r, p, q, AGGS) == RLC_ERR, end);
+			TEST_ASSERT(cp_amore_ask(ls, ts[0], rs, v2, w2, u1, u2, r, e, (const gt_t *)tab, p, q, 1) == RLC_ERR, end);
+			TEST_ASSERT(cp_amore_ask(ls, ts[0], rs, v2, w2, u1, u2, r, e, (const gt_t *)tab, p, q, AGGS) == RLC_ERR, end);
 			g1_rand(p[0]);
 			g2_set_infty(q[0]);
-			TEST_ASSERT(cp_amore_ask(ls, rs, v2, w2, u1, u2, r, p, q, 1) == RLC_ERR, end);
-			TEST_ASSERT(cp_amore_ask(ls, rs, v2, w2, u1, u2, r, p, q, AGGS) == RLC_ERR, end);
+			TEST_ASSERT(cp_amore_ask(ls, ts[0], rs, v2, w2, u1, u2, r, e, (const gt_t *)tab, p, q, 1) == RLC_ERR, end);
+			TEST_ASSERT(cp_amore_ask(ls, ts[0], rs, v2, w2, u1, u2, r, e, (const gt_t *)tab, p, q, AGGS) == RLC_ERR, end);
 			g2_rand(q[0]);
 		} TEST_END;
 	} RLC_CATCH_ANY {
@@ -437,6 +458,9 @@ static int pdbat(void) {
 	gt_free(ts[AGGS]);
 	gt_free(g[AGGS]);
 	gt_free(f);
+	for (size_t i = 0; i < RLC_GT_TABLE; i++) {
+		gt_free(tab[i]);
+	}
 	return code;
 }
 

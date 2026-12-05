@@ -45,6 +45,16 @@
  */
 #define BND_TIME		70
 
+/**
+ * Length \varphi = ceil((\sigma - 1)/2) + \tau of the exponents in AMORE.
+ */
+#define AMORE_EXP		(RAND_DIST / 2 + BND_TIME)
+
+/**
+ * Length \varphi - \sigma of the blinding of the AMORE key in each execution.
+ */
+#define AMORE_BLD		(AMORE_EXP - RAND_DIST)
+
 /*============================================================================*/
 /* Public definitions                                                         */
 /*============================================================================*/
@@ -288,7 +298,7 @@ int cp_mvbat_ver(gt_t *rs, const gt_t *as, const gt_t *bs, const bn_t *b,
 	return result;
 }
 
-int cp_amore_gen(bn_t s, gt_t e) {
+int cp_amore_gen(bn_t s, gt_t e, gt_t *t) {
 	bn_t n;
 	int result = RLC_OK;
 
@@ -298,8 +308,10 @@ int cp_amore_gen(bn_t s, gt_t e) {
 		bn_new(n);
 		pc_get_ord(n);
 		bn_rand_mod(s, n);
-		/* The key is long-term, so exponentiate in constant time. */
+		/* The key is long-term, so exponentiate in constant time, and keep a
+		 * table of the generator for the blinding of each execution. */
 		gt_get_gen(e);
+		gt_exp_pre(t, e, AMORE_BLD);
 		gt_exp_sec(e, e, s);
 		gt_inv(e, e);
 	} RLC_CATCH_ANY {
@@ -310,11 +322,13 @@ int cp_amore_gen(bn_t s, gt_t e) {
 	return result;
 }
 
-int cp_amore_ask(bn_t *r, g1_t *c, g2_t x, g2_t d, g1_t u, g2_t v,
-		const bn_t s, const g1_t *p, const g2_t *q, size_t m) {
-	bn_t n, t, z, b, *o = NULL;
+int cp_amore_ask(bn_t *r, gt_t f, g1_t *c, g2_t x, g2_t d, g1_t u, g2_t v,
+		const bn_t s, const gt_t e, const gt_t *t, const g1_t *p,
+		const g2_t *q, size_t m) {
+	bn_t n, k, z, b, w, *o = NULL;
+	gt_t g;
 	int result = RLC_OK;
-	size_t eps = (RAND_DIST - 1)/2 + BND_TIME;
+	size_t eps = AMORE_EXP;
 
 	/* A single argument at infinity would put -[s]P in the request or let
 	 * the answer reveal e, so reject such arguments before using the key. */
@@ -335,36 +349,48 @@ int cp_amore_ask(bn_t *r, g1_t *c, g2_t x, g2_t d, g1_t u, g2_t v,
 		}
 	}
 
-	bn_null_all(n, t, z, b);
+	bn_null_all(n, k, z, b, w);
+	gt_null(g);
 
 	RLC_TRY {
-		bn_new_all(n, t, z, b);
+		bn_new_all(n, k, z, b, w);
+		gt_new(g);
 		for (size_t i = 0; m > 1 && i < m; i++) {
 			bn_new(o[i]);
 		}
 
 		pc_get_ord(n);
+		/* The key of this execution is s' = s - w for a fresh w of eps - sigma
+		 * bits, checked against f = e * g^w = e(G_1, G_2)^(-s'), as a key
+		 * shared by all executions lets the server take ratios of answers to
+		 * related inputs, whose exponents are short combinations of the r_i
+		 * that reveal e. The exponentiation does not depend on the inputs. */
+		bn_rand(w, RLC_POS, AMORE_BLD);
+		gt_exp_fix(g, t, w, AMORE_BLD);
+		gt_mul(f, e, g);
 		/* Sample r from Z_q* and compute U = [z]P. */
 		bn_rand_mod(z, n);
 		g1_mul_gen(u, z);
-		/* Compute V = [s/z]Q, blinding z as inversion takes variable time,
-		 * since z and s/z together reveal the long-term key s. */
+		/* Compute V = [s'/z]Q, blinding z as inversion takes variable time,
+		 * since z and s'/z together reveal the key s'. */
 		bn_rand_mod(b, n);
-		bn_mul(t, z, b);
-		bn_mod(t, t, n);
-		bn_mod_inv(t, t, n);
-		bn_mul(t, t, b);
-		bn_mod(t, t, n);
-		bn_mul(t, t, s);
-		bn_mod(t, t, n);
-		g2_mul_gen(v, t);
+		bn_mul(k, z, b);
+		bn_mod(k, k, n);
+		bn_mod_inv(k, k, n);
+		bn_mul(k, k, b);
+		bn_mod(k, k, n);
+		bn_add(b, s, n);
+		bn_sub(b, b, w);
+		bn_mul(k, k, b);
+		bn_mod(k, k, n);
+		g2_mul_gen(v, k);
 		/* The blinding factor is no longer needed, so b keeps the base of
 		 * the Frobenius decomposition that the server uses in G_T. */
 		ep_curve_frbase(b);
 
 		if (m == 1) {
 			g1_add(c[0], p[0], u);
-			g1_mul_sec(c[0], c[0], t);
+			g1_mul_sec(c[0], c[0], k);
 			g1_neg(c[0], c[0]);
 			if (ep_curve_is_pairf() == EP_BN || ep_curve_embed() <= 2) {
 				bn_rand(r[0], RLC_POS, eps);
@@ -414,7 +440,8 @@ int cp_amore_ask(bn_t *r, g1_t *c, g2_t x, g2_t d, g1_t u, g2_t v,
 		result = RLC_ERR;
 	}
 	RLC_FINALLY {
-		bn_free_all(n, t, z, b);
+		bn_free_all(n, k, z, b, w);
+		gt_free(g);
 		for (size_t i = 0; m > 1 && i < m; i++) {
 			bn_free(o[i]);
 		}
@@ -483,7 +510,7 @@ int cp_amore_ans(gt_t *gs, const g1_t *c, const g2_t x, const g2_t d,
 	return result;
 }
 
-int cp_amore_ver(gt_t *gs, const bn_t *r, const gt_t e, size_t m) {
+int cp_amore_ver(gt_t *gs, const bn_t *r, const gt_t f, size_t m) {
 	int ok, result = 0;
 	gt_t t, u;
 
@@ -501,7 +528,7 @@ int cp_amore_ver(gt_t *gs, const bn_t *r, const gt_t e, size_t m) {
 		/* The exponentiations share one chain of squarings. */
 		gt_exp_sim_lot(u, (const gt_t *)gs, r, m);
 		gt_mul(t, u, gs[m]);
-		ok &= (gt_cmp(t, e) == RLC_EQ);
+		ok &= (gt_cmp(t, f) == RLC_EQ);
 
 		if (!ok) {
 			for (size_t i = 0; i < m; i++) {

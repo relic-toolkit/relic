@@ -1728,28 +1728,35 @@ int cp_mvbat_ver(gt_t *rs, const gt_t *as, const gt_t *bs, const bn_t *b,
  *
  * @param[out] s			- the secret key for the pairing delegation.
  * @param[out] e			- the precomputed value e(G_1, G_2)^(-s).
+ * @param[out] t			- the precomputation table of RLC_GT_TABLE elements
+ *							  for blinding the key in each execution.
  * @return RLC_OK if no errors occurred, RLC_ERR otherwise.
  */
-int cp_amore_gen(bn_t s, gt_t e);
+int cp_amore_gen(bn_t s, gt_t e, gt_t *t);
 
 /**
  * Executes the client-side request for the AMORE batch pairing delegation
  * protocol.
  *
  * @param[out] r			- the m scalars for the protocol.
+ * @param[out] f			- the value e(G_1, G_2)^(-s') for the key s' of
+ *							  this execution, to verify its result.
  * @param[out] c			- the m points for the protocol.
  * @param[out] x			- the element in G_2 that cancels the masks.
  * @param[out] d			- the combination of G_2 elements.
  * @param[out] u			- the mask in G_1 for the pairing delegation.
  * @param[out] v			- the mask in G_2 for the pairing delegation.
  * @param[in] s				- the secret key for the pairing delegation.
+ * @param[in] e				- the precomputed value e(G_1, G_2)^(-s).
+ * @param[in] t				- the precomputation table from cp_amore_gen().
  * @param[in] p				- the first argument inputs for the pairings.
  * @param[in] q				- the second argument inputs for the pairings.
  * @param[in] m				- the number of pairings to compute.
  * @return RLC_OK if no errors occurred, RLC_ERR otherwise.
  */
-int cp_amore_ask(bn_t *r, g1_t *c, g2_t x, g2_t d, g1_t u, g2_t v,
-		const bn_t s, const g1_t *p, const g2_t *q, size_t m);
+int cp_amore_ask(bn_t *r, gt_t f, g1_t *c, g2_t x, g2_t d, g1_t u, g2_t v,
+		const bn_t s, const gt_t e, const gt_t *t, const g1_t *p,
+		const g2_t *q, size_t m);
 
 /**
  * Executes the server-side response for the AMORE batch pairing delegation
@@ -1773,11 +1780,11 @@ int cp_amore_ans(gt_t *gs, const g1_t *c, const g2_t x, const g2_t d,
  * @param[in,out] gs		- the m + 1 results returned by the server, with the
  *							  first m replaced by unity if verification fails.
  * @param[in] r				- the scalars for the batch protocol.
- * @param[in] e				- the precomputed value e(G_1, G_2)^(-s).
+ * @param[in] f				- the value e(G_1, G_2)^(-s') of this execution.
  * @param[in] m				- the number of pairings to compute.
  * @return a boolean value indicating if the computation is correct.
  */
-int cp_amore_ver(gt_t *gs, const bn_t *c, const gt_t e, size_t m);
+int cp_amore_ver(gt_t *gs, const bn_t *r, const gt_t f, size_t m);
 
 /**
  * Generates a master key for the SOKAKA identity-based non-interactive
