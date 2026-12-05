@@ -152,6 +152,11 @@
 #define RLC_G2_TABLE			RLC_CAT(RLC_CAT(RLC_, RLC_G2_UPPER), _TABLE)
 
 /**
+ * Represents a G_T precomputed table.
+ */
+#define RLC_GT_TABLE			(1 << RLC_DEPTH)
+
+/**
  * Indicates that the pairing supports a fixed argument of G_2, which the SS3
  * curves do, the curves with embedding degree 1 and 2 unless the Weil pairing
  * is computed, and the curves with quartic and sextic twists when the
@@ -1306,6 +1311,29 @@ void gt_exp_sim_lot(gt_t e, const gt_t *a, const bn_t *b, size_t m);
  * @param[in] b				- the integer exponent.
  */
 void gt_exp_gen(gt_t c, const bn_t b);
+
+/**
+ * Builds a precomputation table for exponentiating a fixed element from G_T
+ * by integers of up to l bits, with a comb of RLC_DEPTH teeth.
+ *
+ * @param[out] t			- the precomputation table of RLC_GT_TABLE elements.
+ * @param[in] a				- the element to exponentiate.
+ * @param[in] l				- the maximum length of the exponents in bits.
+ */
+void gt_exp_pre(gt_t *t, const gt_t a, size_t l);
+
+/**
+ * Exponentiates a fixed element from G_T by an integer, in variable time, with
+ * a precomputation table. Computes c = a^b, falling back to gt_exp() for
+ * exponents longer than the table supports. The table pays off for exponents
+ * much shorter than the group order.
+ *
+ * @param[out] c			- the result.
+ * @param[in] t				- the precomputation table from gt_exp_pre().
+ * @param[in] b				- the integer exponent.
+ * @param[in] l				- the length given to gt_exp_pre() in bits.
+ */
+void gt_exp_fix(gt_t c, const gt_t *t, const bn_t b, size_t l);
 
  /**
   * Returns the generator for the group G_T.

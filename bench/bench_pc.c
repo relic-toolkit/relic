@@ -668,7 +668,7 @@ static void util(void) {
 }
 
 static void arith(void) {
-	gt_t a, b, c;
+	gt_t a, b, c, t[RLC_GT_TABLE];
 	bn_t d, e, f;
 
 	gt_new(a);
@@ -677,6 +677,9 @@ static void arith(void) {
 	bn_new(d);
 	bn_new(e);
 	bn_new(f);
+	for (int i = 0; i < RLC_GT_TABLE; i++) {
+		gt_new(t[i]);
+	}
 
 	BENCH_RUN("gt_mul") {
 		gt_rand(a);
@@ -727,6 +730,22 @@ static void arith(void) {
 	}
 	BENCH_END;
 
+	BENCH_RUN("gt_exp_pre") {
+		gt_rand(a);
+		pc_get_ord(d);
+		BENCH_ADD(gt_exp_pre(t, a, bn_bits(d)));
+	}
+	BENCH_END;
+
+	BENCH_RUN("gt_exp_fix") {
+		gt_rand(a);
+		pc_get_ord(d);
+		gt_exp_pre(t, a, bn_bits(d));
+		bn_rand_mod(e, d);
+		BENCH_ADD(gt_exp_fix(c, (const gt_t *)t, e, bn_bits(d)));
+	}
+	BENCH_END;
+
 	BENCH_RUN("gt_exp_sim") {
 		gt_rand(a);
 		gt_rand(b);
@@ -760,6 +779,9 @@ static void arith(void) {
 	bn_free(d);
 	bn_free(e);
 	bn_free(f);
+	for (int i = 0; i < RLC_GT_TABLE; i++) {
+		gt_free(t[i]);
+	}
 }
 
 #define AGGS 	10

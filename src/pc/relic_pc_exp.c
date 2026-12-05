@@ -110,9 +110,9 @@ static void gt_psi(gt_t c, const gt_t a) {
 #endif
 
 /**
- * Size of a precomputation table using the double-table comb method.
+ * Size of the tables of odd powers in the window methods.
  */
-#define RLC_GT_TABLE		(1 << (RLC_WIDTH - 2))
+#define GT_EXP_TAB			(1 << (RLC_WIDTH - 2))
 
 #if FP_PRIME < 1536 && FP_PRIME != 544
 
@@ -134,7 +134,7 @@ static void gt_exp_gls_naf(gt_t e, const gt_t *a, const bn_t *b, size_t m,
 	int8_t *naf  = RLC_ALLOCA(int8_t, m * f * (RLC_FP_BITS + 1));
 	int8_t n0, *s = RLC_ALLOCA(int8_t, m * f);
 	int one = 1;
-	gt_t q, *t = RLC_ALLOCA(gt_t, m * f * RLC_GT_TABLE);
+	gt_t q, *t = RLC_ALLOCA(gt_t, m * f * GT_EXP_TAB);
 	bn_t n, u, *_b = RLC_ALLOCA(bn_t, m * f);
 	size_t *_l = RLC_ALLOCA(size_t, m * f);
 
@@ -157,7 +157,7 @@ static void gt_exp_gls_naf(gt_t e, const gt_t *a, const bn_t *b, size_t m,
 	for (size_t i = 0; i < m * f; i++) {
 		bn_null(_b[i]);
 	}
-	for (size_t i = 0; i < m * f * RLC_GT_TABLE; i++) {
+	for (size_t i = 0; i < m * f * GT_EXP_TAB; i++) {
 		gt_null(t[i]);
 	}
 
@@ -167,8 +167,8 @@ static void gt_exp_gls_naf(gt_t e, const gt_t *a, const bn_t *b, size_t m,
 		gt_new(q);
 		for (size_t i = 0; i < m * f; i++) {
 			bn_new(_b[i]);
-			for (size_t j = 0; j < RLC_GT_TABLE; j++) {
-				gt_new(t[i * RLC_GT_TABLE + j]);
+			for (size_t j = 0; j < GT_EXP_TAB; j++) {
+				gt_new(t[i * GT_EXP_TAB + j]);
 			}
 		}
 
@@ -204,7 +204,7 @@ static void gt_exp_gls_naf(gt_t e, const gt_t *a, const bn_t *b, size_t m,
 
 		/* Build a table of odd powers for each of the m * f subexponents. */
 		for (size_t k = 0; k < m; k++) {
-			gt_t *_t = t + k * f * RLC_GT_TABLE;
+			gt_t *_t = t + k * f * GT_EXP_TAB;
 			int8_t *_s = s + k * f;
 
 			if (ep_curve_is_pairf() == EP_K16 ||
@@ -212,23 +212,23 @@ static void gt_exp_gls_naf(gt_t e, const gt_t *a, const bn_t *b, size_t m,
 				/* The endomorphism is expensive, so apply it once per table. */
 				gt_copy(_t[0], a[k]);
 				for (size_t i = 1; i < f; i++) {
-					gt_psi(_t[i * RLC_GT_TABLE], _t[(i - 1) * RLC_GT_TABLE]);
+					gt_psi(_t[i * GT_EXP_TAB], _t[(i - 1) * GT_EXP_TAB]);
 				}
 				for (size_t i = 0; i < f; i++) {
-					gt_copy(q, _t[i * RLC_GT_TABLE]);
+					gt_copy(q, _t[i * GT_EXP_TAB]);
 					if (_s[i] == RLC_NEG) {
-						gt_inv(q, _t[i * RLC_GT_TABLE]);
+						gt_inv(q, _t[i * GT_EXP_TAB]);
 					}
 					if (w > 2) {
-						gt_sqr(_t[i * RLC_GT_TABLE], q);
-						gt_mul(_t[i * RLC_GT_TABLE + 1], _t[i * RLC_GT_TABLE], q);
-						for (size_t j = 2; j < RLC_GT_TABLE; j++) {
-							gt_mul(_t[i * RLC_GT_TABLE + j],
-									_t[i * RLC_GT_TABLE + j - 1],
-									_t[i * RLC_GT_TABLE]);
+						gt_sqr(_t[i * GT_EXP_TAB], q);
+						gt_mul(_t[i * GT_EXP_TAB + 1], _t[i * GT_EXP_TAB], q);
+						for (size_t j = 2; j < GT_EXP_TAB; j++) {
+							gt_mul(_t[i * GT_EXP_TAB + j],
+									_t[i * GT_EXP_TAB + j - 1],
+									_t[i * GT_EXP_TAB]);
 						}
 					}
-					gt_copy(_t[i * RLC_GT_TABLE], q);
+					gt_copy(_t[i * GT_EXP_TAB], q);
 				}
 			} else {
 				gt_copy(q, a[k]);
@@ -238,18 +238,18 @@ static void gt_exp_gls_naf(gt_t e, const gt_t *a, const bn_t *b, size_t m,
 				if (w > 2) {
 					gt_sqr(_t[0], q);
 					gt_mul(_t[1], _t[0], q);
-					for (size_t j = 2; j < RLC_GT_TABLE; j++) {
+					for (size_t j = 2; j < GT_EXP_TAB; j++) {
 						gt_mul(_t[j], _t[j - 1], _t[0]);
 					}
 				}
 				gt_copy(_t[0], q);
 				for (size_t i = 1; i < f; i++) {
 					for (size_t j = 0; j < ((size_t)1 << (w - 2)); j++) {
-						gt_psi(_t[i * RLC_GT_TABLE + j],
-								_t[(i - 1) * RLC_GT_TABLE + j]);
+						gt_psi(_t[i * GT_EXP_TAB + j],
+								_t[(i - 1) * GT_EXP_TAB + j]);
 						if (_s[i] != _s[i - 1]) {
-							gt_inv(_t[i * RLC_GT_TABLE + j],
-									_t[i * RLC_GT_TABLE + j]);
+							gt_inv(_t[i * GT_EXP_TAB + j],
+									_t[i * GT_EXP_TAB + j]);
 						}
 					}
 				}
@@ -268,17 +268,17 @@ static void gt_exp_gls_naf(gt_t e, const gt_t *a, const bn_t *b, size_t m,
 				n0 = naf[i * (RLC_FP_BITS + 1) + j];
 				if (n0 > 0) {
 					if (one) {
-						gt_copy(e, t[i * RLC_GT_TABLE + n0 / 2]);
+						gt_copy(e, t[i * GT_EXP_TAB + n0 / 2]);
 					} else {
-						gt_mul(e, e, t[i * RLC_GT_TABLE + n0 / 2]);
+						gt_mul(e, e, t[i * GT_EXP_TAB + n0 / 2]);
 					}
 					one = 0;
 				}
 				if (n0 < 0) {
 					if (one) {
-						gt_inv(e, t[i * RLC_GT_TABLE - n0 / 2]);
+						gt_inv(e, t[i * GT_EXP_TAB - n0 / 2]);
 					} else {
-						gt_inv(q, t[i * RLC_GT_TABLE - n0 / 2]);
+						gt_inv(q, t[i * GT_EXP_TAB - n0 / 2]);
 						gt_mul(e, e, q);
 					}
 					one = 0;
@@ -295,8 +295,8 @@ static void gt_exp_gls_naf(gt_t e, const gt_t *a, const bn_t *b, size_t m,
 		gt_free(q);
 		for (size_t i = 0; i < m * f; i++) {
 			bn_free(_b[i]);
-			for (size_t j = 0; j < RLC_GT_TABLE; j++) {
-				gt_free(t[i * RLC_GT_TABLE + j]);
+			for (size_t j = 0; j < GT_EXP_TAB; j++) {
+				gt_free(t[i * GT_EXP_TAB + j]);
 			}
 		}
 		RLC_FREE(naf);
@@ -585,7 +585,7 @@ static void gt_exp_reg_sac(gt_t c, const gt_t a, const bn_t b, size_t d,
 static void gt_exp_reg_gls(gt_t c, const gt_t a, const bn_t b, size_t f) {
 	int8_t c0, n0, *reg  = RLC_ALLOCA(int8_t, f * (RLC_FP_BITS + 1));
 	int8_t *e = RLC_ALLOCA(int8_t, f), *s = RLC_ALLOCA(int8_t, f);
-	gt_t q, w, *t = RLC_ALLOCA(gt_t, f * RLC_GT_TABLE);
+	gt_t q, w, *t = RLC_ALLOCA(gt_t, f * GT_EXP_TAB);
 	bn_t n, u, *_b = RLC_ALLOCA(bn_t, f);
 	size_t l, len, *_l = RLC_ALLOCA(size_t, f);
 
@@ -607,7 +607,7 @@ static void gt_exp_reg_gls(gt_t c, const gt_t a, const bn_t b, size_t f) {
 	for (size_t i = 0; i < f; i++) {
 		bn_null(_b[i]);
 	}
-	for (size_t i = 0; i < f * RLC_GT_TABLE; i++) {
+	for (size_t i = 0; i < f * GT_EXP_TAB; i++) {
 		gt_null(t[i]);
 	}
 
@@ -618,8 +618,8 @@ static void gt_exp_reg_gls(gt_t c, const gt_t a, const bn_t b, size_t f) {
 		gt_new(w);
 		for (size_t i = 0; i < f; i++) {
 			bn_new(_b[i]);
-			for (size_t j = 0; j < RLC_GT_TABLE; j++) {
-				gt_new(t[i * RLC_GT_TABLE + j]);
+			for (size_t j = 0; j < GT_EXP_TAB; j++) {
+				gt_new(t[i * GT_EXP_TAB + j]);
 			}
 		}
 
@@ -653,22 +653,22 @@ static void gt_exp_reg_gls(gt_t c, const gt_t a, const bn_t b, size_t f) {
 			l = RLC_MAX(l, _l[i]);
 			/* Apply Frobenius before flipping sign to build table. */
 			if (i > 0) {
-				gt_psi(t[i * RLC_GT_TABLE], t[(i - 1) * RLC_GT_TABLE]);
+				gt_psi(t[i * GT_EXP_TAB], t[(i - 1) * GT_EXP_TAB]);
 			}
 		}
 
 		for (size_t i = 0; i < f; i++) {
-			gt_inv(q, t[i * RLC_GT_TABLE]);
-			gt_copy_sec(q, t[i * RLC_GT_TABLE], s[i] == RLC_POS);
+			gt_inv(q, t[i * GT_EXP_TAB]);
+			gt_copy_sec(q, t[i * GT_EXP_TAB], s[i] == RLC_POS);
 			if (RLC_WIDTH > 2) {
-				gt_sqr(t[i * RLC_GT_TABLE], q);
-				gt_mul(t[i * RLC_GT_TABLE + 1], t[i * RLC_GT_TABLE], q);
-				for (size_t j = 2; j < RLC_GT_TABLE; j++) {
-					gt_mul(t[i * RLC_GT_TABLE + j], t[i * RLC_GT_TABLE + j - 1],
-							t[i * (RLC_GT_TABLE)]);
+				gt_sqr(t[i * GT_EXP_TAB], q);
+				gt_mul(t[i * GT_EXP_TAB + 1], t[i * GT_EXP_TAB], q);
+				for (size_t j = 2; j < GT_EXP_TAB; j++) {
+					gt_mul(t[i * GT_EXP_TAB + j], t[i * GT_EXP_TAB + j - 1],
+							t[i * (GT_EXP_TAB)]);
 				}
 			}
-			gt_copy(t[i * RLC_GT_TABLE], q);
+			gt_copy(t[i * GT_EXP_TAB], q);
 		}
 
 		/* The first digit initializes the accumulator, which depends only
@@ -683,8 +683,8 @@ static void gt_exp_reg_gls(gt_t c, const gt_t a, const bn_t b, size_t f) {
 				c0 = (n0 >> 7);
 				n0 = ((n0 ^ c0) - c0) >> 1;
 
-				for (size_t m = 0; m < RLC_GT_TABLE; m++) {
-					gt_copy_sec(w, t[i * RLC_GT_TABLE + m], m == (size_t)n0);
+				for (size_t m = 0; m < GT_EXP_TAB; m++) {
+					gt_copy_sec(w, t[i * GT_EXP_TAB + m], m == (size_t)n0);
 				}
 
 				gt_inv(q, w);
@@ -700,7 +700,7 @@ static void gt_exp_reg_gls(gt_t c, const gt_t a, const bn_t b, size_t f) {
 
 		for (size_t i = 0; i < f; i++) {
 			/* Tables are built with points already negated, so no need here. */
-			gt_inv(q, t[i * RLC_GT_TABLE]);
+			gt_inv(q, t[i * GT_EXP_TAB]);
 			gt_mul(q, c, q);
 			gt_copy_sec(c, q, e[i]);
 		}
@@ -715,8 +715,8 @@ static void gt_exp_reg_gls(gt_t c, const gt_t a, const bn_t b, size_t f) {
 		gt_free(w);
 		for (size_t i = 0; i < f; i++) {
 			bn_free(_b[i]);
-			for (size_t j = 0; j < RLC_GT_TABLE; j++) {
-				gt_free(t[i * RLC_GT_TABLE + j]);
+			for (size_t j = 0; j < GT_EXP_TAB; j++) {
+				gt_free(t[i * GT_EXP_TAB + j]);
 			}
 		}
 		RLC_FREE(reg);
@@ -1106,7 +1106,7 @@ void gt_exp_sim_lot(gt_t e, const gt_t *a, const bn_t *b, size_t m) {
 			/* Interleave as many elements as fit their tables in 1 MiB of
 			 * stack, and multiply the partial results. */
 			size_t f = ep_curve_frdim();
-			size_t c = (1 << 20) / (f * RLC_GT_TABLE * sizeof(gt_t));
+			size_t c = (1 << 20) / (f * GT_EXP_TAB * sizeof(gt_t));
 
 			c = RLC_MAX(c, 1);
 			gt_exp_gls_naf(e, a, b, RLC_MIN(c, m), f);
@@ -1146,5 +1146,61 @@ void gt_exp_gen(gt_t c, const bn_t b) {
 		RLC_THROW(ERR_CAUGHT);
 	} RLC_FINALLY {
 		gt_free(g);
+	}
+}
+
+void gt_exp_pre(gt_t *t, const gt_t a, size_t l) {
+	/* Lim-Lee comb: tooth j covers the bits j * d to (j + 1) * d - 1. */
+	size_t d = RLC_MAX(1, RLC_CEIL(l, RLC_DEPTH));
+
+	gt_set_unity(t[0]);
+	gt_copy(t[1], a);
+	/* Entry 2^j is a^(2^(j * d)). */
+	for (int j = 1; j < RLC_DEPTH; j++) {
+		gt_copy(t[1 << j], t[1 << (j - 1)]);
+		for (size_t i = 0; i < d; i++) {
+			gt_sqr(t[1 << j], t[1 << j]);
+		}
+	}
+	/* Every other entry is the product of the entries of its bits. */
+	for (int i = 3; i < RLC_GT_TABLE; i++) {
+		if (i & (i - 1)) {
+			gt_mul(t[i], t[i & (i - 1)], t[i & -i]);
+		}
+	}
+}
+
+void gt_exp_fix(gt_t c, const gt_t *t, const bn_t b, size_t l) {
+	size_t d = RLC_MAX(1, RLC_CEIL(l, RLC_DEPTH));
+	int k, one = 1;
+
+	if (bn_bits(b) > d * RLC_DEPTH) {
+		gt_exp(c, t[1], b);
+		return;
+	}
+
+	/* One column of the comb per squaring, from the top bit of each tooth. */
+	for (int i = (int)d - 1; i >= 0; i--) {
+		k = 0;
+		for (int j = 0; j < RLC_DEPTH; j++) {
+			k |= bn_get_bit(b, j * d + i) << j;
+		}
+		if (!one) {
+			gt_sqr(c, c);
+		}
+		if (k != 0) {
+			if (one) {
+				gt_copy(c, t[k]);
+			} else {
+				gt_mul(c, c, t[k]);
+			}
+			one = 0;
+		}
+	}
+	if (one) {
+		gt_set_unity(c);
+	}
+	if (bn_sign(b) == RLC_NEG) {
+		gt_inv(c, c);
 	}
 }

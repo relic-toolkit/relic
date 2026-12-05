@@ -3730,6 +3730,8 @@
 #undef gt_exp_sim
 #undef gt_exp_sim_lot
 #undef gt_exp_gen
+#undef gt_exp_pre
+#undef gt_exp_fix
 #undef gt_get_gen
 #undef gt_is_valid
 #undef gt_read_bin
@@ -3741,6 +3743,8 @@
 #define gt_exp_sim 	RLC_PREFIX(gt_exp_sim)
 #define gt_exp_sim_lot 	RLC_PREFIX(gt_exp_sim_lot)
 #define gt_exp_gen 	RLC_PREFIX(gt_exp_gen)
+#define gt_exp_pre 	RLC_PREFIX(gt_exp_pre)
+#define gt_exp_fix 	RLC_PREFIX(gt_exp_fix)
 #define gt_get_gen 	RLC_PREFIX(gt_get_gen)
 #define gt_is_valid 	RLC_PREFIX(gt_is_valid)
 #define gt_read_bin 	RLC_PREFIX(gt_read_bin)

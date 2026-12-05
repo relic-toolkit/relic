@@ -1555,12 +1555,15 @@ static int inversion(void) {
 
 int exponentiation(void) {
 	int code = RLC_ERR;
-	gt_t a, b, c, g[5];
+	gt_t a, b, c, g[5], t[RLC_GT_TABLE];
 	bn_t n, d, e, k[5];
 
 	for (int j = 0; j < 5; j++) {
 		gt_null(g[j]);
 		bn_null(k[j]);
+	}
+	for (int j = 0; j < RLC_GT_TABLE; j++) {
+		gt_null(t[j]);
 	}
 	gt_null(a);
 	gt_null(b);
@@ -1579,6 +1582,9 @@ int exponentiation(void) {
 		for (int j = 0; j < 5; j++) {
 			gt_new(g[j]);
 			bn_new(k[j]);
+		}
+		for (int j = 0; j < RLC_GT_TABLE; j++) {
+			gt_new(t[j]);
 		}
 
 		gt_get_gen(a);
@@ -1607,6 +1613,32 @@ int exponentiation(void) {
 			gt_exp_gen(c, d);
 			gt_inv(c, c);
 			TEST_ASSERT(gt_cmp(b, c) == RLC_EQ, end);
+		} TEST_END;
+
+		TEST_CASE("fixed exponentiation is correct") {
+			size_t l[] = { 1, 50, bn_bits(n) };
+			for (int j = 0; j < 3; j++) {
+				gt_rand(b);
+				gt_exp_pre(t, b, l[j]);
+				bn_zero(d);
+				gt_exp_fix(c, (const gt_t *)t, d, l[j]);
+				TEST_ASSERT(gt_is_unity(c), end);
+				bn_rand(d, RLC_POS, l[j]);
+				gt_exp_fix(c, (const gt_t *)t, d, l[j]);
+				gt_exp(a, b, d);
+				TEST_ASSERT(gt_cmp(a, c) == RLC_EQ, end);
+				bn_neg(d, d);
+				gt_exp_fix(c, (const gt_t *)t, d, l[j]);
+				gt_exp(a, b, d);
+				TEST_ASSERT(gt_cmp(a, c) == RLC_EQ, end);
+				/* Longer exponents fall back to the general method. */
+				bn_rand_mod(d, n);
+				bn_add(d, d, n);
+				gt_exp_fix(c, (const gt_t *)t, d, l[j]);
+				gt_exp(a, b, d);
+				TEST_ASSERT(gt_cmp(a, c) == RLC_EQ, end);
+			}
+			gt_get_gen(a);
 		} TEST_END;
 
 		TEST_CASE("random element has the right order") {
@@ -1718,6 +1750,9 @@ int exponentiation(void) {
 	for (int j = 0; j < 5; j++) {
 		gt_free(g[j]);
 		bn_free(k[j]);
+	}
+	for (int j = 0; j < RLC_GT_TABLE; j++) {
+		gt_free(t[j]);
 	}
 	gt_free(a);
 	gt_free(b);
