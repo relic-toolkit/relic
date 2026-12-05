@@ -1069,7 +1069,7 @@ static int mpss(void) {
 	int i, j, r, code = RLC_ERR;
 	bn_t m[2], n, u[2], v[2], ms[5][2], _v[5][2];
 	g1_t g, o, s[2];
-	uint8_t bin[2 * RLC_FP_BYTES + 1];
+	uint8_t bin[RLC_G1_BYTES];
 	g2_t h, x[2], y[2], _y[5][2];
 	gt_t e[2], f[2];
 	mt_t tri[3][2], btri[5][2];
@@ -1165,10 +1165,11 @@ static int mpss(void) {
 				bin[0] = 2;
 				bin[1] = 0;
 				r = RLC_ERR;
-				TEST_ERR(r = ep_read_bin(o, bin, g1_size_bin(g, 1)));
+				TEST_ERR(r = RLC_CAT(RLC_G1_LOWER, read_bin)(o, bin,
+						g1_size_bin(g, 1)));
 				err_get_code();
 				if (r == RLC_OK) {
-					ep_mul_basic(o, o, n);
+					RLC_CAT(RLC_G1_LOWER, mul_basic)(o, o, n);
 				} else {
 					g1_set_infty(o);
 				}
