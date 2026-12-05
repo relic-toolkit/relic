@@ -58,7 +58,7 @@
 /**
  * Cofactor c of the SS3 prime p = d + c * r, with r = d^4 - d^2 + 1.
  */
-#define STR_SS3_C	"10D3CCD80D53632AF7EBD0C10FFFBEFBF"
+#define STR_SS3_C	"FFFFFC00000020007EBD0C10FFFBEFBF"
 
 #elif FP_PRIME == 511
 /**
