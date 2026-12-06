@@ -36,6 +36,30 @@
 /*============================================================================*/
 
 /**
+ * Copies an element A of an extension field of degree N over a subfield to C if
+ * B is set, in constant time: in one pass over its digits when they are
+ * contiguous, as with automatic allocation, and coefficient by coefficient
+ * otherwise.
+ *
+ * @param[in] X			- the extension field prefix.
+ * @param[in] S			- the subfield prefix.
+ * @param[in] N			- the degree of the extension over the subfield.
+ * @param[out] C		- the result.
+ * @param[in] A			- the element to copy.
+ * @param[in] B			- the bit indicating whether to copy.
+ */
+#if RLC_ALLOC == RLC_AUTO
+#define TMPL_FPX_COPY_SEC(X, S, N, C, A, B)									\
+	dv_copy_sec((dig_t *)(C), (const dig_t *)(A),							\
+			sizeof(X##_t) / sizeof(dig_t), B)
+#else
+#define TMPL_FPX_COPY_SEC(X, S, N, C, A, B)									\
+	for (int i = 0; i < (N); i++) {											\
+		S##_copy_sec((C)[i], (A)[i], B);									\
+	}
+#endif
+
+/**
  * Defines a template for addition, subtraction, negation and doubling in an
  * extension field of degree N over a subfield.
  *
@@ -159,9 +183,7 @@
 	}																		\
 																			\
 	void X##_copy_sec(X##_t c, const X##_t a, dig_t bit) {					\
-		for (int i = 0; i < (N); i++) {										\
-			S##_copy_sec(c[i], a[i], bit);									\
-		}																	\
+		TMPL_FPX_COPY_SEC(X, S, N, c, a, bit);								\
 	}																		\
 																			\
 	void X##_zero(X##_t a) {												\
