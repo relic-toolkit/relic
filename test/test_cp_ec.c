@@ -952,6 +952,14 @@ static int ers(void) {
 				TEST_ASSERT(cp_ers_ver(td, ring, size, m, 5, pp) == 1, end);
 				TEST_ASSERT(cp_ers_ver(td, ring, size, m, 0, pp) == 0, end);
 			}
+			/* The point at infinity is not a key: anyone signs under it. */
+			bn_zero(sk[3]);
+			ec_set_infty(pk[3]);
+			TEST_ASSERT(cp_ers_sig(td, ring[0], m, 5, sk[3], pk[3],
+				pp) == RLC_OK, end);
+			TEST_ASSERT(cp_ers_ver(td, ring, 1, m, 5, pp) == 0, end);
+			/* Restore a distinct key for the next iteration. */
+			cp_ers_gen_key(sk[3], pk[3]);
 		} TEST_END;
 	}
 	RLC_CATCH_ANY {
@@ -1030,6 +1038,12 @@ static int smlers(void) {
 					sizeof(buf), ring[0]->h, pk, pk + 2, sk[1], 0) == RLC_OK,
 					end);
 			}
+			TEST_ASSERT(cp_smlers_ver(td, ring, 1, m, 5, pp) == 0, end);
+			/* The point at infinity is not a key: anyone signs under it. */
+			bn_zero(sk[3]);
+			ec_set_infty(pk[3]);
+			TEST_ASSERT(cp_smlers_sig(td, ring[0], m, 5, sk[3], pk[3],
+				pp) == RLC_OK, end);
 			TEST_ASSERT(cp_smlers_ver(td, ring, 1, m, 5, pp) == 0, end);
 			/* Restore distinct keys for the next iteration. */
 			for (int j = 1; j < 4; j++) {
@@ -1185,6 +1199,13 @@ static int etrs(void) {
 			TEST_ASSERT(cp_etrs_ver(1, td, y, 1, ring, 1, com, m, 5, pp) == 0, end);
 			size = 1;
 			TEST_ASSERT(cp_etrs_ext(td, y, 1, ring, &size, com, m, 5, pk[1]) == RLC_ERR, end);
+			/* The point at infinity is not a key: anyone signs under it, so
+			 * it would count towards the threshold for free. */
+			bn_zero(sk[3]);
+			ec_set_infty(pk[3]);
+			TEST_ASSERT(cp_etrs_sig(td, y, 4, ring[0], com, m, 5, sk[3],
+				pk[3], pp) == RLC_OK, end);
+			TEST_ASSERT(cp_etrs_ver(1, td, y, 4, ring, 1, com, m, 5, pp) == 0, end);
 			/* Restore distinct keys for the next iteration. */
 			cp_ers_gen_key(sk[3], pk[3]);
 		} TEST_END;
