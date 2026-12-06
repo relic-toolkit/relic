@@ -30,6 +30,7 @@
 
 #include "relic_pc.h"
 #include "relic_core.h"
+#include "relic_bn_low.h"
 
 /*============================================================================*/
 /* Private definitions                                                        */
@@ -113,6 +114,156 @@ static void gt_psi(gt_t c, const gt_t a) {
  * Size of the tables of odd powers in the window methods.
  */
 #define GT_EXP_TAB			(1 << (RLC_WIDTH - 2))
+
+/**
+ * Number of tables of the signed comb that exponentiates a fixed element of
+ * G_T, each of 2^(RLC_DEPTH - 1) elements, for RLC_GT_TABLE elements in all.
+ */
+#define GT_FIX_TABS			2
+
+/**
+ * Recodes an odd integer of at most d * RLC_DEPTH - 1 bits for a signed comb
+ * of RLC_DEPTH teeth and d columns (the modified LSB-set representation), in
+ * constant time: column j has the sign s_j (1 if negative) and the index x_j
+ * of RLC_DEPTH - 1 bits, the other digits of the column being 0 or s_j.
+ *
+ * @param[out] s			- the signs of the columns.
+ * @param[out] x			- the indices of the columns.
+ * @param[in] k				- the odd integer.
+ * @param[in] d				- the number of columns.
+ */
+static void gt_rec_cmb(uint8_t *s, uint8_t *x, const bn_t k, size_t d) {
+	size_t n = RLC_CEIL(d * RLC_DEPTH + 1, RLC_DIG);
+	dig_t c, *t = RLC_ALLOCA(dig_t, n);
+
+	if (t == NULL) {
+		RLC_THROW(ERR_NO_MEMORY);
+		return;
+	}
+
+	bn_write_raw(t, n, k);
+	/* The first row is all ones in absolute value: the bit above each digit
+	 * gives its sign, with the top digit positive. */
+	bn_rsh1_low(t, t, n);
+	for (size_t j = 0; j < d - 1; j++) {
+		s[j] = 1 - (t[0] & 1);
+		bn_rsh1_low(t, t, n);
+	}
+	s[d - 1] = 0;
+	for (size_t j = 0; j < d; j++) {
+		x[j] = 0;
+	}
+	/* Each other digit is 0 or the sign of its column, and a negative one
+	 * borrows from the rest, as floor(k / 2) + 1. */
+	for (size_t m = 1; m < RLC_DEPTH; m++) {
+		for (size_t j = 0; j < d; j++) {
+			c = t[0] & 1;
+			x[j] |= c << (m - 1);
+			bn_rsh1_low(t, t, n);
+			c &= s[j];
+			for (size_t i = 0; i < n; i++) {
+				t[i] += c;
+				c = (t[i] < c);
+			}
+		}
+	}
+	RLC_FREE(t);
+}
+
+/**
+ * Exponentiates a fixed element from G_T by an integer of at most l bits with
+ * the signed comb of gt_exp_pre(), in constant time if sec is set.
+ *
+ * @param[out] c			- the result.
+ * @param[in] t				- the precomputation table.
+ * @param[in] b				- the integer exponent.
+ * @param[in] l				- the length given to gt_exp_pre() in bits.
+ * @param[in] sec			- the flag for constant time.
+ */
+static void gt_exp_cmb(gt_t c, const gt_t *t, const bn_t b, size_t l,
+		int sec) {
+	size_t e = RLC_CEIL(l + 1, RLC_DEPTH * GT_FIX_TABS), d = e * GT_FIX_TABS;
+	size_t h = 1 << (RLC_DEPTH - 1), j;
+	uint8_t *s = RLC_ALLOCA(uint8_t, d), *x = RLC_ALLOCA(uint8_t, d), ev, ng;
+	gt_t u, q;
+	bn_t k;
+
+	if (s == NULL || x == NULL) {
+		RLC_FREE(s);
+		RLC_FREE(x);
+		RLC_THROW(ERR_NO_MEMORY);
+		return;
+	}
+
+	gt_null(u);
+	gt_null(q);
+	bn_null(k);
+
+	RLC_TRY {
+		gt_new(u);
+		gt_new(q);
+		bn_new(k);
+
+		/* An even exponent is made odd by adding one, corrected at the end
+		 * by the inverse of the base, which is the first entry. */
+		bn_abs(k, b);
+		ng = (bn_sign(b) == RLC_NEG);
+		ev = bn_is_even(k);
+		k->dp[0] |= ev;
+		gt_rec_cmb(s, x, k, d);
+
+		/* Column q * e + i of table q, one squaring per i. */
+		for (int i = (int)e - 1; i >= 0; i--) {
+			if (i != (int)e - 1) {
+				gt_sqr(c, c);
+			}
+			for (size_t r = 0; r < GT_FIX_TABS; r++) {
+				j = r * e + i;
+				if (sec) {
+					for (size_t m = 0; m < h; m++) {
+						gt_copy_sec(u, t[r * h + m], m == x[j]);
+					}
+					gt_inv(q, u);
+					gt_copy_sec(u, q, s[j]);
+				} else {
+					gt_copy(u, t[r * h + x[j]]);
+					if (s[j]) {
+						gt_inv(u, u);
+					}
+				}
+				if (i == (int)e - 1 && r == 0) {
+					gt_copy(c, u);
+				} else {
+					gt_mul(c, c, u);
+				}
+			}
+		}
+
+		gt_inv(q, t[0]);
+		if (sec) {
+			gt_set_unity(u);
+			gt_copy_sec(u, q, ev);
+			gt_mul(c, c, u);
+			gt_inv(q, c);
+			gt_copy_sec(c, q, ng);
+		} else {
+			if (ev) {
+				gt_mul(c, c, q);
+			}
+			if (ng) {
+				gt_inv(c, c);
+			}
+		}
+	} RLC_CATCH_ANY {
+		RLC_THROW(ERR_CAUGHT);
+	} RLC_FINALLY {
+		gt_free(u);
+		gt_free(q);
+		bn_free(k);
+		RLC_FREE(s);
+		RLC_FREE(x);
+	}
+}
 
 #if FP_PRIME < 1536 && FP_PRIME != 544
 
@@ -1150,57 +1301,61 @@ void gt_exp_gen(gt_t c, const bn_t b) {
 }
 
 void gt_exp_pre(gt_t *t, const gt_t a, size_t l) {
-	/* Lim-Lee comb: tooth j covers the bits j * d to (j + 1) * d - 1. */
-	size_t d = RLC_MAX(1, RLC_CEIL(l, RLC_DEPTH));
+	size_t e = RLC_CEIL(l + 1, RLC_DEPTH * GT_FIX_TABS);
+	size_t h = 1 << (RLC_DEPTH - 1), m;
+	gt_t p[GT_FIX_TABS * RLC_DEPTH];
 
-	gt_set_unity(t[0]);
-	gt_copy(t[1], a);
-	/* Entry 2^j is a^(2^(j * d)). */
-	for (int j = 1; j < RLC_DEPTH; j++) {
-		gt_copy(t[1 << j], t[1 << (j - 1)]);
-		for (size_t i = 0; i < d; i++) {
-			gt_sqr(t[1 << j], t[1 << j]);
-		}
+	for (size_t i = 0; i < GT_FIX_TABS * RLC_DEPTH; i++) {
+		gt_null(p[i]);
 	}
-	/* Every other entry is the product of the entries of its bits. */
-	for (int i = 3; i < RLC_GT_TABLE; i++) {
-		if (i & (i - 1)) {
-			gt_mul(t[i], t[i & (i - 1)], t[i & -i]);
+
+	RLC_TRY {
+		for (size_t i = 0; i < GT_FIX_TABS * RLC_DEPTH; i++) {
+			gt_new(p[i]);
+		}
+
+		/* Table q holds b^(1 + sum x_m 2^(m d)) for b = a^(2^(q e)), and
+		 * d = GT_FIX_TABS * e, so all the powers are p_k = a^(2^(k e)) of a
+		 * single chain, with b^(2^(m d)) = p_(q + GT_FIX_TABS * m). */
+		gt_copy(p[0], a);
+		for (size_t i = 1; i < GT_FIX_TABS * RLC_DEPTH; i++) {
+			gt_copy(p[i], p[i - 1]);
+			for (size_t j = 0; j < e; j++) {
+				gt_sqr(p[i], p[i]);
+			}
+		}
+		for (size_t q = 0; q < GT_FIX_TABS; q++) {
+			gt_copy(t[q * h], p[q]);
+			for (size_t x = 1; x < h; x++) {
+				m = 1;
+				while (((x >> (m - 1)) & 1) == 0) {
+					m++;
+				}
+				gt_mul(t[q * h + x], t[q * h + (x & (x - 1))],
+						p[q + GT_FIX_TABS * m]);
+			}
+		}
+	} RLC_CATCH_ANY {
+		RLC_THROW(ERR_CAUGHT);
+	} RLC_FINALLY {
+		for (size_t i = 0; i < GT_FIX_TABS * RLC_DEPTH; i++) {
+			gt_free(p[i]);
 		}
 	}
 }
 
 void gt_exp_fix(gt_t c, const gt_t *t, const bn_t b, size_t l) {
-	size_t d = RLC_MAX(1, RLC_CEIL(l, RLC_DEPTH));
-	int k, one = 1;
-
-	if (bn_bits(b) > d * RLC_DEPTH) {
-		gt_exp(c, t[1], b);
+	if (bn_bits(b) > l) {
+		gt_exp(c, t[0], b);
 		return;
 	}
+	gt_exp_cmb(c, t, b, l, 0);
+}
 
-	/* One column of the comb per squaring, from the top bit of each tooth. */
-	for (int i = (int)d - 1; i >= 0; i--) {
-		k = 0;
-		for (int j = 0; j < RLC_DEPTH; j++) {
-			k |= bn_get_bit(b, j * d + i) << j;
-		}
-		if (!one) {
-			gt_sqr(c, c);
-		}
-		if (k != 0) {
-			if (one) {
-				gt_copy(c, t[k]);
-			} else {
-				gt_mul(c, c, t[k]);
-			}
-			one = 0;
-		}
+void gt_exp_fix_sec(gt_t c, const gt_t *t, const bn_t b, size_t l) {
+	if (bn_bits(b) > l) {
+		gt_exp_sec(c, t[0], b);
+		return;
 	}
-	if (one) {
-		gt_set_unity(c);
-	}
-	if (bn_sign(b) == RLC_NEG) {
-		gt_inv(c, c);
-	}
+	gt_exp_cmb(c, t, b, l, 1);
 }

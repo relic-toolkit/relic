@@ -1616,26 +1616,37 @@ int exponentiation(void) {
 		} TEST_END;
 
 		TEST_CASE("fixed exponentiation is correct") {
-			size_t l[] = { 1, 50, bn_bits(n) };
-			for (int j = 0; j < 3; j++) {
+			size_t l[] = { 1, 2, 50, bn_bits(n) };
+			for (int j = 0; j < 4; j++) {
 				gt_rand(b);
 				gt_exp_pre(t, b, l[j]);
 				bn_zero(d);
 				gt_exp_fix(c, (const gt_t *)t, d, l[j]);
 				TEST_ASSERT(gt_is_unity(c), end);
-				bn_rand(d, RLC_POS, l[j]);
-				gt_exp_fix(c, (const gt_t *)t, d, l[j]);
-				gt_exp(a, b, d);
-				TEST_ASSERT(gt_cmp(a, c) == RLC_EQ, end);
-				bn_neg(d, d);
-				gt_exp_fix(c, (const gt_t *)t, d, l[j]);
-				gt_exp(a, b, d);
-				TEST_ASSERT(gt_cmp(a, c) == RLC_EQ, end);
-				/* Longer exponents fall back to the general method. */
+				gt_exp_fix_sec(c, (const gt_t *)t, d, l[j]);
+				TEST_ASSERT(gt_is_unity(c), end);
+				for (int m = 0; m < 4; m++) {
+					/* Both parities and both signs. */
+					bn_rand(d, RLC_POS, l[j]);
+					if (m & 1) {
+						bn_set_bit(d, 0, bn_get_bit(d, 0) ^ 1);
+					}
+					if (m & 2) {
+						bn_neg(d, d);
+					}
+					gt_exp(a, b, d);
+					gt_exp_fix(c, (const gt_t *)t, d, l[j]);
+					TEST_ASSERT(gt_cmp(a, c) == RLC_EQ, end);
+					gt_exp_fix_sec(c, (const gt_t *)t, d, l[j]);
+					TEST_ASSERT(gt_cmp(a, c) == RLC_EQ, end);
+				}
+				/* Longer exponents fall back to the general methods. */
 				bn_rand_mod(d, n);
 				bn_add(d, d, n);
-				gt_exp_fix(c, (const gt_t *)t, d, l[j]);
 				gt_exp(a, b, d);
+				gt_exp_fix(c, (const gt_t *)t, d, l[j]);
+				TEST_ASSERT(gt_cmp(a, c) == RLC_EQ, end);
+				gt_exp_fix_sec(c, (const gt_t *)t, d, l[j]);
 				TEST_ASSERT(gt_cmp(a, c) == RLC_EQ, end);
 			}
 			gt_get_gen(a);

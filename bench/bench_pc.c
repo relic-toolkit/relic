@@ -746,6 +746,15 @@ static void arith(void) {
 	}
 	BENCH_END;
 
+	BENCH_RUN("gt_exp_fix_sec") {
+		gt_rand(a);
+		pc_get_ord(d);
+		gt_exp_pre(t, a, bn_bits(d));
+		bn_rand_mod(e, d);
+		BENCH_ADD(gt_exp_fix_sec(c, (const gt_t *)t, e, bn_bits(d)));
+	}
+	BENCH_END;
+
 	BENCH_RUN("gt_exp_sim") {
 		gt_rand(a);
 		gt_rand(b);
