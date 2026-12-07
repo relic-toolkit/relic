@@ -100,6 +100,19 @@
 #define FP_CUB_I3		((uint64_t)0xAAAAAAAAAAAAAAAB)
 
 /**
+ * Inverse of 9 modulo 2^64.
+ */
+#define FP_CUB_I9		((uint64_t)0x8E38E38E38E38E39)
+
+/**
+ * Table of what an iteration does for g = x + y * w, 4 bits per index 4 * c(x)
+ * + c(y), with c the top two bits of a coordinate times 3^-1 modulo 2^64: bit 0
+ * if 1 - w divides g, and otherwise the unit u = (+/-) w^-j that makes g
+ * primary, with bit 1 for j = 1, bit 2 for j = 2 and bit 3 for the sign -1.
+ */
+#define FP_CUB_TAB4		((uint64_t)0x1a21841801c01a21)
+
+/**
  * Computes c = (s0 * f0 + s1 * f1 + s2 * g0 + s3 * g1) / d for the coordinates
  * f0, f1, g0, g1 in w of len digits in two's complement, signed digits s_i and
  * an odd digit d dividing the combination, in one pass from the lowest digit:
@@ -191,38 +204,54 @@ static inline void smb3_apply(dig_t c[4][FP_CUB_DIGS],
 }
 
 /**
+ * Computes the powers 2^(RLC_DIG * (j + 1)) mod FP_CUB_JM for j < len, which
+ * smb3_modj() takes, each from the previous one by a Montgomery reduction of
+ * its product with FP_CUB_JR2.
+ *
+ * @param[out] p			- the powers.
+ * @param[in] len			- the number of digits.
+ */
+static inline void smb3_pows(dig_t *p, size_t len) {
+	const dig_t m = FP_CUB_JM;
+	dig_t h, l, t, s;
+
+	p[0] = FP_CUB_JR1;
+	for (size_t j = 1; j < len; j++) {
+		RLC_MUL_DIG(h, l, p[j - 1], FP_CUB_JR2);
+		RLC_MUL_DIG(t, s, RLC_MLO_DIG(l, FP_CUB_JMI), m);
+		(void)s;
+		p[j] = h + t + (l != 0) - m;
+		p[j] += m & (dig_t)((dis_t)p[j] >> (RLC_DIG - 1));
+	}
+}
+
+/**
  * Reduces an integer of len digits in two's complement modulo FP_CUB_JM by
- * Montgomery reduction of each digit a_j times 2^(RLC_DIG * (j + 1)), a power
- * that the reduction of its product with FP_CUB_JR2 updates.
+ * Montgomery reduction of each digit a_j times p_j = 2^(RLC_DIG * (j + 1)).
  *
  * @param[in] a				- the integer.
+ * @param[in] p				- the powers, from smb3_pows().
  * @param[in] len			- the number of digits.
  * @return the residue.
  */
-static inline dig_t smb3_modj(const dig_t *a, size_t len) {
+static inline dig_t smb3_modj(const dig_t *a, const dig_t *p, size_t len) {
 	const dig_t m = FP_CUB_JM;
-	dig_t r = 0, p = FP_CUB_JR1, q = 0, h, l, t, s;
+	dig_t r = 0, h, l, t, s;
 
 	for (size_t j = 0; j < len; j++) {
 		/* Corrections masked by the sign of the difference, as compilers may
 		 * turn comparisons into branches. */
-		RLC_MUL_DIG(h, l, a[j], p);
+		RLC_MUL_DIG(h, l, a[j], p[j]);
 		RLC_MUL_DIG(t, s, RLC_MLO_DIG(l, FP_CUB_JMI), m);
 		(void)s;
 		t += h + (l != 0) - m;
 		t += m & (dig_t)((dis_t)t >> (RLC_DIG - 1));
 		r += t - m;
 		r += m & (dig_t)((dis_t)r >> (RLC_DIG - 1));
-		/* The next power, p * 2^RLC_DIG mod m. */
-		q = p;
-		RLC_MUL_DIG(h, l, p, FP_CUB_JR2);
-		RLC_MUL_DIG(t, s, RLC_MLO_DIG(l, FP_CUB_JMI), m);
-		p = h + t + (l != 0) - m;
-		p += m & (dig_t)((dis_t)p >> (RLC_DIG - 1));
 	}
-	/* A negative integer is its digits minus 2^(RLC_DIG * len) = q mod m;
-	 * no division, as some processors divide in variable time. */
-	r += (m - q) & -(a[len - 1] >> (RLC_DIG - 1));
+	/* A negative integer is its digits minus 2^(RLC_DIG * len) = p_(len - 1)
+	 * mod m; no division, as some processors divide in variable time. */
+	r += (m - p[len - 1]) & -(a[len - 1] >> (RLC_DIG - 1));
 	r -= m;
 	r += m & (dig_t)((dis_t)r >> (RLC_DIG - 1));
 	return r;
@@ -277,6 +306,20 @@ static int64_t smb3_c3(uint64_t a) {
 }
 
 /**
+ * Returns the residue modulo 3 of a signed integer a below 2^62 in absolute
+ * value, negated and up to a multiple of 3, from t = a * 3^-1 mod 2^64: t is
+ * within 2^64 / 12 of 0, 2^64 * 2 / 3 or 2^64 / 3 for a = 0, 1 or 2 mod 3, so its
+ * top two bits are 0 or 3, 2 or 1. This needs no division nor high
+ * multiplication, so it takes constant time on any processor.
+ *
+ * @param[in] t				- the integer times the inverse of 3.
+ * @return -a mod 3, in {0, 1, 2, 3}.
+ */
+static inline int64_t smb3_n3(uint64_t t) {
+	return (int64_t)(t >> 62);
+}
+
+/**
  * Runs len <= FP_CUB_JK / 2 combined iterations on the residues of f and g in
  * constant time, with the rows (A, B) and (C, D) over Z[w] such that (-3w)^len
  * * (f', g') = (A f + B g, C f + D g). An iteration divides g by 1 - w if it
@@ -286,93 +329,109 @@ static int64_t smb3_c3(uint64_t a) {
  * in pairs of 32 bits; f and g do not grow, so theirs stay below 2 * FP_CUB_JM
  * / sqrt(3).
  *
+ * g is kept as g / 3 = g * 3^-1 mod 2^64, whose top bits give -g mod 3 with no
+ * multiplication on the critical path. The unit u = (+/-) w^-j is applied as a
+ * masked rotation of the coordinates, and (u * g - f) / (1 - w)^2 as a single
+ * exact division by 3, as (1 - w)^2 = -3w. The doubled delta and the negated
+ * exponent share a word, with the exponent in the low 32 bits.
+ *
  * @param[out] r			- the rows A, B, C and D, as coordinate pairs.
  * @param[in,out] f			- the residues of f.
  * @param[in,out] g			- the residues of g.
- * @param[in,out] mk		- m and k modulo 3, for f = (3m - 1) + 3k * w.
+ * @param[in,out] m			- -m mod 3 (up to 3), for f = (3m - 1) + 3k * w.
  * @param[in,out] d			- the doubled delta.
  * @param[in,out] e			- the exponent of the symbol.
  * @param[in] len			- the number of iterations.
  */
 static void smb3_jhalf(int64_t r[4][2], uint64_t f[2], uint64_t g[2],
-		int64_t mk[2], int64_t *d, int64_t *e, int len) {
+		int64_t *m, int64_t *d, int64_t *e, int len) {
 	/* Values in two's complement modulo 2^64, where exact divisions by 3 are
 	 * multiplications by its inverse, and the results of inexact ones are
-	 * never selected; the masks are signed, and so are delta and m, k. */
-	const uint64_t i3 = FP_CUB_I3;
-	uint64_t f0 = f[0], f1 = f[1], g0 = g[0], g1 = g[1], h0, h1, q0, q1;
-	int64_t m = mk[0], k = mk[1], tab, dv, sw, ua, ub, j, mu, ku;
+	 * never selected; the masks are all ones or zero. */
+	const uint64_t i3 = FP_CUB_I3, i9 = FP_CUB_I9;
+	uint64_t f0 = f[0], f1 = f[1], g0 = g[0] * i3, g1 = g[1] * i3;
+	uint64_t nib, dv, r1, r2, sg, sw, j, ug0, ug1, h0, h1, mm = (uint64_t)*m;
+	/* 2 * delta in the high half and the negated exponent in the low one,
+	 * which stays below 2^32 and so never borrows from the high half. */
+	uint64_t de = (uint64_t)*d << 32;
 	/* The rows as packed coordinates, starting from the identity:
 	 * p = ((A.x, B.x), (A.y, B.y), (C.x, D.x), (C.y, D.y)). */
-	uint64_t p[4] = { 1, 0, (uint64_t)1 << 32, 0 }, tx, ty, ux, uy;
-	/* Local copies, which stay in registers. */
-	int64_t dl = *d, el = *e;
+	uint64_t p0 = 1, p1 = 0, p2 = (uint64_t)1 << 32, p3 = 0, tx, ty, ux, uy;
 
 	for (; len > 0; len--) {
-		/* What to do from g mod 3, with u = 1 for a division. A shift by a
-		 * secret amount takes constant time. */
-		tab = (int64_t)((FP_CUB_TAB >> (7 * (3 * smb3_c3(g0) +
-				smb3_c3(g1)))) & 127);
-		dv = -(tab & 1);
-		j = (tab >> 1) & 3;
-		ua = ((tab >> 3) & 3) - 1;
-		ub = (tab >> 5) - 1;
-		sw = ~dv & -(int64_t)(dl > 0);
-		/* u * g = (a x - b y) + (a y + b (x - y)) w for g = x + y w and
-		 * u = a + b w, and u * (C, D) on the packed row. */
-		tx = ua * g0 - ub * g1;
-		g1 = ua * g1 + ub * (g0 - g1);
-		g0 = tx;
-		tx = ua * p[2] - ub * p[3];
-		ty = ua * p[3] + ub * (p[2] - p[3]);
-		mu = smb3_c3((g0 + 1) * i3);
-		ku = smb3_c3(g1 * i3);
-		/* The exponent, modulo 3: 2m for a division, or j(m + k) for the
-		 * unit and 4m = m for (1 - w)^2, with the m of u * g after a swap. */
-		el += (2 * m & dv) | ((j * (m + k) + m + ((mu - m) & sw)) & ~dv);
+		/* -k mod 3, for f = (3m - 1) + 3k * w. */
+		uint64_t kk = (uint64_t)smb3_n3(f1 * i9);
+		/* What to do from -g mod 3, read from the top bits of g / 3: bit 0
+		 * if 1 - w divides g, and otherwise the unit u = (+/-) w^-j that makes
+		 * g primary, bit 1 for j = 1, bit 2 for j = 2 and bit 3 for the sign.
+		 * A shift by a secret amount takes constant time. */
+		nib = (FP_CUB_TAB4 >> ((g0 >> 62 << 4) | (g1 >> 62 << 2))) & 15;
+		dv = -(nib & 1);
+		r1 = -((nib >> 1) & 1);
+		r2 = -((nib >> 2) & 1);
+		sg = -((nib >> 3) & 1);
+		j = (r1 & 1) + (r2 & 2);
+		/* Swap if there is no division and delta > 0, as 2 * delta is odd. */
+		sw = ~dv & (uint64_t)((int64_t)(((uint64_t)1 << 32) - 1 - de) >> 63);
+		/* u * g, with w^2 (x + y w) = (y - x) - x w for j = 1 and
+		 * w (x + y w) = -y + (x - y) w for j = 2, then the sign. */
+		ug0 = g0 ^ ((g0 ^ (g1 - g0)) & r1) ^ ((g0 ^ -g1) & r2);
+		ug1 = g1 ^ ((g1 ^ -g0) & r1) ^ ((g1 ^ (g0 - g1)) & r2);
+		ug0 = 3 * ((ug0 ^ sg) - sg);
+		ug1 = 3 * ((ug1 ^ sg) - sg);
+		/* The same on the packed row (C, D). */
+		tx = p2 ^ ((p2 ^ (p3 - p2)) & r1) ^ ((p2 ^ -p3) & r2);
+		ty = p3 ^ ((p3 ^ -p2) & r1) ^ ((p3 ^ (p2 - p3)) & r2);
+		tx = (tx ^ sg) - sg;
+		ty = (ty ^ sg) - sg;
+		/* The negated exponent: 2m for a division, or j(m + k) for the unit
+		 * and m of the new f for (1 - w)^2, below. */
+		de += (2 * mm & dv) | (j * (mm + kk) & ~dv);
 		/* The new delta: d + 2, d + 4, or 4 - d after a swap. */
-		dl += 4 - (2 * dl & sw) - (2 & dv);
-		/* The new f and g: g / (1 - w), or (u * g - f) / (1 - w)^2. */
-		h0 = g0 - (f0 & ~dv);
-		h1 = g1 - (f1 & ~dv);
-		q0 = (2 * h0 - h1) * i3;
-		q1 = (h0 + h1) * i3;
-		h0 = (2 * q0 - q1) * i3;
-		h1 = (q0 + q1) * i3;
-		f0 += (g0 - f0) & sw;
-		f1 += (g1 - f1) & sw;
-		m += (mu - m) & sw;
-		k += (ku - k) & sw;
-		g0 = h0 ^ ((h0 ^ q0) & dv);
-		g1 = h1 ^ ((h1 ^ q1) & dv);
+		de += ((uint64_t)4 << 32) - (((uint64_t)((int64_t)de >> 32) << 33) & sw)
+				- (((uint64_t)2 << 32) & dv);
+		/* h = g for a division, or u * g - f; then g / (1 - w) =
+		 * ((2x - y) + (x + y) w) / 3 or h / (1 - w)^2 = ((x - y) + x w) / 3,
+		 * stored divided by 3. */
+		h0 = ug0 - (f0 & ~dv);
+		h1 = ug1 - (f1 & ~dv);
+		g0 = (h0 - h1 + (h0 & dv)) * i9;
+		g1 = (h0 + (h1 & dv)) * i9;
+		f0 += (ug0 - f0) & sw;
+		f1 += (ug1 - f1) & sw;
+		mm = (uint64_t)smb3_n3((f0 + 1) * i9);
+		de += mm & ~dv;
 		/* The rows, over a denominator times (1 - w)^2 = -3w per iteration:
 		 * that of f is (A, B), or u * (C, D) after a swap, times (1 - w)^2,
 		 * and that of g is u * (C, D) - (A, B), or (C, D) times 1 - w for a
 		 * division. */
-		ux = tx - p[0];
-		uy = ty - p[1];
-		p[0] += ux & sw;
-		p[1] += uy & sw;
-		tx = 3 * p[1];
-		p[1] = 3 * (p[1] - p[0]);
-		p[0] = tx;
-		tx = ux ^ ((ux ^ (p[2] + p[3])) & dv);
-		p[3] = uy ^ ((uy ^ (2 * p[3] - p[2])) & dv);
-		p[2] = tx;
+		ux = tx - p0;
+		uy = ty - p1;
+		p0 += ux & sw;
+		p1 += uy & sw;
+		tx = 3 * p1;
+		p1 = 3 * (p1 - p0);
+		p0 = tx;
+		tx = ux ^ ((ux ^ (p2 + p3)) & dv);
+		p3 = uy ^ ((uy ^ (2 * p3 - p2)) & dv);
+		p2 = tx;
 	}
 	f[0] = f0;
 	f[1] = f1;
-	g[0] = g0;
-	g[1] = g1;
-	mk[0] = m;
-	mk[1] = k;
-	*d = dl;
-	*e = el;
+	g[0] = 3 * g0;
+	g[1] = 3 * g1;
+	*m = (int64_t)mm;
+	*d = (int64_t)de >> 32;
+	/* The exponent is the negation of the low half, 2 * it modulo 3. */
+	*e += 2 * (int64_t)(de & 0xFFFFFFFF);
 	/* Unpack the signed entries, the high one with the borrow of the low one,
 	 * into the rows (A, B) and (C, D). */
-	for (int i = 0; i < 4; i++) {
-		r[i & 2][i & 1] = (int64_t)(p[i] << 32) >> 32;
-		r[(i & 2) + 1][i & 1] = (int64_t)(p[i] - (uint64_t)r[i & 2][i & 1]) >> 32;
+	{
+		uint64_t p[4] = { p0, p1, p2, p3 };
+		for (int i = 0; i < 4; i++) {
+			r[i & 2][i & 1] = (int64_t)(p[i] << 32) >> 32;
+			r[(i & 2) + 1][i & 1] = (int64_t)(p[i] - (uint64_t)r[i & 2][i & 1]) >> 32;
+		}
 	}
 }
 
@@ -392,17 +451,19 @@ static void smb3_jhalf(int64_t r[4][2], uint64_t f[2], uint64_t g[2],
 static inline void smb3_jump(dig_t c[4][FP_CUB_DIGS],
 		dig_t w[4][FP_CUB_DIGS], int64_t *d, int64_t *e, int n, size_t len) {
 	uint64_t f[2], g[2];
-	int64_t mk[2], s[4][2], t[4][2], r[4][2];
+	int64_t m, s[4][2], t[4][2], r[4][2];
+	dig_t p[FP_CUB_DIGS];
 
-	f[0] = smb3_modj(w[0], len);
-	f[1] = smb3_modj(w[1], len);
-	g[0] = smb3_modj(w[2], len);
-	g[1] = smb3_modj(w[3], len);
-	/* For f = (3m - 1) + 3k * w, m and k modulo 3. */
-	mk[0] = smb3_c3((f[0] + 1) * FP_CUB_I3);
-	mk[1] = smb3_c3(f[1] * FP_CUB_I3);
-	smb3_jhalf(s, f, g, mk, d, e, n / 2);
-	smb3_jhalf(t, f, g, mk, d, e, n - n / 2);
+	/* The powers of 2^RLC_DIG once for the four coordinates. */
+	smb3_pows(p, len);
+	f[0] = smb3_modj(w[0], p, len);
+	f[1] = smb3_modj(w[1], p, len);
+	g[0] = smb3_modj(w[2], p, len);
+	g[1] = smb3_modj(w[3], p, len);
+	/* For f = (3m - 1) + 3k * w, -m modulo 3. */
+	m = smb3_n3((f[0] + 1) * FP_CUB_I9);
+	smb3_jhalf(s, f, g, &m, d, e, n / 2);
+	smb3_jhalf(t, f, g, &m, d, e, n - n / 2);
 	/* The second matrix times the first, entry by entry, with
 	 * (a0 + a1 * w)(x0 + x1 * w) = (a0 x0 - a1 x1) + (a0 x1 + a1 x0 - a1 x1) w. */
 	for (int i = 0; i < 4; i++) {
