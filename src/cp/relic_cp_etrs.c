@@ -436,7 +436,9 @@ int cp_etrs_ver(size_t thres, const bn_t *td, const bn_t *y, size_t max,
 		ec_curve_get_ord(n);
 		/* The ring is a set of keys, so a key cannot sign twice. */
 		for (size_t i = 0; i < size; i++) {
-			flag &= (s[i]->deg == deg) &&
+			/* A key at infinity has the public logarithm zero, so its
+			 * ownership proof is free. */
+			flag &= (s[i]->deg == deg) && ec_is_valid(s[i]->pk) &&
 					(ec_is_infty(s[i]->h) || ec_is_valid(s[i]->h));
 			for (size_t j = 0; j < i; j++) {
 				flag &= (ec_cmp(s[i]->pk, s[j]->pk) != RLC_EQ);
