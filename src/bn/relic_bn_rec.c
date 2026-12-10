@@ -190,14 +190,15 @@ void bn_rec_win(uint8_t *win, size_t *len, const bn_t k, size_t w) {
 
 	l = bn_bits(k);
 
+	/* Zero the digits before the checks, as a throw does not unwind. */
+	memset(win, 0, *len);
+
 	/* Zero still takes one window. */
 	if (*len < (l == 0 ? 1 : RLC_CEIL(l, w))) {
 		*len = 0;
 		RLC_THROW(ERR_NO_BUFFER);
 		return;
 	}
-
-	memset(win, 0, *len);
 
 	j = 0;
 	if (l == 0) {
@@ -217,13 +218,14 @@ void bn_rec_slw(uint8_t *win, size_t *len, const bn_t k, size_t w) {
 
 	l = bn_bits(k);
 
+	/* Zero the digits before the checks, as a throw does not unwind. */
+	memset(win, 0, *len);
+
 	if (*len < l) {
 		*len = 0;
 		RLC_THROW(ERR_NO_BUFFER);
 		return;
 	}
-
-	memset(win, 0, *len);
 
 	i = l - 1;
 	j = 0;
@@ -247,13 +249,14 @@ void bn_rec_naf(int8_t *naf, size_t *len, const bn_t k, size_t w) {
 	size_t i, l = bn_bits(k);
 	int c = 0, u, h = 1 << (w - 1);
 
+	/* Zero the digits before the checks, as a throw does not unwind. */
+	memset(naf, 0, *len);
+
 	if (*len < l + 1) {
 		*len = 0;
 		RLC_THROW(ERR_NO_BUFFER);
 		return;
 	}
-
-	memset(naf, 0, *len);
 
 	/* Scans the bits of |k| upwards with the carry c of the negative digits.
 	 * A digit starts where the bit differs from the carry: the next w bits
@@ -479,6 +482,9 @@ void bn_rec_tnaf(int8_t *tnaf, size_t *len, const bn_t k, int8_t u, size_t m,
 
 	bn_null_all(r0, r1, tmp);
 
+	/* Zero the digits before the checks, as a throw does not unwind. */
+	memset(tnaf, 0, *len);
+
 	/* The expansion can be longer than k, so the writes are checked below. */
 	if (*len < (bn_bits(k) + 1)) {
 		*len = 0;
@@ -488,8 +494,6 @@ void bn_rec_tnaf(int8_t *tnaf, size_t *len, const bn_t k, int8_t u, size_t m,
 
 	RLC_TRY {
 		bn_new_all(r0, r1, tmp);
-
-		memset(tnaf, 0, *len);
 
 		bn_rec_tnaf_get(&t_w, beta, gama, u, w);
 		bn_abs(tmp, k);
@@ -590,6 +594,9 @@ void bn_rec_rtnaf(int8_t *tnaf, size_t *len, const bn_t k, int8_t u, size_t m,
 
 	bn_null_all(r0, r1, tmp);
 
+	/* Zero the digits before the checks, as a throw does not unwind. */
+	memset(tnaf, 0, *len);
+
 	/* The expansion has l digits and at most two more for the remainder. */
 	l = RLC_CEIL(m + 2, (w - 1));
 	if (*len < (size_t)l + 2) {
@@ -600,8 +607,6 @@ void bn_rec_rtnaf(int8_t *tnaf, size_t *len, const bn_t k, int8_t u, size_t m,
 
 	RLC_TRY {
 		bn_new_all(r0, r1, tmp);
-
-		memset(tnaf, 0, *len);
 
 		bn_rec_tnaf_get(&t_w, beta, gama, u, w);
 		bn_abs(tmp, k);
@@ -712,6 +717,9 @@ void bn_rec_reg(int8_t *naf, size_t *len, const bn_t k, size_t n, size_t w) {
 	dig_t mask = RLC_MASK(w), *t = (dig_t *)RLC_ALLOCA(dig_t, d);
 	int8_t u_i;
 
+	/* Zero the digits before the checks, as a throw does not unwind. */
+	memset(naf, 0, *len);
+
 	if (*len <= l) {
 		*len = 0;
 		RLC_FREE(t);
@@ -727,7 +735,6 @@ void bn_rec_reg(int8_t *naf, size_t *len, const bn_t k, size_t n, size_t w) {
 		return;
 	}
 
-	memset(naf, 0, *len);
 	bn_write_raw(t, d, k);
 
 	i = 0;
@@ -760,6 +767,8 @@ void bn_rec_aln(int8_t *b, size_t len, const bn_t k, const int8_t *a,
 	int c = 0;
 
 	if (len == 0 || k->used > d) {
+		/* Zero the digits, as a throw does not unwind. */
+		memset(b, 0, len);
 		RLC_FREE(t);
 		RLC_THROW(ERR_NO_VALID);
 		return;
@@ -797,6 +806,9 @@ void bn_rec_jsf(int8_t *jsf, size_t *len, const bn_t k, const bn_t l) {
 	int8_t u0, u1, d0, d1;
 	int i, j, offset;
 
+	/* Zero the digits before the checks, as a throw does not unwind. */
+	memset(jsf, 0, *len);
+
 	/* Both rows have max(bits(k), bits(l)) + 1 digits. */
 	if (*len < 2 * (RLC_MAX(bn_bits(k), bn_bits(l)) + 1)) {
 		*len = 0;
@@ -815,8 +827,6 @@ void bn_rec_jsf(int8_t *jsf, size_t *len, const bn_t k, const bn_t l) {
 		i = bn_bits(k);
 		j = bn_bits(l);
 		offset = RLC_MAX(i, j) + 1;
-
-		memset(jsf, 0, *len);
 
 		i = 0;
 		d0 = d1 = 0;
@@ -996,6 +1006,9 @@ void bn_rec_sac(int8_t *b, size_t *len, const bn_t *k, const bn_t u, size_t c,
 	dig_t *t = RLC_ALLOCA(dig_t, m * sl);
 	int8_t bji;
 
+	/* Zero the digits before the checks, as a throw does not unwind. */
+	memset(b, 0, *len);
+
 	if (*len < l) {
 		*len = 0;
 		RLC_FREE(t);
@@ -1013,7 +1026,6 @@ void bn_rec_sac(int8_t *b, size_t *len, const bn_t *k, const bn_t u, size_t c,
 		bn_write_raw(t + j * sl, sl, k[j]);
 	}
 
-	memset(b, 0, *len);
 	b[l - 1] = 0;
 	for (size_t i = 0; i < l - 1; i++) {
 		b[i] = 1 - ((t[(i + 1) >> RLC_DIG_LOG] >> ((i + 1) % RLC_DIG)) & 1);

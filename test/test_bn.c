@@ -3419,6 +3419,60 @@ static int recoding(void) {
 			}
 		} TEST_END;
 #endif /* WITH_EP */
+
+		TEST_CASE("recoding zeros the digits when refusing them") {
+			uint8_t f[8];
+			int8_t g[8], h[8] = { 0 };
+
+			bn_rand(a, RLC_POS, RLC_BN_BITS);
+			bn_rand(b, RLC_POS, RLC_BN_BITS);
+
+			memset(f, 0xFF, sizeof(f));
+			l = sizeof(f);
+			TEST_ERR(bn_rec_win(f, &l, a, 4));
+			TEST_ASSERT(l == 0, end);
+			for (k = 0; k < (int)sizeof(f); k++) {
+				TEST_ASSERT(f[k] == 0, end);
+			}
+
+			memset(f, 0xFF, sizeof(f));
+			l = sizeof(f);
+			TEST_ERR(bn_rec_slw(f, &l, a, 4));
+			TEST_ASSERT(l == 0, end);
+			for (k = 0; k < (int)sizeof(f); k++) {
+				TEST_ASSERT(f[k] == 0, end);
+			}
+
+			memset(g, 0xFF, sizeof(g));
+			l = sizeof(g);
+			TEST_ERR(bn_rec_naf(g, &l, a, 4));
+			TEST_ASSERT(l == 0, end);
+			for (k = 0; k < (int)sizeof(g); k++) {
+				TEST_ASSERT(g[k] == 0, end);
+			}
+
+			memset(g, 0xFF, sizeof(g));
+			l = sizeof(g);
+			TEST_ERR(bn_rec_reg(g, &l, a, RLC_BN_BITS, 4));
+			TEST_ASSERT(l == 0, end);
+			for (k = 0; k < (int)sizeof(g); k++) {
+				TEST_ASSERT(g[k] == 0, end);
+			}
+
+			memset(g, 0xFF, sizeof(g));
+			TEST_ERR(bn_rec_aln(g, sizeof(g), a, h, 4));
+			for (k = 0; k < (int)sizeof(g); k++) {
+				TEST_ASSERT(g[k] == 0, end);
+			}
+
+			memset(g, 0xFF, sizeof(g));
+			l = sizeof(g);
+			TEST_ERR(bn_rec_jsf(g, &l, a, b));
+			TEST_ASSERT(l == 0, end);
+			for (k = 0; k < (int)sizeof(g); k++) {
+				TEST_ASSERT(g[k] == 0, end);
+			}
+		} TEST_END;
 	}
 	RLC_CATCH_ANY {
 		RLC_ERROR(end);
