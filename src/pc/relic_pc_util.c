@@ -496,6 +496,14 @@ int gt_is_valid(const gt_t a) {
 		return 0;
 	}
 
+	/* The cases below reach into a as a field of the embedding degree of
+	 * the curve, but the type of G_T is fixed when the library is built.
+	 * A curve of a larger degree selected at run time would write past
+	 * the end of the elements, so reject it before that happens. */
+	if (ep_curve_embed() != RLC_GT_EMBED) {
+		return 0;
+	}
+
 	bn_null(n);
 	gt_null(s);
 	gt_null(t);
