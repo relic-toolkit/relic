@@ -77,6 +77,14 @@ int cp_pdbat_ask(bn_t *l, bn_t *b, g1_t *z, g2_t c, const g1_t u, const g2_t v,
 	bn_t n;
 	int result = RLC_OK;
 
+	/* A single argument at infinity would let the answer reveal e(U, V),
+	 * so reject such arguments before using the key. */
+	for (size_t i = 0; i < m; i++) {
+		if (g1_is_infty(p[i]) || g2_is_infty(q[i])) {
+			return RLC_ERR;
+		}
+	}
+
 	bn_null(n);
 
 	RLC_TRY {
@@ -210,6 +218,14 @@ int cp_mvbat_gen(bn_t *l, g2_t r, g2_t *rs, size_t m) {
 int cp_mvbat_ask(bn_t *b, g2_t *qs, const g2_t *rs, const g2_t *q, size_t m) {
 	bn_t n;
 	int result = RLC_OK;
+
+	/* An argument at infinity would hand over the blinding term R_i,
+	 * so reject such arguments before using it. */
+	for (size_t i = 0; i < m; i++) {
+		if (g2_is_infty(q[i])) {
+			return RLC_ERR;
+		}
+	}
 
 	bn_null(n);
 

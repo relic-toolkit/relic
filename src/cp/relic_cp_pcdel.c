@@ -196,6 +196,12 @@ int cp_pdpub_ask(g1_t v1, g2_t w2, const g1_t p, const g2_t q, const bn_t c,
 		const bn_t r, const g1_t u1, const g2_t u2) {
 	int result = RLC_OK;
 
+	/* An argument at infinity would make the answer reveal gamma, so reject
+	 * such arguments before using the key. */
+	if (g1_is_infty(p) || g2_is_infty(q)) {
+		return RLC_ERR;
+	}
+
 	/* Compute V1 = [r](P - U1). */
 	g1_sub(v1, p, u1);
 	g1_mul(v1, v1, r);
@@ -288,6 +294,12 @@ int cp_pdprv_ask(g1_t v1[3], g2_t w2[4], const g1_t p, const g2_t q,
 		const bn_t c, const bn_t r[3], const g1_t u1[2], const g2_t v2[4]) {
 	int result = RLC_OK;
 	bn_t n;
+
+	/* An argument at infinity would make the answer reveal gamma, so reject
+	 * such arguments before using the key. */
+	if (g1_is_infty(p) || g2_is_infty(q)) {
+		return RLC_ERR;
+	}
 
 	bn_null(n);
 
@@ -394,6 +406,12 @@ int cp_lvpub_ask(g1_t v1, g2_t w2, const bn_t c, const g1_t p, const g2_t q,
 		const bn_t r, const g1_t u1, const g2_t u2) {
 	bn_t n;
 	int result = RLC_OK;
+
+	/* An argument at infinity would make the answer reveal gamma, so reject
+	 * such arguments before using the key. */
+	if (g1_is_infty(p) || g2_is_infty(q)) {
+		return RLC_ERR;
+	}
 
 	bn_null(n);
 
@@ -527,6 +545,12 @@ int cp_lvprv_ask(g1_t v1[3], g2_t w2[4], const bn_t c, const g1_t p,
 		const g2_t q, const bn_t r[3], const g1_t u1[2], const g2_t v2[4]) {
 	int result = RLC_OK;
 	bn_t n;
+
+	/* An argument at infinity would make the answer reveal gamma, so reject
+	 * such arguments before using the key. */
+	if (g1_is_infty(p) || g2_is_infty(q)) {
+		return RLC_ERR;
+	}
 
 	bn_null(n);
 

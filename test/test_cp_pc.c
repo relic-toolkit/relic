@@ -119,6 +119,13 @@ static int pdpub(void) {
 			TEST_ASSERT(cp_pdpub_ver(r, g, r1, e) == 1, end);
 			pc_map(e, p, q);
 			TEST_ASSERT(gt_cmp(r, e) == RLC_EQ, end);
+			/* Arguments at infinity are rejected, as they reveal gamma. */
+			g1_set_infty(p);
+			TEST_ASSERT(cp_pdpub_ask(v1, w2, p, q, r1, r2, u1, u2) == RLC_ERR, end);
+			g1_rand(p);
+			g2_set_infty(q);
+			TEST_ASSERT(cp_pdpub_ask(v1, w2, p, q, r1, r2, u1, u2) == RLC_ERR, end);
+			g2_rand(q);
 		} TEST_END;
 
 		TEST_CASE("faster delegated pairing with public inputs is correct") {
@@ -137,6 +144,13 @@ static int pdpub(void) {
 			TEST_ASSERT(cp_lvpub_ver(r, g, r1, e) == 1, end);
 			pc_map(e, p, q);
 			TEST_ASSERT(gt_cmp(r, e) == RLC_EQ, end);
+			/* Arguments at infinity are rejected, as they reveal gamma. */
+			g1_set_infty(p);
+			TEST_ASSERT(cp_lvpub_ask(v1, w2, r1, p, q, r2, u1, u2) == RLC_ERR, end);
+			g1_rand(p);
+			g2_set_infty(q);
+			TEST_ASSERT(cp_lvpub_ask(v1, w2, r1, p, q, r2, u1, u2) == RLC_ERR, end);
+			g2_rand(q);
 		} TEST_END;
 
 		TEST_CASE("amortized delegated batch pairing is correct") {
@@ -250,6 +264,13 @@ static int pdprv(void) {
 			TEST_ASSERT(cp_pdprv_ver(r, g, r1, e) == 1, end);
 			pc_map(e[0], p, q);
 			TEST_ASSERT(gt_cmp(r, e[0]) == RLC_EQ, end);
+			/* Arguments at infinity are rejected, as they reveal gamma. */
+			g1_set_infty(p);
+			TEST_ASSERT(cp_pdprv_ask(v1, w2, p, q, r1, r2, u1, v2) == RLC_ERR, end);
+			g1_rand(p);
+			g2_set_infty(q);
+			TEST_ASSERT(cp_pdprv_ask(v1, w2, p, q, r1, r2, u1, v2) == RLC_ERR, end);
+			g2_rand(q);
 		} TEST_END;
 
 		TEST_CASE("faster delegated pairing with private inputs is correct") {
@@ -268,6 +289,13 @@ static int pdprv(void) {
 			TEST_ASSERT(cp_lvprv_ver(r, g, r1, e) == 1, end);
 			pc_map(e[0], p, q);
 			TEST_ASSERT(gt_cmp(r, e[0]) == RLC_EQ, end);
+			/* Arguments at infinity are rejected, as they reveal gamma. */
+			g1_set_infty(p);
+			TEST_ASSERT(cp_lvprv_ask(v1, w2, r1, p, q, r2, u1, v2) == RLC_ERR, end);
+			g1_rand(p);
+			g2_set_infty(q);
+			TEST_ASSERT(cp_lvprv_ask(v1, w2, r1, p, q, r2, u1, v2) == RLC_ERR, end);
+			g2_rand(q);
 		} TEST_END;
 	} RLC_CATCH_ANY {
 		RLC_ERROR(end);
@@ -373,6 +401,13 @@ static int pdbat(void) {
 				pc_map(e, p[j], q[j]);
 				TEST_ASSERT(gt_cmp(e, g[j]) == RLC_EQ, end);
 			}
+			/* Arguments at infinity are rejected, as they reveal the key. */
+			g1_set_infty(p[0]);
+			TEST_ASSERT(cp_pdbat_ask(ls, b, rs, v2, u1, u2, p, q, AGGS) == RLC_ERR, end);
+			g1_rand(p[0]);
+			g2_set_infty(q[0]);
+			TEST_ASSERT(cp_pdbat_ask(ls, b, rs, v2, u1, u2, p, q, AGGS) == RLC_ERR, end);
+			g2_rand(q[0]);
 		} TEST_END;
 
 		TEST_CASE("faster delegated batch pairing is correct") {
@@ -390,6 +425,10 @@ static int pdbat(void) {
 				pc_map(e, p[j], q[j]);
 				TEST_ASSERT(gt_cmp(e, g[j]) == RLC_EQ, end);
 			}
+			/* An argument at infinity is rejected, as it reveals the blinding. */
+			g2_set_infty(q[0]);
+			TEST_ASSERT(cp_mvbat_ask(b, qs, s, q, AGGS) == RLC_ERR, end);
+			g2_rand(q[0]);
 		} TEST_END;
 
 		TEST_CASE("amortized delegated batch pairing is correct") {
