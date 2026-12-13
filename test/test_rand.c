@@ -1352,6 +1352,29 @@ int main(void) {
 		return 1;
 	}
 
+	TEST_ONCE("the self-test finds a run of equal bytes anywhere") {
+		uint8_t out[32];
+
+		/* Seven equal bytes are still short enough to be accepted. */
+		for (size_t j = 0; j < sizeof(out); j++) {
+			out[j] = (uint8_t)(j < 7 ? 0 : j);
+		}
+		TEST_ASSERT(rand_check(out, sizeof(out)) == RLC_OK, fail);
+		/* A longer run is a stuck generator, in the middle of the output. */
+		for (size_t j = 0; j < sizeof(out); j++) {
+			out[j] = (uint8_t)(j >= 8 && j < 24 ? 0xAA : j + 1);
+		}
+		TEST_ASSERT(rand_check(out, sizeof(out)) == RLC_ERR, fail);
+		/* And at its beginning, where a single byte used to hide it. */
+		memset(out, 0, sizeof(out));
+		out[sizeof(out) - 1] = 1;
+		TEST_ASSERT(rand_check(out, sizeof(out)) == RLC_ERR, fail);
+		/* And at its end, as before. */
+		memset(out, 0, sizeof(out));
+		out[0] = 1;
+		TEST_ASSERT(rand_check(out, sizeof(out)) == RLC_ERR, fail);
+	} TEST_END;
+
 #ifdef RLC_RAND_FORK
 	TEST_ONCE("forked processes do not repeat the random output") {
 		uint8_t mine[32], theirs[32];

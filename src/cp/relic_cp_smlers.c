@@ -140,6 +140,9 @@ int cp_smlers_ver(bn_t td, smlers_t *s, size_t size, const uint8_t *msg,
 				/* All members carry the nonce and tag of the same signer. */
 				flag &= (memcmp(s[i]->nonce, s[0]->nonce, RLC_MD_LEN) == 0);
 				flag &= (ec_cmp(s[i]->tau, s[0]->tau) == RLC_EQ);
+				/* A key at infinity has the public logarithm zero, so its
+				 * ownership proof is free. */
+				flag &= ec_is_valid(s[i]->pk);
 				ec_copy(y[0], s[i]->pk);
 				ec_copy(y[1], s[i]->tau);
 				flag &= cp_sokeqor_ver(s[i]->c, s[i]->r, buf, RLC_MD_LEN,

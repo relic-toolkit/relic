@@ -179,14 +179,17 @@ int rand_check(uint8_t *buf, size_t size) {
 	for (size_t i = 1; i < size; i++) {
 		if (buf[i] == buf[i - 1]) {
 			count++;
+			/* Test inside the loop, as a run of equal bytes means a stuck
+			 * generator wherever it sits, and the first byte that differs
+			 * resets the count before it is read. */
+			if (count > RAND_REP) {
+				return RLC_ERR;
+			}
 		} else {
 			count = 0;
 		}
 	}
 
-	if (count > RAND_REP) {
-		return RLC_ERR;
-	}
 	return RLC_OK;
 }
 

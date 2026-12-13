@@ -1227,6 +1227,23 @@ static int hashing2(void) {
 		}
 		TEST_END;
 
+		TEST_CASE("point hashing with a tag longer than 255 bytes is correct") {
+			uint8_t dst[256], tag[RLC_MD_LEN];
+			const uint8_t *in[2] = { (const uint8_t *)RLC_DSTOVER, dst };
+			const size_t lens[2] = { sizeof(RLC_DSTOVER) - 1, sizeof(dst) };
+
+			rand_bytes(msg, sizeof(msg));
+			rand_bytes(dst, sizeof(dst));
+			md_map_lot(tag, in, lens, 2);
+			ep2_map_dst(a, msg, sizeof(msg), dst, sizeof(dst));
+			ep2_map_dst(b, msg, sizeof(msg), tag, RLC_MD_LEN);
+			TEST_ASSERT(ep2_cmp(a, b) == RLC_EQ, end);
+			TEST_ASSERT(ep2_on_curve(a) && ep2_is_infty(a) == 0, end);
+			ep2_mul_basic(a, a, n);
+			TEST_ASSERT(ep2_is_infty(a) == 1, end);
+		}
+		TEST_END;
+
 		if (ep_curve_is_pairf()) {
 					TEST_CASE("swift point hashing is correct") {
 						rand_bytes(msg, sizeof(msg));

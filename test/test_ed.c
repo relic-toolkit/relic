@@ -1216,6 +1216,23 @@ static int hashing(void) {
 			TEST_ASSERT(ed_cmp(a, b) == RLC_EQ, end);
 		}
 		TEST_END;
+
+		TEST_CASE("point hashing with a tag longer than 255 bytes is correct") {
+			uint8_t dst[256], tag[RLC_MD_LEN];
+			const uint8_t *in[2] = { (const uint8_t *)RLC_DSTOVER, dst };
+			const size_t lens[2] = { sizeof(RLC_DSTOVER) - 1, sizeof(dst) };
+
+			rand_bytes(msg, sizeof(msg));
+			rand_bytes(dst, sizeof(dst));
+			md_map_lot(tag, in, lens, 2);
+			ed_map_dst(a, msg, sizeof(msg), dst, sizeof(dst));
+			ed_map_dst(b, msg, sizeof(msg), tag, RLC_MD_LEN);
+			TEST_ASSERT(ed_cmp(a, b) == RLC_EQ, end);
+			TEST_ASSERT(ed_on_curve(a), end);
+			ed_mul_basic(a, a, n);
+			TEST_ASSERT(ed_is_infty(a) == 1, end);
+		}
+		TEST_END;
 	}
 	RLC_CATCH_ANY {
 		RLC_ERROR(end);

@@ -2606,6 +2606,22 @@ static int prime(void) {
 			}
 		} TEST_END;
 
+		TEST_ONCE("hashing to prime with a tag longer than 255 bytes works") {
+			uint8_t dst[256], tag[RLC_MD_LEN];
+			const uint8_t *in[2] = { (const uint8_t *)RLC_DSTOVER, dst };
+			const size_t lens[2] = { sizeof(RLC_DSTOVER) - 1, sizeof(dst) };
+
+			rand_bytes(msg, sizeof(msg));
+			rand_bytes(dst, sizeof(dst));
+			md_map_lot(tag, in, lens, 2);
+			TEST_ASSERT(bn_map_prime(p, NULL, msg, sizeof(msg),
+					RLC_BN_BITS / 4, 0, dst, sizeof(dst)) == RLC_OK, end);
+			TEST_ASSERT(bn_map_prime(q, NULL, msg, sizeof(msg),
+					RLC_BN_BITS / 4, 0, tag, RLC_MD_LEN) == RLC_OK, end);
+			TEST_ASSERT(bn_cmp(p, q) == RLC_EQ, end);
+			TEST_ASSERT(bn_is_prime(p) == 1, end);
+		} TEST_END;
+
 		TEST_ONCE("hashing to prime near the end of the counter is consistent") {
 			rand_bytes(msg, sizeof(msg));
 			TEST_ASSERT(bn_map_prime(p, NULL, msg, sizeof(msg), RLC_BN_BITS / 4,

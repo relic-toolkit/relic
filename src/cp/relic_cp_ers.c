@@ -160,6 +160,9 @@ int cp_ers_ver(const bn_t td, const ers_t *s, size_t size, const uint8_t *msg,
 			for (size_t i = 0; i < size; i++) {
 				/* All members sign the message with the same nonce. */
 				flag &= (memcmp(s[i]->nonce, s[0]->nonce, RLC_MD_LEN) == 0);
+				/* A key at infinity has the public logarithm zero, so its
+				 * ownership proof is free. */
+				flag &= ec_is_valid(s[i]->pk);
 				ec_copy(y[0], s[i]->h);
 				ec_copy(y[1], s[i]->pk);
 				flag &= cp_sokor_ver(s[i]->c, s[i]->r, buf, RLC_MD_LEN,

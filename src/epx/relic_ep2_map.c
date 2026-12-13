@@ -209,10 +209,19 @@ void ep2_map_dst(ep2_t p, const uint8_t *msg, size_t len, const uint8_t *dst,
 		size_t dst_len) {
 	/* enough space for two field elements plus extra bytes for uniformity */
 	const size_t lpe = (FP_PRIME + ep_param_level() + 7) / 8;
-	uint8_t *r = RLC_ALLOCA(uint8_t, 4 * lpe);
+	uint8_t tag[RLC_MD_LEN], *r = RLC_ALLOCA(uint8_t, 4 * lpe);
 
-	/* Before the TRY block, as execution continues after a throw without error
-	 * checking. */
+	/* A tag longer than the 255 bytes that md_xmd() takes is replaced by its
+	 * hash, as Section 5.3.3 of RFC 9380 requires. Before the TRY block, as
+	 * execution continues after a throw without error checking. */
+	if (dst_len > 255) {
+		const uint8_t *in[2] = { (const uint8_t *)RLC_DSTOVER, dst };
+		const size_t lens[2] = { sizeof(RLC_DSTOVER) - 1, dst_len };
+
+		md_map_lot(tag, in, lens, 2);
+		dst = tag;
+		dst_len = RLC_MD_LEN;
+	}
 
 	RLC_TRY {
 		/* XXX(rsw) See note in ep/relic_ep_map.c about using MD_MAP. */

@@ -943,7 +943,7 @@ static int bn_map_test(const bn_t p, size_t bits) {
 
 int bn_map_prime(bn_t p, uint32_t *ctr, const uint8_t *msg, size_t len,
 		size_t bits, uint32_t from, const uint8_t *dst, size_t dst_len) {
-	uint8_t seed[RLC_MD_LEN + sizeof(uint32_t)], *out;
+	uint8_t seed[RLC_MD_LEN + sizeof(uint32_t)], hash[RLC_MD_LEN], *out;
 	const uint8_t *tag = dst;
 	size_t i, tl = dst_len, nb = (bits + 7) / 8, batch;
 	uint32_t k = 0, n, blk = 0;
@@ -958,6 +958,18 @@ int bn_map_prime(bn_t p, uint32_t *ctr, const uint8_t *msg, size_t len,
 	if (bits < 2 || nb == 0) {
 		RLC_THROW(ERR_NO_VALID);
 		return RLC_ERR;
+	}
+
+	/* A tag longer than the 255 bytes that md_xmd() takes is replaced by its
+	 * hash, as Section 5.3.3 of RFC 9380 requires. Before the TRY block, as
+	 * execution continues after a throw without error checking. */
+	if (tl > 255) {
+		const uint8_t *in[2] = { (const uint8_t *)RLC_DSTOVER, tag };
+		const size_t lens[2] = { sizeof(RLC_DSTOVER) - 1, tl };
+
+		md_map_lot(hash, in, lens, 2);
+		tag = hash;
+		tl = RLC_MD_LEN;
 	}
 
 	/*
