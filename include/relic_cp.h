@@ -1365,6 +1365,9 @@ int cp_pdpub_gen(bn_t c, bn_t r, g1_t u1, g2_t u2, g2_t v2, gt_t e);
 /**
  * Executes the client-side request for the DCKKS pairing delegation protocol.
  *
+ * Arguments at infinity are rejected, as they would let the answer reveal
+ * the precomputed values; their pairing is 1 and needs no delegation.
+ *
  * @param[out] v1			- the blinded element in G_1.
  * @param[out] w2			- the blinded element in G_2.
  * @param[in] p				- the first argument of the pairing.
@@ -1424,6 +1427,9 @@ int cp_pdprv_gen(bn_t c, bn_t r[3], g1_t u1[2], g2_t u2[2], g2_t v2[4],
 /**
  * Executes the client-side request for the DCKKS pairing delegation protocol.
  *
+ * Arguments at infinity are rejected, as they would let the answer reveal
+ * the precomputed values; their pairing is 1 and needs no delegation.
+ *
  * @param[out] v1			- the blinded element in G_1.
  * @param[out] w2			- the blinded element in G_2.
  * @param[in] p				- the first argument of the pairing.
@@ -1476,6 +1482,9 @@ int cp_lvpub_gen(bn_t c, bn_t r, g1_t u1, g2_t u2, g2_t v2, gt_t e);
 
 /**
  * Executes the client-side request for the LOVE pairing delegation protocol.
+ *
+ * Arguments at infinity are rejected, as they would let the answer reveal
+ * the precomputed values; their pairing is 1 and needs no delegation.
  *
  * @param[out] v1			- the blinded element in G_1.
  * @param[out] w2			- the blinded element in G_2.
@@ -1534,6 +1543,9 @@ int cp_lvprv_gen(bn_t c, bn_t r[3], g1_t u1[2], g2_t u2[2], g2_t v2[4],
 
 /**
  * Executes the client-side request for the LOVE pairing delegation protocol.
+ *
+ * Arguments at infinity are rejected, as they would let the answer reveal
+ * the precomputed values; their pairing is 1 and needs no delegation.
  *
  * @param[out] v1			- the blinded element in G_1.
  * @param[out] w2			- the blinded element in G_2.
@@ -1609,6 +1621,8 @@ int cp_cades_ver(gt_t r, const gt_t g[2], const bn_t t, const gt_t e);
 
 /** 
  * Generates parameters for the DCKC delegated batch pairing protocol.
+ * The generated values must be used for a single delegation and regenerated
+ * for every new one.
  *
  * @param[out] u			- the random point in G_1.
  * @param[out] v			- the random point in G_2.
@@ -1620,6 +1634,10 @@ int cp_pdbat_gen(g1_t u, g2_t v, gt_t e);
 /**
  * Executes the client-side request for the DCKC batch pairing delegation
  * protocol.
+ *
+ * A batch with an argument at infinity is rejected, as it would let the
+ * answer reveal the precomputed values; the pairings of such arguments are
+ * 1, so leave them out of the batch.
  *
  * @param[out] l			- the random scalars.
  * @param[out] b			- the random challenges.
@@ -1682,6 +1700,10 @@ int cp_mvbat_gen(bn_t *l, g2_t r, g2_t *rs, size_t m);
  * Executes the client-side request for the MV batch pairing delegation
  * protocol.
  *
+ * A batch with a second argument at infinity is rejected, as it would let
+ * the answer reveal the precomputed values; the pairings of such arguments
+ * are 1, so leave them out of the batch.
+ *
  * @param[out] b			- the random challenges.
  * @param[out] qs			- the group elements computed by the client.
  * @param[in] rs			- the precomputed points in G_2.
@@ -1737,6 +1759,10 @@ int cp_amore_gen(bn_t s, gt_t e, gt_t *t);
 /**
  * Executes the client-side request for the AMORE batch pairing delegation
  * protocol.
+ *
+ * A batch with an argument at infinity is rejected, as it would let the
+ * answer reveal the precomputed values; the pairings of such arguments are
+ * 1, so leave them out of the batch.
  *
  * @param[out] r			- the m scalars for the protocol.
  * @param[out] f			- the value e(G_1, G_2)^(-s') for the key s' of
