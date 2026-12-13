@@ -225,18 +225,24 @@ void bn_rec_slw(uint8_t *win, size_t *len, const bn_t k, size_t w) {
 
 	memset(win, 0, *len);
 
+	/* Read the bits from the digits directly, as i < l stays within them, and
+	 * a window at once, trimming its zeros at the bottom. */
 	i = l - 1;
 	j = 0;
 	while (i >= 0) {
-		if (!bn_get_bit(k, i)) {
+		if (((k->dp[i >> RLC_DIG_LOG] >> (i & (RLC_DIG - 1))) & 1) == 0) {
 			i--;
 			win[j++] = 0;
 		} else {
-			s = RLC_MAX(i - w + 1, 0);
-			while (!bn_get_bit(k, s)) {
+			uint8_t b;
+
+			s = RLC_MAX(i - (int)w + 1, 0);
+			b = (uint8_t)get_bits(k, s, i);
+			while ((b & 1) == 0) {
+				b >>= 1;
 				s++;
 			}
-			win[j++] = get_bits(k, s, i);
+			win[j++] = b;
 			i = s - 1;
 		}
 	}
