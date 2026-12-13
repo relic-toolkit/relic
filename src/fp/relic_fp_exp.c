@@ -106,10 +106,15 @@ void fp_exp_slide(fp_t c, const fp_t a, const bn_t b) {
 			fp_mul(t[i], t[i - 1], r);
 		}
 
-		fp_set_dig(r, 1);
 		l = RLC_FP_BITS + 1;
 		bn_rec_slw(win, &l, b, RLC_WIDTH);
-		for (size_t i = 0; i < l; i++) {
+		/* Start from the first window, which is never zero, instead of
+		 * squaring 1, unless the recoding failed and threw. */
+		fp_set_dig(r, 1);
+		if (l > 0) {
+			fp_copy(r, t[win[0] >> 1]);
+		}
+		for (size_t i = 1; i < l; i++) {
 			if (win[i] == 0) {
 				fp_sqr(r, r);
 			} else {
