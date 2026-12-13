@@ -32,6 +32,9 @@
 #include "relic_core.h"
 #include "relic_fpx_low.h"
 #include "relic_fpx_mul_tmpl.h"
+#if FP_PRIME == 381
+#include "relic_fp_srt_tmpl.h"
+#endif
 
 /*============================================================================*/
 /* Public definitions                                                         */
@@ -77,7 +80,6 @@ int fp2_srt(fp2_t c, const fp2_t a) {
 	}
 
 	RLC_TRY {
-		bn_new(e);
 		fp2_new_all(t, u);
 
 		if (fp_prime_get_mod8() % 4 == 3) {
@@ -87,6 +89,31 @@ int fp2_srt(fp2_t c, const fp2_t a) {
 			fp_sqr(t[1], a[1]);
 			fp_add(t[0], t[0], t[1]);
 
+#if FP_PRIME == 381
+			if (fp_param_get() == B12_381) {
+				fp_exp_bls381_srt(t[0], t[0], 0);
+				fp_copy_sec(t[0], a[0], fp_is_zero(a[1]));
+				fp_add(t[0], t[0], a[0]);
+				fp_dbl(u[0], t[0]);
+
+				fp_exp_bls381_srt(t[1], u[0], 1);
+			} else {
+				bn_new(e);
+				e->used = RLC_FP_DIGS;
+				dv_copy(e->dp, fp_prime_get(), RLC_FP_DIGS);
+				bn_add_dig(e, e, 1);
+				bn_rsh(e, e, 2);
+
+				fp_exp(t[0], t[0], e);
+				fp_copy_sec(t[0], a[0], fp_is_zero(a[1]));
+				fp_add(t[0], t[0], a[0]);
+				fp_dbl(u[0], t[0]);
+
+				bn_sub_dig(e, e, 1);
+				fp_exp(t[1], u[0], e);
+			}
+#else
+			bn_new(e);
 			e->used = RLC_FP_DIGS;
 			dv_copy(e->dp, fp_prime_get(), RLC_FP_DIGS);
 			bn_add_dig(e, e, 1);
@@ -99,6 +126,7 @@ int fp2_srt(fp2_t c, const fp2_t a) {
 
 			bn_sub_dig(e, e, 1);
 			fp_exp(t[1], u[0], e);
+#endif
 			fp_mul(t[0], t[0], t[1]);
 			fp_mul(t[1], t[1], a[1]);
 			fp_dbl(u[1], t[0]);

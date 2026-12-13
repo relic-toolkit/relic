@@ -32,6 +32,90 @@
 #include "relic_core.h"
 
 /*============================================================================*/
+/* Private definitions                                                        */
+/*============================================================================*/
+
+#if FP_PRIME == 377
+/**
+ * Computes a^((p + 2)/9) for BLS12-377 using a straight-line constant-time
+ * addition chain (372 squarings + 56 multiplications;
+ * doi:10.5281/zenodo.25050178).
+ *
+ * @param[out] c			- the result (may alias a).
+ * @param[in] a				- the prime field element to exponentiate.
+ */
+static void fp_exp_bls377_crt(fp_t c, const fp_t a) {
+	static const uint8_t steps[42][2] = {
+		{  5,  0 }, {  5,  7 }, { 15,  4 }, { 15,  8 }, {  5,  4 },
+		{  7,  6 }, {  5,  8 }, { 12,  9 }, { 12,  1 }, { 14,  5 },
+		{  5,  3 }, {  9,  4 }, {  6, 11 }, {  3,  7 }, {  4,  4 },
+		{  6,  9 }, { 11,  8 }, { 10,  7 }, {  4,  0 }, { 11,  8 },
+		{  3,  2 }, {  8,  4 }, { 14, 11 }, { 14,  9 }, {  2,  7 },
+		{  5,  6 }, {  9,  0 }, {  5,  0 }, { 26,  5 }, {  4,  7 },
+		{  6,  2 }, {  5,  4 }, { 16,  6 }, { 10,  6 }, { 11,  7 },
+		{  9,  3 }, {  6,  7 }, {  5,  6 }, { 10,  6 }, { 10,  6 },
+		{ 10,  6 }, { 11,  7 }
+	};
+	fp_t t[12], r;
+
+	fp_null(r);
+	for (size_t i = 0; i < 12; i++) {
+		fp_null(t[i]);
+	}
+
+	RLC_TRY {
+		fp_new(r);
+		for (size_t i = 0; i < 12; i++) {
+			fp_new(t[i]);
+		}
+
+		fp_copy(t[0], a);
+		fp_sqr(r, t[0]);			/* t1  = a^2 */
+		fp_mul(t[1], r, t[0]);		/* t2  = a^3 */
+		fp_sqr(t[2], t[1]);
+		fp_sqr(t[2], t[2]);
+		fp_sqr(t[2], t[2]);
+		fp_sqr(t[2], t[2]);
+		fp_mul(t[2], t[2], t[1]);	/* t3  = a^51 */
+		fp_mul(t[4], t[2], r);		/* t4  = a^53 */
+		fp_mul(t[3], t[4], r);		/* t5  = a^55 */
+		fp_mul(r, t[3], t[1]);		/* t6  = a^58 */
+		fp_sqr(t[9], r);			/* t7  = a^116 */
+		fp_mul(t[4], t[4], t[9]);	/* t8  = a^169 */
+		fp_mul(t[5], t[4], t[9]);	/* t9  = a^285 */
+		fp_mul(r, t[3], t[5]);		/* t10 = a^340 */
+		fp_mul(t[6], t[0], r);		/* t11 = a^341 */
+		fp_sqr(t[7], t[6]);
+		fp_mul(t[7], t[7], t[0]);	/* t12 = a^683 */
+		fp_sqr(r, r);				/* t13 = a^680 */
+		fp_mul(t[8], r, t[5]);		/* t14 = a^965 */
+		fp_mul(t[9], t[9], t[7]);	/* t15 = a^799 */
+		fp_sqr(t[10], r);			/* t16 = a^1360 */
+		fp_mul(t[11], t[6], t[10]);	/* t17 = a^1701 */
+
+		fp_mul(r, t[10], t[4]);		/* a1  = a^1529 */
+		for (size_t i = 0; i < sizeof(steps) / sizeof(steps[0]); i++) {
+			for (uint8_t j = 0; j < steps[i][0]; j++) {
+				fp_sqr(r, r);
+			}
+			fp_mul(r, r, t[steps[i][1]]);
+		}
+
+		fp_copy(c, r);
+	}
+	RLC_CATCH_ANY {
+		RLC_THROW(ERR_CAUGHT);
+	}
+	RLC_FINALLY {
+		fp_free(r);
+		for (size_t i = 0; i < 12; i++) {
+			fp_free(t[i]);
+		}
+	}
+}
+#endif
+
+/*============================================================================*/
 /* Public definitions                                                         */
 /*============================================================================*/
 
@@ -54,12 +138,23 @@ int fp_crt(fp_t c, const fp_t a) {
 	}
 
 	RLC_TRY {
-		bn_new(e);
 		fp_new_all(t0, t1, t2, t3, t4, t5);
 
-		/* Make e = p. */
-		e->used = RLC_FP_DIGS;
-		dv_copy(e->dp, fp_prime_get(), RLC_FP_DIGS);
+#if FP_PRIME == 377
+		if (fp_param_get() == B12_377) {
+			fp_exp_bls377_crt(t0, a);
+			fp_sqr(t1, t0);
+			fp_mul(t1, t1, t0);
+			r = (fp_cmp(t1, a) == RLC_EQ);
+			fp_copy(c, t0);
+		} else
+#endif
+		{
+			bn_new(e);
+
+			/* Make e = p. */
+			e->used = RLC_FP_DIGS;
+			dv_copy(e->dp, fp_prime_get(), RLC_FP_DIGS);
 
 		/* Special cases and algorithm taken from "New Cube Root Algorithm Based
 		 * on Third Order Linear Recurrence Relation in Finite Field"
@@ -162,6 +257,7 @@ int fp_crt(fp_t c, const fp_t a) {
 			if (rem == 1) {
 				fp_inv(c, c);
 			}
+		}
 		}
 	}
 	RLC_CATCH_ANY {

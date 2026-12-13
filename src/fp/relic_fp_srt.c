@@ -30,10 +30,90 @@
  */
 
 #include "relic_core.h"
+#if FP_PRIME == 381
+#include "relic_fp_srt_tmpl.h"
+#endif
 
 /*============================================================================*/
 /* Private definitions                                                        */
 /*============================================================================*/
+
+#if FP_PRIME == 377
+/**
+ * Computes a^((t - 1)/2) for BLS12-377 (where p - 1 = 2^46 * t) using a
+ * straight-line constant-time addition chain (328 squarings + 49
+ * multiplications; doi:10.5281/zenodo.25050178).
+ *
+ * @param[out] c			- the result (may alias a).
+ * @param[in] a				- the prime field element to exponentiate.
+ */
+static void fp_exp_bls377_srt(fp_t c, const fp_t a) {
+	static const uint8_t steps[37][2] = {
+		{  6,  4 }, {  8,  3 }, {  9,  2 }, {  5,  2 }, {  7,  5 },
+		{ 14,  9 }, {  9,  2 }, {  5,  6 }, { 10,  2 }, { 17,  7 },
+		{ 16, 10 }, {  5,  6 }, { 11,  5 }, {  5,  0 }, {  9,  9 },
+		{  4,  3 }, {  3,  6 }, {  9,  0 }, {  4,  1 }, {  8,  8 },
+		{  6,  1 }, {  5, 10 }, { 13,  8 }, {  4,  8 }, {  4,  6 },
+		{ 11, 10 }, {  7,  4 }, { 11,  1 }, {  3,  5 }, { 19,  2 },
+		{  6,  0 }, {  9,  9 }, {  8,  8 }, {  5,  3 }, { 29,  0 },
+		{ 15,  6 }, {  1,  6 }
+	};
+	fp_t t[11], r;
+
+	fp_null(r);
+	for (size_t i = 0; i < 11; i++) {
+		fp_null(t[i]);
+	}
+
+	RLC_TRY {
+		fp_new(r);
+		for (size_t i = 0; i < 11; i++) {
+			fp_new(t[i]);
+		}
+
+		fp_copy(t[0], a);
+		fp_sqr(r, t[0]);			/* t1  = a^2 */
+		fp_sqr(t[9], r);
+		fp_sqr(t[9], t[9]);
+		fp_mul(t[9], t[9], r);		/* t2  = a^10 */
+		fp_mul(t[1], t[0], t[9]);	/* t3  = a^11 */
+		fp_mul(r, t[1], t[0]);		/* t4  = a^12 */
+		fp_mul(t[2], r, t[1]);		/* t5  = a^23 */
+		fp_mul(t[3], r, t[2]);		/* t6  = a^35 */
+		fp_sqr(r, t[3]);			/* t7  = a^70 */
+		fp_mul(t[4], r, t[2]);		/* t8  = a^93 */
+		fp_sqr(t[5], t[4]);
+		fp_mul(t[5], t[5], t[2]);	/* t9  = a^209 */
+		fp_sqr(t[6], t[5]);
+		fp_sqr(t[6], t[6]);
+		fp_mul(t[6], t[6], t[2]);	/* t10 = a^859 */
+		fp_mul(t[7], t[6], t[9]);	/* t11 = a^869 */
+		fp_mul(t[8], r, t[6]);		/* t12 = a^929 */
+		fp_mul(t[9], t[8], t[9]);	/* t13 = a^939 */
+		fp_sqr(t[10], t[7]);
+		fp_mul(t[10], t[10], t[7]);	/* t14 = a^2607 */
+
+		fp_copy(r, t[6]);
+		for (size_t i = 0; i < sizeof(steps) / sizeof(steps[0]); i++) {
+			for (uint8_t j = 0; j < steps[i][0]; j++) {
+				fp_sqr(r, r);
+			}
+			fp_mul(r, r, t[steps[i][1]]);
+		}
+
+		fp_copy(c, r);
+	}
+	RLC_CATCH_ANY {
+		RLC_THROW(ERR_CAUGHT);
+	}
+	RLC_FINALLY {
+		fp_free(r);
+		for (size_t i = 0; i < 11; i++) {
+			fp_free(t[i]);
+		}
+	}
+}
+#endif
 
 /**
  * Multiplies c by z^(-e/2) for y = z^e, where z is the root of unity of order
@@ -118,20 +198,31 @@ int fp_srt(fp_t c, const fp_t a) {
 	}
 
 	RLC_TRY {
-		bn_new(e);
 		fp_new_all(t0, t1, t2, t3);
-
-		/* Make e = p. */
-		e->used = RLC_FP_DIGS;
-		dv_copy(e->dp, fp_prime_get(), RLC_FP_DIGS);
 
 		switch(fp_prime_get_mod8() % 4) {
 			case 3:
 				/* Easy case, compute a^((p + 1)/4). */
+#if FP_PRIME == 381
+				if (fp_param_get() == B12_381) {
+					fp_exp_bls381_srt(t0, a, 0);
+				} else {
+					bn_new(e);
+					e->used = RLC_FP_DIGS;
+					dv_copy(e->dp, fp_prime_get(), RLC_FP_DIGS);
+					bn_add_dig(e, e, 1);
+					bn_rsh(e, e, 2);
+					fp_exp(t0, a, e);
+				}
+#else
+				bn_new(e);
+				e->used = RLC_FP_DIGS;
+				dv_copy(e->dp, fp_prime_get(), RLC_FP_DIGS);
 				bn_add_dig(e, e, 1);
 				bn_rsh(e, e, 2);
 
 				fp_exp(t0, a, e);
+#endif
 				fp_sqr(t1, t0);
 				r = (fp_cmp(t1, a) == RLC_EQ);
 				fp_copy(c, t0);
@@ -147,11 +238,27 @@ int fp_srt(fp_t c, const fp_t a) {
 
 				/* Write p - 1 as (e * 2^f), odd e. */
 				f = fp_prime_get_2ad();
+#if FP_PRIME == 377
+				if (fp_param_get() == B12_377) {
+					fp_exp_bls377_srt(t0, a);
+				} else {
+					bn_new(e);
+					e->used = RLC_FP_DIGS;
+					dv_copy(e->dp, fp_prime_get(), RLC_FP_DIGS);
+					bn_rsh(e, e, f);
+					bn_rsh(e, e, 1);
+					fp_exp(t0, a, e);
+				}
+#else
+				bn_new(e);
+				e->used = RLC_FP_DIGS;
+				dv_copy(e->dp, fp_prime_get(), RLC_FP_DIGS);
 				bn_rsh(e, e, f);
 
 				/* Make it e = (p - 1 - 2^f)/2^(f + 1), compute t0 = a^e. */
 				bn_rsh(e, e, 1);
 				fp_exp(t0, a, e);
+#endif
 
 				fp_sqr(t1, t0);
 				fp_mul(t1, t1, a);
