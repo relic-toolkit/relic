@@ -141,8 +141,17 @@ void fp_rand(fp_t a) {
 }
 
 void fp_norm(fp_t c, const fp_t a) {
+	dig_t t[RLC_FP_DIGS], b;
+
 	fp_copy(c, a);
-	while (dv_cmp(c, fp_prime_get(), RLC_FP_DIGS) != RLC_LT) {
+	/* Elements stay below 3p, as fp_is_zero() assumes, so two masked
+	 * subtractions reduce them in a time that does not depend on the value.
+	 * Larger integers are left to the loop, which only they enter. */
+	for (int i = 0; i < 2; i++) {
+		b = fp_subn_low(t, c, fp_prime_get());
+		dv_copy_sec(c, t, RLC_FP_DIGS, b ^ 1);
+	}
+	while (dv_cmp_sec(c, fp_prime_get(), RLC_FP_DIGS) != RLC_LT) {
 		fp_subn_low(c, c, fp_prime_get());
 	}
 }

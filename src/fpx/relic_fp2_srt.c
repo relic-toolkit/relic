@@ -112,61 +112,59 @@ int fp2_srt(fp2_t c, const fp2_t a) {
 			r = (fp2_cmp(a, t) == RLC_EQ);
 			fp2_copy(c, u);
 		} else {
-			if (fp_is_zero(a[1])) {
-				/* special case: either a[0] is square and sqrt is purely 'real'
-				* or a[0] is non-square and sqrt is purely 'imaginary' */
-				r = 1;
-				if (fp_is_sqr(a[0])) {
-					fp_srt(t[0], a[0]);
-					fp_copy(c[0], t[0]);
-					fp_zero(c[1]);
-				} else {
-					/* Compute a[0]/i^2. */
-	#ifdef FP_QNRES
-					fp_copy(t[0], a[0]);
-	#else
-					if (fp_prime_get_qnr() == -2) {
-						fp_hlv(t[0], a[0]);
-					} else {
-						fp_mul(t[0], core_get()->iqnr, a[0]);
-						fp_neg(t[0], t[0]);
-					}
-	#endif
-					fp_neg(t[0], t[0]);
-					fp_zero(c[0]);
-					if (!fp_srt(c[1], t[0])) {
-						/* should never happen! */
-						RLC_THROW(ERR_NO_VALID);
-					}
-				}
+			/* For a_1 = 0, a is a square, with root sqrt(a_0) if a_0 is a
+			 * square and sqrt(a_0/i^2) * i if not. The general formulas give
+			 * those roots when the value whose root is c_0 is replaced by a_0
+			 * or a_0/i^2, so both cases run the same operations, selected in
+			 * constant time. */
+			int z = fp_is_zero(a[1]), s = fp_is_sqr(a[0]);
+
+			/* t[0] = a[0]^2 - i^2 * a[1]^2, with i^2 < 0. */
+			fp_sqr(t[0], a[0]);
+			fp_sqr(t[1], a[1]);
+			fp_mul_dig(t[1], t[1], -fp_prime_get_qnr());
+			fp_add(t[0], t[0], t[1]);
+			r = fp_is_sqr(t[0]) | z;
+
+			fp_srt(t[1], t[0]);
+			/* u[0] = (a_0 + sqrt(t[0])) / 2, or (a_0 - sqrt(t[0])) / 2. */
+			fp_add(u[0], a[0], t[1]);
+			fp_hlv(u[0], u[0]);
+			fp_sub(u[1], a[0], t[1]);
+			fp_hlv(u[1], u[1]);
+			fp_copy_sec(u[0], u[1], !fp_is_sqr(u[0]));
+
+			/* Compute a[0]/i^2. */
+#ifdef FP_QNRES
+			fp_copy(t[0], a[0]);
+#else
+			if (fp_prime_get_qnr() == -2) {
+				fp_hlv(t[0], a[0]);
 			} else {
-				/* t[0] = a[0]^2 - i^2 * a[1]^2, with i^2 < 0. */
-				fp_sqr(t[0], a[0]);
-				fp_sqr(t[1], a[1]);
-				fp_mul_dig(t[1], t[1], -fp_prime_get_qnr());
-				fp_add(t[0], t[0], t[1]);
-
-				if (fp_is_sqr(t[0])) {
-					fp_srt(t[1], t[0]);
-					/* t[0] = (a_0 + sqrt(t[0])) / 2 */
-					fp_add(t[0], a[0], t[1]);
-					fp_hlv(t[0], t[0]);
-					/* t[1] = (a_0 - sqrt(t[0])) / 2 */
-					fp_sub(t[1], a[0], t[1]);
-					fp_hlv(t[1], t[1]);
-					fp_copy_sec(t[0], t[1], !fp_is_sqr(t[0]));
-
-					/* Should always be a quadratic residue. */
-					fp_srt(t[1], t[0]);
-					/* c_0 = sqrt(t1) */
-					fp_copy(c[0], t[1]);
-					/* c_1 = a_1 / (2 * sqrt(t[0])) */
-					fp_dbl(t[1], t[1]);
-					fp_inv(t[1], t[1]);
-					fp_mul(c[1], a[1], t[1]);
-					r = 1;
-				}
+				fp_mul(t[0], core_get()->iqnr, a[0]);
+				fp_neg(t[0], t[0]);
 			}
+#endif
+			fp_neg(t[0], t[0]);
+			fp_copy_sec(t[0], a[0], s);
+			fp_copy_sec(u[0], t[0], z);
+
+			/* c_0 = sqrt(u[0]) and c_1 = a_1 / (2 * c_0), where 2 * c_0 is
+			 * zero only for a_1 = 0, so invert 1 instead. */
+			fp_srt(t[1], u[0]);
+			fp_dbl(u[1], t[1]);
+			fp_set_dig(t[0], 1);
+			fp_copy_sec(u[1], t[0], fp_is_zero(u[1]));
+			fp_inv(u[1], u[1]);
+			fp_mul(t[0], a[1], u[1]);
+
+			/* For a_1 = 0 and a non-square a_0, the root is imaginary. */
+			fp_zero(u[1]);
+			fp_copy_sec(t[0], t[1], z & (s ^ 1));
+			fp_copy_sec(t[1], u[1], z & (s ^ 1));
+			/* Keep c for a non-square, as before. */
+			fp_copy_sec(c[0], t[1], r);
+			fp_copy_sec(c[1], t[0], r);
 		}
 	}
 	RLC_CATCH_ANY {
