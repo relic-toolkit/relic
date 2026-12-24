@@ -224,14 +224,14 @@ int util(void) {
 		TEST_END;
 
 		TEST_ONCE("reading a non-canonical encoding fails") {
-			/* The identity (0, 1) with the sign bit set, or in long form. */
+			/* The identity (0, 1) in compressed or in long form. */
 			ed_set_infty(a);
 			ed_norm(a, a);
-			for (int j = 0; j < 2; j++) {
+			for (int j = 0; j < 3; j++) {
 				memset(bin, 0, sizeof(bin));
-				bin[0] = (j == 0 ? 3 : 4);
+				bin[0] = (j < 2 ? 2 + j : 4);
 				fp_write_bin(bin + 1, RLC_FP_BYTES, a->y);
-				l = (j == 0 ? RLC_FP_BYTES + 1 : 2 * RLC_FP_BYTES + 1);
+				l = (j < 2 ? RLC_FP_BYTES + 1 : 2 * RLC_FP_BYTES + 1);
 				r = RLC_ERR;
 				TEST_ERR(r = ed_read_bin(b, bin, l));
 				TEST_ASSERT(r == RLC_ERR && err_get_code() == RLC_ERR, end);
