@@ -187,8 +187,9 @@ int cp_vbnn_ver(const ec_t r, const bn_t z, const bn_t h, const uint8_t *id,
 	int result = 0;
 
 	/* The point r comes from the signature, so it must be in the group of
-	 * prime order. */
-	if (msg_len < 0 || !ec_is_valid(r)) {
+	 * prime order. A master key at infinity would let anyone extract the key
+	 * of any identity. */
+	if (msg_len < 0 || !ec_is_valid(r) || !ec_is_valid(mpk)) {
 		return 0;
 	}
 

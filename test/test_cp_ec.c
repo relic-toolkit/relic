@@ -690,6 +690,13 @@ static int vbnn(void) {
 					sizeof(m), mpk) == 0, end);
 			}
 #endif
+			/* The point at infinity is not a master key: anyone extracts
+			 * user keys under it. */
+			bn_zero(msk);
+			ec_set_infty(mpk);
+			TEST_ASSERT(cp_vbnn_gen_prv(ska, pka, msk, ida, sizeof(ida)) == RLC_OK, end);
+			TEST_ASSERT(cp_vbnn_sig(r, z, h, ida, sizeof(ida), m, sizeof(m), ska, pka) == RLC_OK, end);
+			TEST_ASSERT(cp_vbnn_ver(r, z, h, ida, sizeof(ida), m, sizeof(m), mpk) == 0, end);
 		}
 		TEST_END;
 	}
