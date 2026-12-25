@@ -187,8 +187,10 @@ int cp_mpss_ver(gt_t e, const g1_t a, const g1_t b[2], const bn_t m[2],
 		gt_exp_mpc(beta[0], d[0], alpha[0], sm_tri[0], 0);
 		gt_exp_mpc(beta[1], d[1], alpha[1], sm_tri[1], 1);
 
-		/* Torsion added to the shares would not change the pairings. */
-		if (!g1_is_valid(a) || !g1_is_valid(b[0]) || !g1_is_valid(b[1])) {
+		/* Torsion added to the shares would not change the pairings, and any
+		 * message would verify with y at infinity. */
+		if (!g1_is_valid(a) || !g1_is_valid(b[0]) || !g1_is_valid(b[1]) ||
+				!g2_is_valid(h) || !g2_is_valid(x) || !g2_is_valid(y)) {
 			gt_rand(e);
 		} else {
 			/* Now combine shares and multiply. */
@@ -338,7 +340,7 @@ int cp_mpsb_sig(g1_t a, g1_t b[2], const bn_t m[][2], const bn_t r[2],
 int cp_mpsb_ver(gt_t e, const g1_t a, const g1_t b[2], const bn_t m[][2],
 		const g2_t h, const g2_t x, const g2_t y[][2], const bn_t v[][2],
 		const mt_t mul_tri[][2], const mt_t sm_tri[2], size_t l) {
-	int result = 0;
+	int ok = 1, result = 0;
 	bn_t n, _t, t[2], d[2], r[2], *_m = RLC_ALLOCA(bn_t, 2 * l);
 	bn_t *_d = RLC_ALLOCA(bn_t, 2 * l), *_e = RLC_ALLOCA(bn_t, 2 * l);
 	g1_t p[2], q[2];
@@ -391,6 +393,8 @@ int cp_mpsb_ver(gt_t e, const g1_t a, const g1_t b[2], const bn_t m[][2],
 				for (size_t j = 0; j < l; j++) {
 					bn_copy(_m[l * i + j], m[j][i]);
 					g2_copy(_y[l * i + j], y[j][i]);
+					/* Any message would verify with its y_j at infinity. */
+					ok &= g2_is_valid(y[j][i]);
 				}
 			}
 			/* Compute Z = X + [m] * Y. */
@@ -452,7 +456,8 @@ int cp_mpsb_ver(gt_t e, const g1_t a, const g1_t b[2], const bn_t m[][2],
 		gt_exp_mpc(beta[1], d[1], alpha[1], sm_tri[1], 1);
 
 		/* Torsion added to the shares would not change the pairings. */
-		if (!g1_is_valid(a) || !g1_is_valid(b[0]) || !g1_is_valid(b[1])) {
+		if (!ok || !g1_is_valid(a) || !g1_is_valid(b[0]) ||
+				!g1_is_valid(b[1]) || !g2_is_valid(h) || !g2_is_valid(x)) {
 			gt_rand(e);
 		} else {
 			/* Now combine shares and multiply. */
