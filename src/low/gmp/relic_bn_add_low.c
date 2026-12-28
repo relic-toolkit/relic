@@ -59,11 +59,14 @@ dig_t bn_subn_low(dig_t *c, const dig_t *a, const dig_t *b, size_t size) {
 }
 
 dig_t bn_sneg_low(dig_t *c, const dig_t *a, dig_t sa, size_t size) {
-	dig_t carry, *t = (dig_t *)RLC_ALLOCA(dig_t, size);
-	mpn_com(t, a, size);
-	carry = bn_add1_low(t, t, sa, size);
-	dv_copy(c, a, size);
-	dv_copy_sec(c, t, size, sa);
-	RLC_FREE(t);
+	dig_t carry = sa & 1, mask = -carry;
+
+	/* Negate with a mask in one pass, as ~a + 1 when sa is set, instead of
+	 * mpn_add_1(), whose carry propagation stops early and so takes a time
+	 * that depends on a. */
+	for (size_t i = 0; i < size; i++) {
+		c[i] = (a[i] ^ mask) + carry;
+		carry = (c[i] < carry);
+	}
 	return carry;
 }
