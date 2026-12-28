@@ -273,6 +273,33 @@ static int util(void) {
 			}
 		}
 		TEST_END;
+
+		TEST_ONCE("reading a point with y = 0 accepts one encoding") {
+			/* Only curves with a point of order two have one, found here as a
+			 * root of x^3 + b when a = 0 or as x = 0 when b = 0. */
+			int found = 0;
+			fp_zero(a->x);
+			if (fp_is_zero(ep_curve_get_b())) {
+				found = 1;
+			} else if (fp_is_zero(ep_curve_get_a())) {
+				fp_neg(c->x, ep_curve_get_b());
+				found = fp_crt(a->x, c->x);
+			}
+			ep_rhs(c->x, a->x);
+			if (found && fp_is_zero(c->x)) {
+				bin[0] = 2;
+				fp_write_bin(bin + 1, RLC_FP_BYTES, a->x);
+				l = RLC_FP_BYTES + 1;
+				TEST_ASSERT(ep_read_bin(b, bin, l) == RLC_OK, end);
+				TEST_ASSERT(fp_is_zero(b->y), end);
+				/* The sign bit has no meaning, so 03 is not canonical. */
+				bin[0] = 3;
+				r = RLC_ERR;
+				TEST_ERR(r = ep_read_bin(b, bin, l));
+				TEST_ASSERT(r == RLC_ERR && err_get_code() == RLC_ERR, end);
+			}
+		}
+		TEST_END;
 	}
 	RLC_CATCH_ANY {
 		util_print("FATAL ERROR!\n");
