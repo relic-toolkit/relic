@@ -171,19 +171,13 @@ size_t bn_bits(const bn_t a) {
 }
 
 int bn_get_bit(const bn_t a, uint_t bit) {
-	int d;
+	size_t d = bit >> RLC_DIG_LOG;
+	/* One if the digit is used, from the sign of the difference, which keeps
+	 * bits above the length from taking a different path. */
+	size_t m = (d - a->used) >> (8 * sizeof(size_t) - 1);
 
-	if (bit > bn_bits(a)) {
-		return 0;
-	}
-
-	RLC_RIP(bit, d, bit);
-
-	if ((size_t)d >= a->used) {
-		return 0;
-	} else {
-		return (a->dp[d] >> bit) & (dig_t)1;
-	}
+	/* Read the first digit instead of an unused one, and mask the bit. */
+	return (int)((a->dp[d & (0 - m)] >> (bit & (RLC_DIG - 1))) & m);
 }
 
 void bn_set_bit(bn_t a, uint_t bit, int value) {

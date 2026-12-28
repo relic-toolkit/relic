@@ -276,7 +276,7 @@ void bn_mxp_monty(bn_t c, const bn_t a, const bn_t b, const bn_t m) {
 		 * that only the number of digits is revealed. Leading zeros leave
 		 * the ladder unchanged. */
 		for (i = RLC_DIG * b->used - 1; i >= 0; i--) {
-			j = (b->dp[i / RLC_DIG] >> (i % RLC_DIG)) & 1;
+			j = bn_get_bit(b, i);
 			dv_swap_sec(tab[0]->dp, tab[1]->dp, sm, j ^ 1);
 			bn_muln_low(t->dp, tab[0]->dp, tab[1]->dp, sm);
 			bn_modn_low(tab[0]->dp, t->dp, 2 * sm, m->dp, sm, u->dp[0]);
@@ -302,7 +302,9 @@ void bn_mxp_monty(bn_t c, const bn_t a, const bn_t b, const bn_t m) {
 
 		bn_grow(tab[0], m->alloc);
 		bn_grow(tab[1], m->alloc);
-		for (i = bn_bits(b) - 1; i >= 0; i--) {
+		/* As above, run over all digits of b and read its bits without
+		 * branching. */
+		for (i = RLC_DIG * b->used - 1; i >= 0; i--) {
 			j = bn_get_bit(b, i);
 			bn_swap_sec(tab[0], tab[1], j ^ 1);
 			bn_mul(t, tab[0], tab[1]);

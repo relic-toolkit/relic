@@ -160,7 +160,10 @@ void fb_exp_monty(fb_t c, const fb_t a, const bn_t b) {
 		fb_set_dig(t[0], 1);
 		fb_copy(t[1], a);
 
-		for (int i = bn_bits(b) - 1; i >= 0; i--) {
+		/* Run over all digits of b and read its bits without branching, so
+		 * that only the number of digits is revealed. Leading zeros leave
+		 * the ladder unchanged. */
+		for (int i = RLC_DIG * b->used - 1; i >= 0; i--) {
 			int j = bn_get_bit(b, i);
 			dv_swap_sec(t[0], t[1], RLC_FB_DIGS, j ^ 1);
 			fb_mul(t[0], t[0], t[1]);
