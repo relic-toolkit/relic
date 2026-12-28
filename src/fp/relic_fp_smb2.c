@@ -556,9 +556,9 @@ int fp_smb2_divst(const fp_t a) {
 		t[0] = 1;
 		bn_sneg_low(f, f, fs, RLC_FP_DIGS);
 		
-		r = RLC_SEL(r, 1 - k, dv_equ_sec(f, t, RLC_FP_DIGS) == RLC_EQ);
+		r = RLC_SEL(r, 1 - k, 1 ^ RLC_NZ(dv_equ_sec(f, t, RLC_FP_DIGS)));
 		bn_sneg_low(t, t, 1, RLC_FP_DIGS);
-		r = RLC_SEL(r, 1 - k, dv_equ_sec(f, t, RLC_FP_DIGS) == RLC_EQ);
+		r = RLC_SEL(r, 1 - k, 1 ^ RLC_NZ(dv_equ_sec(f, t, RLC_FP_DIGS)));
 		r = RLC_SEL(r, 1 - k, fp_is_zero(f));
 		r = RLC_SEL(r, 0, fp_is_zero(a));
 	} RLC_CATCH_ANY {

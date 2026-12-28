@@ -143,8 +143,8 @@ void eb_mul_lodah(eb_t r, const eb_t p, const bn_t k) {
 		bn_add(t, t, n);
 		bn_add(n, t, n);
 		dv_swap_sec(t->dp, n->dp, RLC_MAX(t->used, n->used),
-			bn_get_bit(t, bits) == 0);
-		t->used = RLC_SEL(t->used, n->used, bn_get_bit(t, bits) == 0);
+			bn_get_bit(t, bits) ^ 1);
+		t->used = RLC_SEL(t->used, n->used, bn_get_bit(t, bits) ^ 1);
 
 		switch (eb_curve_opt_b()) {
 			case RLC_ZERO:

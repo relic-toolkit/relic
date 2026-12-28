@@ -466,10 +466,11 @@
 						e ^= (top - 1) & (h - 1);							\
 						C##_copy(q, t[c * h]);								\
 						for (int z = 1; z < h; z++) {						\
-							C##_copy_sec(q, t[c * h + z], z == e);			\
+							C##_copy_sec(q, t[c * h + z],					\
+								1 ^ RLC_NZ(z ^ e));							\
 						}													\
 						C##_neg(v, q);										\
-						C##_copy_sec(q, v, (top == 0) ^ sgn[j]);			\
+						C##_copy_sec(q, v, top ^ 1 ^ sgn[j]);				\
 						/* The second subscalar multiplies psi(P). */		\
 						if (j == 0) {										\
 							C##_add(r, r, q);								\
@@ -783,10 +784,10 @@
 				n = ((n ^ s) - s) >> 1;										\
 																			\
 				for (j = 0; j < (1 << (RLC_WIDTH - 2)); j++) {				\
-					C##_copy_sec(u, t[j], j == n);							\
+					C##_copy_sec(u, t[j], 1 ^ RLC_NZ(j ^ n));				\
 				}															\
 				C##_neg(v, u);												\
-				C##_copy_sec(u, v, s != 0);									\
+				C##_copy_sec(u, v, s & 1);									\
 				C##_add(r, r, u);											\
 			}																\
 			/* t[0] has an unmodified copy of p. */							\
@@ -846,8 +847,8 @@
 			bn_add(l, l, n);												\
 			bn_add(n, l, n);												\
 			dv_swap_sec(l->dp, n->dp, RLC_MAX(l->used, n->used),			\
-				bn_get_bit(l, bits) == 0);									\
-			l->used = RLC_SEL(l->used, n->used, bn_get_bit(l, bits) == 0);	\
+				bn_get_bit(l, bits) ^ 1);									\
+			l->used = RLC_SEL(l->used, n->used, bn_get_bit(l, bits) ^ 1);	\
 																			\
 			C##_norm(t[0], p);												\
 			C##_dbl(t[1], t[0]);											\

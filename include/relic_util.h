@@ -128,6 +128,14 @@
 #define RLC_SIGN(D)				(((dig_t)(D)) >> (RLC_DIG - 1))
 
 /**
+ * Returns 1 if a value is nonzero and 0 otherwise, from the top bit of
+ * X | -X, without a comparison that compilers may turn into a branch.
+ *
+ * @param[in] X			- the value, converted to a digit.
+ */
+#define RLC_NZ(X)				RLC_SIGN(((dig_t)(X)) | (0 - (dig_t)(X)))
+
+/**
  * Selects between two values based on the value of a given flag.
  *
  * @param[in] A			- the first argument.
