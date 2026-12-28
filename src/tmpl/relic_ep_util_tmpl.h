@@ -654,6 +654,12 @@
 				RLC_THROW(ERR_NO_VALID);									\
 				return RLC_ERR;												\
 			}																\
+			/* A set sign bit has no meaning for y = 0, so it is not		\
+			 * canonical. */												\
+			if (bin[0] == 3 && F##_is_zero(a->y)) {							\
+				RLC_THROW(ERR_NO_VALID);									\
+				return RLC_ERR;												\
+			}																\
 		} else {															\
 			if (bin[0] != 4) {												\
 				RLC_THROW(ERR_NO_VALID);									\

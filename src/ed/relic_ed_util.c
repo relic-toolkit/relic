@@ -310,11 +310,12 @@ int ed_read_bin(ed_t a, const uint8_t *bin, size_t len) {
 			RLC_THROW(ERR_NO_VALID);
 			return RLC_ERR;
 		}
-		/* The identity is only encoded as a single zero byte. */
-		if (fp_is_zero(a->x) && fp_cmp_dig(a->y, 1) == RLC_EQ) {
-			RLC_THROW(ERR_NO_VALID);
-			return RLC_ERR;
-		}
+	}
+
+	/* The identity is only encoded as a single zero byte. */
+	if (fp_is_zero(a->x) && fp_cmp_dig(a->y, 1) == RLC_EQ) {
+		RLC_THROW(ERR_NO_VALID);
+		return RLC_ERR;
 	}
 #if ED_ADD == ED_EXTND
 	fp_mul(a->t, a->x, a->y);

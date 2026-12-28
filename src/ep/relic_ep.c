@@ -163,6 +163,11 @@ int ep_read_bin(ep_t a, const uint8_t *bin, size_t len) {
 			RLC_THROW(ERR_NO_VALID);
 			return RLC_ERR;
 		}
+		/* A set sign bit has no meaning for y = 0, so it is not canonical. */
+		if (bin[0] == 3 && fp_is_zero(a->y)) {
+			RLC_THROW(ERR_NO_VALID);
+			return RLC_ERR;
+		}
 	}
 
 	if (len == 2 * RLC_FP_BYTES + 1) {
