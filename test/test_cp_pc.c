@@ -871,6 +871,11 @@ static int bbs(void) {
 			TEST_ASSERT(cp_bbs_sig(s, b, bn_size_bin(n), 1, d) == RLC_ERR, end);
 			err_set_quiet(0);
 			TEST_ASSERT(err_get_code() == RLC_ERR, end);
+			/* The point at infinity is not a key: anyone signs under it. */
+			bn_zero(d);
+			g2_set_infty(q);
+			TEST_ASSERT(cp_bbs_sig(s, m, sizeof(m), 0, d) == RLC_OK, end);
+			TEST_ASSERT(cp_bbs_ver(s, m, sizeof(m), 0, q, z) == 0, end);
 		}
 		TEST_END;
 	}
@@ -1065,6 +1070,12 @@ static int pss(void) {
 			TEST_ASSERT(cp_pss_ver(a, b, ms[0], g, x, y) == 0, end);
 			TEST_ASSERT(cp_pss_sig(a, b, ms[0], u, v) == RLC_ERR, end);
 			bn_sub(ms[0], ms[0], n);
+			/* With y at infinity, a signature does not depend on the message,
+			 * so it must not verify for another one. */
+			bn_zero(v);
+			g2_set_infty(y);
+			TEST_ASSERT(cp_pss_sig(a, b, ms[0], u, v) == RLC_OK, end);
+			TEST_ASSERT(cp_pss_ver(a, b, ms[1], g, x, y) == 0, end);
 		}
 		TEST_END;
 
@@ -1077,6 +1088,12 @@ static int pss(void) {
 			TEST_ASSERT(cp_psb_ver(a, b, ms, g, x, _y, 5) == 0, end);
 			TEST_ASSERT(cp_psb_sig(a, b, ms, u, _v, 5) == RLC_ERR, end);
 			bn_sub(ms[4], ms[4], n);
+			/* The same holds for each message and its part of the key. */
+			bn_zero(_v[4]);
+			g2_set_infty(_y[4]);
+			TEST_ASSERT(cp_psb_sig(a, b, ms, u, _v, 5) == RLC_OK, end);
+			bn_rand_mod(ms[4], n);
+			TEST_ASSERT(cp_psb_ver(a, b, ms, g, x, _y, 5) == 0, end);
 		}
 		TEST_END;
 	}
@@ -1227,6 +1244,16 @@ static int mpss(void) {
 			g1_add(s[0], s[0], s[1]);
 			g1_norm(s[0], s[0]);
 			TEST_ASSERT(cp_pss_ver(g, s[0], m[0], h, x[0], y[0]) == 1, end);
+			/* With y at infinity, a signature does not depend on the message.
+			 * The output e[0] is also an element of the triple. */
+			bn_zero(v[0]);
+			bn_zero(v[1]);
+			g2_set_infty(y[0]);
+			TEST_ASSERT(cp_mpss_sig(g, s, m, u, v, tri[0]) == RLC_OK, end);
+			bn_rand_mod(m[0], n);
+			gt_exp_gen(e[0], tri[2][0]->b);
+			TEST_ASSERT(cp_mpss_ver(e[0], g, s, m, h, x[0], y[0], tri[2]) == 0,
+				end);
 		}
 		TEST_END;
 
@@ -1269,6 +1296,17 @@ static int mpss(void) {
 				mpc_mt_gen(btri[j], n);
 			}
 			TEST_ASSERT(cp_mpsb_ver(e[1], g, s, ms, h, x[0], _y, _v, btri,
+				tri[2], 5) == 0, end);
+			/* The same holds for each message and its part of the key. */
+			for (int j = 0; j < 2; j++) {
+				bn_zero(_v[4][j]);
+				g2_set_infty(_y[4][j]);
+			}
+			TEST_ASSERT(cp_mpsb_sig(g, s, ms, u, _v, btri, 5) == RLC_OK, end);
+			bn_rand_mod(ms[4][0], n);
+			gt_exp_gen(e[0], tri[2][0]->b);
+			gt_exp_gen(e[1], tri[2][1]->b);
+			TEST_ASSERT(cp_mpsb_ver(e[1], g, s, ms, h, x[0], _y, NULL, NULL,
 				tri[2], 5) == 0, end);
 		}
 		TEST_END;
@@ -1351,6 +1389,11 @@ static int zss(void) {
 			TEST_ASSERT(cp_zss_sig(s, b, bn_size_bin(n), 1, d) == RLC_ERR, end);
 			err_set_quiet(0);
 			TEST_ASSERT(err_get_code() == RLC_ERR, end);
+			/* The point at infinity is not a key: anyone signs under it. */
+			bn_zero(d);
+			g1_set_infty(q);
+			TEST_ASSERT(cp_zss_sig(s, m, sizeof(m), 0, d) == RLC_OK, end);
+			TEST_ASSERT(cp_zss_ver(s, m, sizeof(m), 0, q, z) == 0, end);
 		}
 		TEST_END;
 	}
@@ -1530,6 +1573,42 @@ static int lhs(void) {
 				end);
 			TEST_ASSERT(cp_cmlhs_onv(_r, _s, sig, z, as, cs, m, data, h, vk,
 				y, pk, S, b) == 0, end);
+			{
+				const dig_t one[1] = { 1 }, *fo[1] = { one };
+				const size_t fl[1] = { 1 };
+
+				/* With h at infinity, a signature does not depend on the
+				 * result, so it must not verify for another one. */
+				g1_set_infty(h);
+				bn_mod(m, msg[0][0], n);
+				cp_cmlhs_sig(sig[0], z[0], a[0][0], c[0][0], r[0][0], s[0][0],
+					m, data, label[0], x[0], h, k[0], K, d[0], sk[0], b);
+				bn_add_dig(m, m, 1);
+				bn_mod(m, m, n);
+				TEST_ASSERT(cp_cmlhs_ver(r[0][0], s[0][0], sig, z, a[0], c[0],
+					m, data, h, label, (const gt_t **)hs, fo, fl, y, pk, 1,
+					b) == 0, end);
+				cp_cmlhs_off(vk, label, (const gt_t **)hs, fo, fl, 1);
+				TEST_ASSERT(cp_cmlhs_onv(r[0][0], s[0][0], sig, z, a[0], c[0],
+					m, data, h, vk, y, pk, 1, b) == 0, end);
+				cp_cmlhs_init(h);
+
+				/* With y at infinity, c is only checked against m, so adding
+				 * h to c and 1 to m must not give another valid signature. */
+				bn_zero(d[0]);
+				g2_set_infty(y[0]);
+				cp_cmlhs_sig(sig[0], z[0], a[0][0], c[0][0], r[0][0], s[0][0],
+					m, data, label[0], x[0], h, k[0], K, d[0], sk[0], b);
+				g1_add(c[0][0], c[0][0], h);
+				g1_norm(c[0][0], c[0][0]);
+				bn_add_dig(m, m, 1);
+				bn_mod(m, m, n);
+				TEST_ASSERT(cp_cmlhs_ver(r[0][0], s[0][0], sig, z, a[0], c[0],
+					m, data, h, label, (const gt_t **)hs, fo, fl, y, pk, 1,
+					b) == 0, end);
+				TEST_ASSERT(cp_cmlhs_onv(r[0][0], s[0][0], sig, z, a[0], c[0],
+					m, data, h, vk, y, pk, 1, b) == 0, end);
+			}
 		}
 		TEST_END;
 
@@ -1571,6 +1650,16 @@ static int lhs(void) {
 			cp_mklhs_off(as, ft, id, (const char **)ls, (const dig_t **)f,
 					flen, S);
 			TEST_ASSERT(cp_mklhs_onv(_r, m, d, data, id, as, ft, pk, S), end);
+			/* With the key of Bob at infinity, the signature of Alice must
+			 * not be enough for any contribution of Bob to the result. */
+			g2_set_infty(pk[1]);
+			bn_add_dig(d[1], d[1], 1);
+			bn_add_dig(m, m, 1);
+			bn_mod(m, m, n);
+			TEST_ASSERT(cp_mklhs_ver(r[0][0], m, d, data, id, (const char **)ls,
+					(const dig_t **)f, flen, pk, S) == 0, end);
+			TEST_ASSERT(cp_mklhs_onv(r[0][0], m, d, data, id, as, ft, pk,
+					S) == 0, end);
 
 			/* Moving bytes between the data set, identity and tag does not
 			 * give another valid signature. */

@@ -131,6 +131,15 @@ int cp_mpss_ver(gt_t e, const g1_t a, const g1_t b[2], const bn_t m[2],
 	g2_t z[2], w[2];
 	gt_t alpha[2], beta[2];
 
+	/* Check the public points before any work in MPC: torsion added to the
+	 * shares would not change the pairings, and any message would verify
+	 * with y at infinity. */
+	if (!g1_is_valid(a) || !g1_is_valid(b[0]) || !g1_is_valid(b[1]) ||
+			!g2_is_valid(h) || !g2_is_valid(x) || !g2_is_valid(y)) {
+		gt_rand(e);
+		return 0;
+	}
+
 	bn_null(n);
 	for (int i = 0; i < 2; i++) {
 		bn_null(d[i]);
@@ -187,14 +196,9 @@ int cp_mpss_ver(gt_t e, const g1_t a, const g1_t b[2], const bn_t m[2],
 		gt_exp_mpc(beta[0], d[0], alpha[0], sm_tri[0], 0);
 		gt_exp_mpc(beta[1], d[1], alpha[1], sm_tri[1], 1);
 
-		/* Torsion added to the shares would not change the pairings. */
-		if (!g1_is_valid(a) || !g1_is_valid(b[0]) || !g1_is_valid(b[1])) {
-			gt_rand(e);
-		} else {
-			/* Now combine shares and multiply. */
-			gt_mul(e, beta[0], beta[1]);
-			result = gt_is_unity(e);
-		}
+		/* Now combine shares and multiply. */
+		gt_mul(e, beta[0], beta[1]);
+		result = gt_is_unity(e);
 	}
 	RLC_CATCH_ANY {
 		result = 0;
@@ -338,12 +342,29 @@ int cp_mpsb_sig(g1_t a, g1_t b[2], const bn_t m[][2], const bn_t r[2],
 int cp_mpsb_ver(gt_t e, const g1_t a, const g1_t b[2], const bn_t m[][2],
 		const g2_t h, const g2_t x, const g2_t y[][2], const bn_t v[][2],
 		const mt_t mul_tri[][2], const mt_t sm_tri[2], size_t l) {
-	int result = 0;
+	int ok = 1, result = 0;
 	bn_t n, _t, t[2], d[2], r[2], *_m = RLC_ALLOCA(bn_t, 2 * l);
 	bn_t *_d = RLC_ALLOCA(bn_t, 2 * l), *_e = RLC_ALLOCA(bn_t, 2 * l);
 	g1_t p[2], q[2];
 	g2_t w[2], z[2], *_y = RLC_ALLOCA(g2_t, 2 * l);
 	gt_t alpha[2], beta[2];
+
+	/* Check the public points before any work in MPC: torsion added to the
+	 * shares would not change the pairings, and any message would verify
+	 * with its y_j at infinity. */
+	ok = g1_is_valid(a) && g1_is_valid(b[0]) && g1_is_valid(b[1]) &&
+			g2_is_valid(h) && g2_is_valid(x);
+	for (size_t j = 0; ok && v == NULL && j < l; j++) {
+		ok = g2_is_valid(y[j][0]) && g2_is_valid(y[j][1]);
+	}
+	if (!ok) {
+		gt_rand(e);
+		RLC_FREE(_y);
+		RLC_FREE(_m);
+		RLC_FREE(_d);
+		RLC_FREE(_e);
+		return 0;
+	}
 
 	bn_null(n);
 	bn_null(_t);
@@ -451,14 +472,9 @@ int cp_mpsb_ver(gt_t e, const g1_t a, const g1_t b[2], const bn_t m[][2],
 		gt_exp_mpc(beta[0], d[0], alpha[0], sm_tri[0], 0);
 		gt_exp_mpc(beta[1], d[1], alpha[1], sm_tri[1], 1);
 
-		/* Torsion added to the shares would not change the pairings. */
-		if (!g1_is_valid(a) || !g1_is_valid(b[0]) || !g1_is_valid(b[1])) {
-			gt_rand(e);
-		} else {
-			/* Now combine shares and multiply. */
-			gt_mul(e, beta[0], beta[1]);
-			result = gt_is_unity(e);
-		}
+		/* Now combine shares and multiply. */
+		gt_mul(e, beta[0], beta[1]);
+		result = gt_is_unity(e);
 	}
 	RLC_CATCH_ANY {
 		result = 0;

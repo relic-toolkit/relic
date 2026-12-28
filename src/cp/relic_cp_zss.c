@@ -158,7 +158,8 @@ int cp_zss_ver(const g2_t s, const uint8_t *msg, size_t len, int hash,
 	g1_null(g);
 	gt_null(e);
 
-	if (!g2_is_valid(s)) {
+	/* The key at infinity would let anyone produce valid signatures. */
+	if (!g2_is_valid(s) || !g1_is_valid(q)) {
 		return result;
 	}
 

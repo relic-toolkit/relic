@@ -223,6 +223,10 @@ int cp_mklhs_ver(const g1_t sig, const bn_t m, const bn_t mu[],
 			g1_neg(d, sig);
 			pc_map_sim_gen(c, g, pk, slen, d);
 			result = gt_is_unity(c);
+			/* A key at infinity would leave mu[i] out of the product. */
+			for (size_t i = 0; i < slen; i++) {
+				result &= g2_is_valid(pk[i]);
+			}
 		}
 	}
 	RLC_CATCH_ANY {
@@ -351,6 +355,10 @@ int cp_mklhs_onv(const g1_t sig, const bn_t m, const bn_t mu[],
 			g1_neg(d, sig);
 			pc_map_sim_gen(c, g, pk, slen, d);
 			result = gt_is_unity(c);
+			/* A key at infinity would leave mu[i] out of the product. */
+			for (size_t i = 0; i < slen; i++) {
+				result &= g2_is_valid(pk[i]);
+			}
 		}
 	}
 	RLC_CATCH_ANY {
