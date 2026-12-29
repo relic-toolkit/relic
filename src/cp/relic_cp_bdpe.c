@@ -231,7 +231,7 @@ int cp_bdpe_dec(dig_t *out, const uint8_t *in, size_t in_len,
 		for (i = 0; i < prv->t; i++) {
 			bn_write_bin(bz, size, z);
 			eq = (util_cmp_sec(bz, bm, size) == RLC_EQ);
-			r |= ((dig_t)0 - (dig_t)eq) & i;
+			r |= RLC_COND(eq) & i;
 			found |= eq;
 			bn_mul(z, z, t);
 			bn_mod(z, z, prv->n);

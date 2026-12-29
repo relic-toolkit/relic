@@ -136,6 +136,14 @@
 #define RLC_NZ(X)				RLC_SIGN(((dig_t)(X)) | (0 - (dig_t)(X)))
 
 /**
+ * Returns a digit of all ones if a bit is one and zero if it is zero, the mask
+ * that the conditional operations build from their condition bit.
+ *
+ * @param[in] B			- the bit, converted to a digit.
+ */
+#define RLC_COND(B)				((dig_t)0 - (dig_t)(B))
+
+/**
  * Selects between two values based on the value of a given flag.
  *
  * @param[in] A			- the first argument.

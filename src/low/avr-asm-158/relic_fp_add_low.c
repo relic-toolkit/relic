@@ -119,7 +119,7 @@ void fp_negm_low(dig_t *c, const dig_t *a) {
 		u |= a[i] ^ p[i];
 	}
 	/* All ones unless a is 0 or p, in which case p - a is masked to zero. */
-	mask = (dig_t)0 - (dig_t)((t != 0) & (u != 0));
+	mask = RLC_COND(RLC_NZ(t) & RLC_NZ(u));
 
 	fp_subn_low(c, p, a);
 	for (size_t i = 0; i < RLC_FP_DIGS; i++) {

@@ -65,7 +65,7 @@ void dv_copy(dig_t *c, const dig_t *a, size_t digits) {
 void dv_copy_sec(dig_t *c, const dig_t *a, size_t digits, dig_t bit) {
 	dig_t mask, t;
 
-	mask = -bit;
+	mask = RLC_COND(bit);
 	for (size_t i = 0; i < digits; i++) {
 		t = (a[i] ^ c[i]) & mask;
 		c[i] ^= t;
@@ -75,7 +75,7 @@ void dv_copy_sec(dig_t *c, const dig_t *a, size_t digits, dig_t bit) {
 void dv_swap_sec(dig_t *c, dig_t *a, size_t digits, dig_t bit) {
 	dig_t mask, t;
 
-	mask = -bit;
+	mask = RLC_COND(bit);
 	for (size_t i = 0; i < digits; i++) {
 		t = (a[i] ^ c[i]) & mask;
 		a[i] ^= t;
