@@ -230,6 +230,8 @@
 #undef bn_size_raw
 #undef bn_read_raw
 #undef bn_write_raw
+#undef bn_read_sgn
+#undef bn_write_sgn
 #undef bn_cmp_abs
 #undef bn_cmp_dig
 #undef bn_cmp
@@ -368,6 +370,8 @@
 #define bn_size_raw 	RLC_PREFIX(bn_size_raw)
 #define bn_read_raw 	RLC_PREFIX(bn_read_raw)
 #define bn_write_raw 	RLC_PREFIX(bn_write_raw)
+#define bn_read_sgn 	RLC_PREFIX(bn_read_sgn)
+#define bn_write_sgn 	RLC_PREFIX(bn_write_sgn)
 #define bn_cmp_abs 	RLC_PREFIX(bn_cmp_abs)
 #define bn_cmp_dig 	RLC_PREFIX(bn_cmp_dig)
 #define bn_cmp 	RLC_PREFIX(bn_cmp)

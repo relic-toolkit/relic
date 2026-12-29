@@ -762,6 +762,27 @@ void bn_read_raw(bn_t a, const dig_t *raw, size_t len);
 void bn_write_raw(dig_t *raw, size_t len, const bn_t a);
 
 /**
+ * Reads a multiple precision integer from a digit vector in two's complement,
+ * in constant time for a fixed length of the vector.
+ *
+ * @param[out] a			- the result.
+ * @param[in] raw			- the digit vector.
+ * @param[in] len			- the number of digits.
+ */
+void bn_read_sgn(bn_t a, const dig_t *raw, size_t len);
+
+/**
+ * Writes a multiple precision integer to a digit vector of len digits in two's
+ * complement, in constant time for a fixed len.
+ *
+ * @param[out] raw			- the digit vector.
+ * @param[in] len			- the buffer capacity.
+ * @param[in] a				- the multiple integer to write.
+ * @throw ERR_NO_BUFFER		- if the integer does not fit in len digits.
+ */
+void bn_write_sgn(dig_t *raw, size_t len, const bn_t a);
+
+/**
  * Returns the result of an unsigned comparison between two multiple precision
  * integers.
  *

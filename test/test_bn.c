@@ -430,6 +430,37 @@ static int util(void) {
 			TEST_ASSERT(bn_size_bin(a) == bits, end);
 			TEST_ASSERT(bn_size_raw(a) == a->used, end);
 		} TEST_END;
+
+		TEST_CASE("reading and writing in two's complement are consistent") {
+			size_t len = RLC_BN_DIGS;
+			for (int s = RLC_POS; s <= RLC_NEG; s++) {
+				bn_rand(a, s, RLC_BN_BITS - 1);
+				bn_write_sgn(raw, len, a);
+				TEST_ASSERT((int)(raw[len - 1] >> (RLC_DIG - 1)) == s, end);
+				bn_read_sgn(b, raw, len);
+				TEST_ASSERT(bn_cmp(a, b) == RLC_EQ, end);
+			}
+			/* A positive integer has the same digits as its absolute value. */
+			bn_abs(a, a);
+			bn_write_sgn(raw, len, a);
+			bn_read_raw(b, raw, len);
+			TEST_ASSERT(bn_cmp(a, b) == RLC_EQ, end);
+			bn_zero(a);
+			bn_write_sgn(raw, len, a);
+			bn_read_sgn(b, raw, len);
+			TEST_ASSERT(bn_is_zero(b), end);
+			bn_read_sgn(b, raw, 0);
+			TEST_ASSERT(bn_is_zero(b), end);
+			/* In one digit, -2^(RLC_DIG - 1) fits and 2^(RLC_DIG - 1) not. */
+			bn_set_2b(a, RLC_DIG - 1);
+			bn_neg(a, a);
+			bn_write_sgn(raw, 1, a);
+			bn_read_sgn(b, raw, 1);
+			TEST_ASSERT(bn_cmp(a, b) == RLC_EQ, end);
+			bn_neg(a, a);
+			TEST_ERR(bn_write_sgn(raw, 1, a));
+			TEST_ASSERT(err_get_code() == RLC_ERR, end);
+		} TEST_END;
 	}
 	RLC_CATCH_ANY {
 		RLC_ERROR(end);

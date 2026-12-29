@@ -30,6 +30,7 @@
  */
 
 #include "relic_core.h"
+#include "relic_bn_low.h"
 
 /*============================================================================*/
 /* Private definitions                                                        */
@@ -691,5 +692,45 @@ void bn_write_raw(dig_t *raw, size_t len, const bn_t a) {
 	 * the integer up to len digits. */
 	for (size_t i = 0; i < len; i++) {
 		raw[i] = (i < a->alloc ? a->dp[i] : 0) & (0 - (dig_t)(i < size));
+	}
+}
+
+void bn_read_sgn(bn_t a, const dig_t *raw, size_t len) {
+	size_t used = 0;
+	dig_t s, nz;
+
+	bn_read_raw(a, raw, len);
+	if (len == 0 || a->alloc < len) {
+		/* Empty, or too long and already rejected. */
+		return;
+	}
+
+	/* Negate with a mask when the top bit is set, and find the length of
+	 * the absolute value with masks, as bn_read_raw() does. */
+	s = raw[len - 1] >> (RLC_DIG - 1);
+	bn_sneg_low(a->dp, a->dp, s, len);
+	for (size_t i = 0; i < len; i++) {
+		nz = (dig_t)(a->dp[i] | (0 - a->dp[i])) >> (RLC_DIG - 1);
+		used ^= (used ^ (i + 1)) & (0 - (size_t)nz);
+	}
+	a->used = used + (size_t)(used == 0);
+	a->sign = (int)((dig_t)RLC_POS ^ (RLC_COND(s) & (RLC_POS ^ RLC_NEG)));
+}
+
+void bn_write_sgn(dig_t *raw, size_t len, const bn_t a) {
+	dig_t s = (dig_t)(bn_sign(a) == RLC_NEG), top;
+
+	if (len < a->used) {
+		RLC_THROW(ERR_NO_BUFFER);
+		return;
+	}
+
+	bn_write_raw(raw, len, a);
+	top = raw[len - 1] >> (RLC_DIG - 1);
+	bn_sneg_low(raw, raw, s, len);
+	/* A top bit in the absolute value only fits as -2^(RLC_DIG len - 1),
+	 * whose negation keeps the top bit that the sign needs. */
+	if (top & ((raw[len - 1] >> (RLC_DIG - 1)) ^ s)) {
+		RLC_THROW(ERR_NO_BUFFER);
 	}
 }
