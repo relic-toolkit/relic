@@ -183,23 +183,41 @@ void dv_copy(dig_t *c, const dig_t *a, size_t digits);
 
 /**
  * Conditionally copies some digits from a digit vector to another digit vector.
+ * The call is inlined, as it often runs on short vectors inside loops.
  *
  * @param[out] c			- the destination.
  * @param[in] a				- the source.
  * @param[in] digits		- the number of digits to copy.
  * @param[in] bit			- the condition bit, 0 or 1.
  */
-void dv_copy_sec(dig_t *c, const dig_t *a, size_t digits, dig_t bit);
+static inline void dv_copy_sec(dig_t *c, const dig_t *a, size_t digits,
+		dig_t bit) {
+	dig_t mask = RLC_COND(bit), t;
+
+	for (size_t i = 0; i < digits; i++) {
+		t = (a[i] ^ c[i]) & mask;
+		c[i] ^= t;
+	}
+}
 
 /**
- * Conditionally swap two digit vectors.
+ * Conditionally swap two digit vectors. The call is inlined, as it often runs
+ * on short vectors inside loops.
  *
  * @param[in,out] c			- the destination.
  * @param[in,out] a			- the source.
  * @param[in] digits		- the number of digits to swap.
  * @param[in] bit			- the condition bit, 0 or 1.
  */
-void dv_swap_sec(dig_t *c, dig_t *a, size_t digits, dig_t bit);
+static inline void dv_swap_sec(dig_t *c, dig_t *a, size_t digits, dig_t bit) {
+	dig_t mask = RLC_COND(bit), t;
+
+	for (size_t i = 0; i < digits; i++) {
+		t = (a[i] ^ c[i]) & mask;
+		a[i] ^= t;
+		c[i] ^= t;
+	}
+}
 
 /**
  * Returns the result of a comparison between two digit vectors.

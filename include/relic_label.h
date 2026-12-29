@@ -169,8 +169,6 @@
 #undef dv_zero
 #undef dv_is_zero
 #undef dv_copy
-#undef dv_copy_sec
-#undef dv_swap_sec
 #undef dv_cmp
 #undef dv_cmp_sec
 #undef dv_equ
@@ -184,8 +182,6 @@
 #define dv_zero 	RLC_PREFIX(dv_zero)
 #define dv_is_zero 	RLC_PREFIX(dv_is_zero)
 #define dv_copy 	RLC_PREFIX(dv_copy)
-#define dv_copy_sec 	RLC_PREFIX(dv_copy_sec)
-#define dv_swap_sec 	RLC_PREFIX(dv_swap_sec)
 #define dv_cmp 	RLC_PREFIX(dv_cmp)
 #define dv_cmp_sec 	RLC_PREFIX(dv_cmp_sec)
 #define dv_equ 	RLC_PREFIX(dv_equ)
