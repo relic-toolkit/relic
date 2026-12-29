@@ -42,7 +42,7 @@ dig_t bn_sqra_low(dig_t *c, const dig_t *a, size_t size) {
 	size_t i;
 	dig_t c0, c1;
 
-#ifdef RLC_CONF_NODBL
+#ifdef RLC_NODBL
 	dig_t r0, r1, _r0, _r1, s0, s1, t, t0, t1;
 
 	t = a[0];

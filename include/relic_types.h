@@ -128,7 +128,7 @@ typedef uint64_t dbl_t;
 #elif RLC_WSIZE == 64
 #ifdef _MSC_VER
 /** MSVS does not support 128-bit type. */
-#define RLC_CONF_NODBL
+#define RLC_NODBL
 #else
 typedef __uint128_t dbl_t;
 #endif
@@ -142,7 +142,7 @@ typedef __uint128_t dbl_t;
  * @param[in] A			- the first digit to multiply.
  * @param[in] B			- the second digit to multiply.
  */
-#ifdef RLC_CONF_NODBL
+#ifdef RLC_NODBL
 #define RLC_MUL_DIG(H, L, A, B)		L = _umul128(A, B, &(H))
 #else
 /* One product for both halves, which some compilers do not merge from two. */
@@ -183,7 +183,7 @@ typedef __uint128_t dbl_t;
  * @param[in] L			- the lower half of the dividend.
  * @param[in] D			- the divisor.
  */
-#ifdef RLC_CONF_NODBL
+#ifdef RLC_NODBL
 #define RLC_DIV_DIG(Q, R, H, L, D)	Q = _udiv128(H, L, D, &(R))
 #else
 

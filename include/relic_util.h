@@ -144,6 +144,23 @@
 #define RLC_COND(B)				((dig_t)0 - (dig_t)(B))
 
 /**
+ * Returns 1 if a digit is less than another and 0 otherwise, from the borrow of
+ * their difference, without a comparison that compilers may turn into a branch.
+ * Without a double-precision type, the arguments are evaluated more than once.
+ *
+ * @param[in] A			- the first digit.
+ * @param[in] B			- the second digit.
+ */
+#ifdef RLC_NODBL
+#define RLC_LESS(A, B)														\
+	RLC_SIGN((~(dig_t)(A) & (dig_t)(B)) |									\
+		(~((dig_t)(A) ^ (dig_t)(B)) & ((dig_t)(A) - (dig_t)(B))))
+#else
+#define RLC_LESS(A, B)														\
+	((dig_t)(((dbl_t)(dig_t)(A) - (dig_t)(B)) >> RLC_DIG) & 1)
+#endif
+
+/**
  * Selects between two values based on the value of a given flag.
  *
  * @param[in] A			- the first argument.
