@@ -365,6 +365,42 @@ static inline dig_t dv_sign(const dig_t *a, size_t size) {
 }
 
 /**
+ * Computes the absolute value of a digit vector read as a signed integer in
+ * two's complement, in constant time, by one masked pass. The result of the
+ * most negative value is that value read as unsigned.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the digit vector.
+ * @param[in] size			- the length of the vectors in digits.
+ * @return the mask of the sign of a.
+ */
+static inline dig_t dv_abs(dig_t *c, const dig_t *a, size_t size) {
+	dig_t m = dv_sign(a, size), carry = m & 1;
+
+	for (size_t i = 0; i < size; i++) {
+		c[i] = (a[i] ^ m) + carry;
+		carry = (c[i] < carry);
+	}
+	return m;
+}
+
+/**
+ * Extends a digit vector read as a signed integer in two's complement from
+ * size to digits digits, in place and in constant time.
+ *
+ * @param[in,out] a			- the digit vector.
+ * @param[in] size			- the length of the vector in digits.
+ * @param[in] digits		- the length to extend to, at least size.
+ */
+static inline void dv_sext(dig_t *a, size_t size, size_t digits) {
+	dig_t m = dv_sign(a, size);
+
+	for (size_t i = size; i < digits; i++) {
+		a[i] = m;
+	}
+}
+
+/**
  * Shifts a digit vector to the left by a number of bits that may be secret,
  * below RLC_DIG * digits for digits <= size, keeping size digits, in constant
  * time: the bits below RLC_DIG in one pass, as shifts of a digit by a variable

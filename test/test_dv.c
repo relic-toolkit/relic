@@ -33,6 +33,7 @@
 
 #include "relic.h"
 #include "relic_test.h"
+#include "relic_bn_low.h"
 
 static int memory(void) {
 	err_t e = ERR_CAUGHT;
@@ -397,6 +398,37 @@ static int shifting(void) {
 			a[RLC_DV_DIGS - 1] ^= (dig_t)1 << (RLC_DIG - 1);
 			TEST_ASSERT(dv_sign(a, RLC_DV_DIGS) == 0, end);
 			TEST_ASSERT(dv_sign(a, 0) == 0, end);
+		} TEST_END;
+
+		TEST_CASE("absolute value of a digit vector is correct") {
+			size_t n = RLC_BN_DIGS;
+			for (int k = 0; k < 100; k++) {
+				rand_bytes((uint8_t *)a, n * sizeof(dig_t));
+				TEST_ASSERT(dv_abs(b, a, n) == dv_sign(a, n), end);
+				if (dv_sign(a, n)) {
+					bn_addn_low(c, a, b, n);
+					TEST_ASSERT(dv_is_zero(c, n), end);
+				} else {
+					TEST_ASSERT(dv_cmp(b, a, n) == RLC_EQ, end);
+				}
+				dv_copy(c, a, n);
+				dv_abs(c, c, n);
+				TEST_ASSERT(dv_cmp(b, c, n) == RLC_EQ, end);
+			}
+		} TEST_END;
+
+		TEST_CASE("sign extension of a digit vector is consistent") {
+			size_t n = RLC_BN_DIGS;
+			for (int k = 0; k < 100; k++) {
+				rand_bytes((uint8_t *)a, RLC_DV_DIGS * sizeof(dig_t));
+				dv_copy(b, a, n);
+				dv_sext(a, n, RLC_DV_DIGS);
+				TEST_ASSERT(dv_cmp(a, b, n) == RLC_EQ, end);
+				dv_abs(b, b, n);
+				dv_abs(c, a, RLC_DV_DIGS);
+				TEST_ASSERT(dv_cmp(b, c, n) == RLC_EQ, end);
+				TEST_ASSERT(dv_is_zero(c + n, RLC_DV_DIGS - n), end);
+			}
 		} TEST_END;
 	}
 	RLC_CATCH_ANY {

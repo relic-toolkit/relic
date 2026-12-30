@@ -213,17 +213,6 @@ static int gcd_ext_zero(bn_t c, bn_t d, bn_t e, const bn_t a, const bn_t b) {
 }
 
 /**
- * Computes the absolute value of a signed vector and returns the mask of its
- * sign.
- */
-static dig_t gcd_sec_abs(dig_t *r, const dig_t *x, int w) {
-	dig_t m = dv_sign(x, w);
-
-	bn_sneg_low(r, x, m & 1, w);
-	return m;
-}
-
-/**
  * Multiplies two signed vectors, r = x * y, keeping the w least significant
  * digits of the product, which is exact when it fits, for x and y that fit in
  * wx and wy signed digits: only the products of those digits are computed.
@@ -241,8 +230,8 @@ static void gcd_sec_mul(dig_t *r, const dig_t *x, int wx, const dig_t *y,
 	dig_t sx, sy;
 	int h = RLC_MIN(w, wx + wy);
 
-	sx = gcd_sec_abs(ax, x, wx);
-	sy = gcd_sec_abs(ay, y, wy);
+	sx = dv_abs(ax, x, wx);
+	sy = dv_abs(ay, y, wy);
 	/* One product of the public lengths, the longer operand first, which
 	 * computes at least the h lowest digits and at most wx + wy. */
 	if (wx >= wy) {
@@ -328,8 +317,8 @@ static void gcd_sec_ext(dig_t *g, dig_t *x, dig_t *y, const dig_t *a,
 	/* Zeroed only so that the compiler sees them written. */
 	dv_zero(aa, w + 1);
 	dv_zero(bb, w + 1);
-	sa = gcd_sec_abs(aa, a, w);
-	sb = gcd_sec_abs(bb, b, w);
+	sa = dv_abs(aa, a, w);
+	sb = dv_abs(bb, b, w);
 	/* t = ctz(|a| | |b|), as bits(v ^ (v - 1)) - 1, and z if both are zero. */
 	for (int i = 0; i < w; i++) {
 		t0[i] = aa[i] | bb[i];
