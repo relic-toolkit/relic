@@ -185,17 +185,17 @@ enum {
 	AFG16_766,
 	/** 768-bit prime for FM curve with embedding degree 18. */
 	FM18_768,
-	/** 1024-bit prime for CTIDH. */
+	/** 1020-bit prime for CTIDH-1024. */
 	CTIDH_1024,
 	/** 1150-bit prime for BLS curve with embedding degree 12. */
 	B12_1150,
 	/** 1536-bit prime for supersingular curve with embedding degree k = 2. */
 	SS_1536,
-	/** 2048-bit prime for CTDIH. */
+	/** 2047-bit prime for CTIDH-2048. */
 	CTIDH_2048,
 	/** 3072-bit prime for supersingular curve with embedding degree k = 1. */
 	K1_3072,
-	/** 4096-bit prime for SQALE. */
+	/** 4095-bit prime for SQALE-4096. */
 	SQALE_4096,
 };
 
