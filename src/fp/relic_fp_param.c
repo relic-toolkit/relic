@@ -367,8 +367,8 @@ int fp_param_set(int param) {
 				bn_sub_dig(t0, t0, 31);
 				fp_prime_set_pairf(t0, EP_K16);
 				break;
-#elif FP_PRIME == 354
-			case K18_354:
+#elif FP_PRIME == 345
+			case K18_345:
 				/* x = 2^43 + 2^42 + 2^35 + 2^34 + 2^30 + 2^26. */
 				bn_set_2b(t0, 43);
 				bn_set_bit(t0, 42, 1);
@@ -895,8 +895,8 @@ int fp_param_set_any_tower(void) {
 	r = fp_param_set(SS3_318);
 #elif FP_PRIME == 330
 	r = fp_param_set(K16_330);
-#elif FP_PRIME == 354
-	r = fp_param_set(K18_354);
+#elif FP_PRIME == 345
+	r = fp_param_set(K18_345);
 #elif FP_PRIME == 377
 	r = fp_param_set(B12_377);
 #elif FP_PRIME == 381

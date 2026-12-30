@@ -148,7 +148,7 @@ enum {
 	/** Kachisa-Schaefer-Scott with embedding degree 16. */
 	K16_P330,
 	/** Kachisa-Schaefer-Scott curve with embedding degree 18. */
-	K18_P354,
+	K18_P345,
 	/** Barreto-Lynn-Scott curve with embedding degree 12 (SNARK curve). */
 	B12_P377,
 	/** Barreto-Lynn-Scott curve with embedding degree 12 (ZCash curve). */
