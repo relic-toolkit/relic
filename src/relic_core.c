@@ -278,10 +278,6 @@ ctx_t *core_par_enter(const ctx_t *ctx) {
 	core_par_ctx->depth = 0;
 	core_par_ctx->pending = 0;
 	core_par_ctx->quiet = ctx->quiet;
-#if RLC_ARCH == RLC_X86 || RLC_ARCH == RLC_X64 || RLC_ARCH == RLC_A64
-	core_par_ctx->lzcnt_ptr = ctx->lzcnt_ptr;
-	core_par_ctx->tzcnt_ptr = ctx->tzcnt_ptr;
-#endif
 	core_ctx = core_par_ctx;
 	return prev;
 }

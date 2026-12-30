@@ -200,10 +200,16 @@ static int bits(void) {
 			dv_zero(a, RLC_DV_DIGS);
 			TEST_ASSERT(dv_bits(a, RLC_DV_DIGS) == 0, end);
 			TEST_ASSERT(dv_bits(a, 0) == 0, end);
+			TEST_ASSERT(util_bits_dig(0) == 0, end);
+			TEST_ASSERT(util_trail_dig(0) == RLC_DIG, end);
 			for (size_t j = 0; j < RLC_DIG; j++) {
 				a[0] = (dig_t)1 << j;
+				TEST_ASSERT(util_bits_dig(a[0]) == j + 1, end);
+				TEST_ASSERT(util_trail_dig(a[0]) == j, end);
+				TEST_ASSERT(util_trail_dig(~(a[0] - 1)) == j, end);
 				TEST_ASSERT(dv_bits(a, 1) == j + 1, end);
-				a[0] |= 1;
+				a[0] |= a[0] - 1;
+				TEST_ASSERT(util_bits_dig(a[0]) == j + 1, end);
 				TEST_ASSERT(dv_bits(a, 1) == j + 1, end);
 			}
 		}

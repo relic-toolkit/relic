@@ -241,7 +241,7 @@ static void binar_approx(dig_t *x, dig_t *y, const dig_t *a, const dig_t *b) {
 	w = ah | bh;
 	c = RLC_COND(RLC_NZ(w));
 	/* Align the top bit of the larger one, never shifting by RLC_DIG. */
-	n = arch_lzcnt(w | (~c & 1));
+	n = (int)(RLC_DIG - util_bits_dig(w | (~c & 1)));
 	ah = (ah << n) | ((al >> 1) >> (RLC_DIG - 1 - n));
 	bh = (bh << n) | ((bl >> 1) >> (RLC_DIG - 1 - n));
 	ah = (a[0] & RLC_MASK(k - 1)) | ((ah >> (RLC_DIG - k - 1)) << (k - 1));

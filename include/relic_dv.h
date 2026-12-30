@@ -183,9 +183,7 @@ static inline int dv_is_zero(const dig_t *a, size_t digits) {
 
 /**
  * Returns the bit length of a digit vector, in constant time for a fixed
- * number of digits. The count of leading zeros takes the same time for every
- * input on the processors with an instruction for it, and the portable version
- * selects with masks. The call is inlined, as it often runs on short vectors
+ * number of digits. The call is inlined, as it often runs on short vectors
  * inside loops.
  *
  * @param[in] a				- the digit vector.
@@ -193,24 +191,11 @@ static inline int dv_is_zero(const dig_t *a, size_t digits) {
  * @return the position of the highest bit set plus one, or 0 for zero.
  */
 static inline size_t dv_bits(const dig_t *a, size_t digits) {
-	dig_t l = 0, b, t;
+	dig_t l = 0, t;
 
 	for (size_t i = 0; i < digits; i++) {
-#if defined(__GNUC__) && RLC_DIG == 64
-		/* a[i] | 1 keeps the count defined; zero digits are skipped below. */
-		b = (dig_t)(RLC_DIG - __builtin_clzll(a[i] | 1));
-#else
-		/* Move to the upper half when it is nonzero, by constant shifts. */
-		b = 0;
-		t = a[i];
-		for (int k = RLC_DIG_LOG - 1; k >= 0; k--) {
-			dig_t s = RLC_NZ(t >> (1 << k));
-			b += s << k;
-			t ^= RLC_COND(s) & (t ^ (t >> (1 << k)));
-		}
-		b += RLC_NZ(t);
-#endif
-		t = (dig_t)i * RLC_DIG + b;
+		/* Keep the length up to the highest nonzero digit. */
+		t = (dig_t)(i * RLC_DIG + util_bits_dig(a[i]));
 		l ^= RLC_COND(RLC_NZ(a[i])) & (l ^ t);
 	}
 	return (size_t)l;

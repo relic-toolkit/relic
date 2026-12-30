@@ -40,6 +40,10 @@
 #include "relic_types.h"
 #include "relic_label.h"
 
+#if defined(_MSC_VER)
+#include <intrin.h>
+#endif
+
 /*============================================================================*/
 /* Macro definitions                                                          */
 /*============================================================================*/
@@ -350,12 +354,83 @@ void util_write_uint32(uint8_t *bin, uint32_t a);
 void util_write_size(uint8_t *bin, size_t a);
 
 /**
- * Returns the highest bit set on a digit.
+ * Returns the bit length of a digit, in constant time. The count of leading
+ * zeros takes the same time for every input on the processors with an
+ * instruction for it, and the portable version selects with masks. The call is
+ * inlined, as it often runs inside loops.
  *
  * @param[in] a				- the digit.
- * @return the position of the highest bit set.
+ * @return the position of the highest bit set plus one, or 0 for zero.
  */
-size_t util_bits_dig(dig_t a);
+static inline size_t util_bits_dig(dig_t a) {
+#if defined(__GNUC__) && RLC_DIG == 64
+	/* a | 1 keeps the count defined, and the mask clears it for zero. */
+	return (size_t)(RLC_COND(RLC_NZ(a)) &
+			(dig_t)(RLC_DIG - __builtin_clzll(a | 1)));
+#elif defined(__GNUC__) && RLC_DIG == 32 && __SIZEOF_INT__ == 4
+	return (size_t)(RLC_COND(RLC_NZ(a)) &
+			(dig_t)(RLC_DIG - __builtin_clz(a | 1)));
+#elif defined(_MSC_VER) && (RLC_DIG == 64 || RLC_DIG == 32)
+	/* The index of the highest bit, from a | 1 so that it is defined. */
+	unsigned long i;
+#if RLC_DIG == 64
+	_BitScanReverse64(&i, a | 1);
+#else
+	_BitScanReverse(&i, a | 1);
+#endif
+	return (size_t)(RLC_COND(RLC_NZ(a)) & (dig_t)(i + 1));
+#else
+	dig_t b = 0, s;
+
+	/* Move to the upper half when it is nonzero, by constant shifts. */
+	for (int k = RLC_DIG_LOG - 1; k >= 0; k--) {
+		s = RLC_NZ(a >> (1 << k));
+		b += s << k;
+		a ^= RLC_COND(s) & (a ^ (a >> (1 << k)));
+	}
+	return (size_t)(b + RLC_NZ(a));
+#endif
+}
+
+/**
+ * Returns the number of trailing zero bits of a digit, in constant time. The
+ * count takes the same time for every input on the processors with an
+ * instruction for it, and the portable version selects with masks. The call is
+ * inlined, as it often runs inside loops.
+ *
+ * @param[in] a				- the digit.
+ * @return the number of trailing zero bits, or RLC_DIG for zero.
+ */
+static inline size_t util_trail_dig(dig_t a) {
+#if defined(__GNUC__) && RLC_DIG == 64
+	/* The top bit keeps the count defined, and zero adds one more. */
+	return (size_t)(__builtin_ctzll(a | ((dig_t)1 << (RLC_DIG - 1))) +
+			(1 ^ RLC_NZ(a)));
+#elif defined(__GNUC__) && RLC_DIG == 32 && __SIZEOF_INT__ == 4
+	return (size_t)(__builtin_ctz(a | ((dig_t)1 << (RLC_DIG - 1))) +
+			(1 ^ RLC_NZ(a)));
+#elif defined(_MSC_VER) && (RLC_DIG == 64 || RLC_DIG == 32)
+	/* The index of the lowest bit, with the top bit set so that it is
+	 * defined, and zero adds one more. */
+	unsigned long i;
+#if RLC_DIG == 64
+	_BitScanForward64(&i, a | ((dig_t)1 << (RLC_DIG - 1)));
+#else
+	_BitScanForward(&i, a | ((dig_t)1 << (RLC_DIG - 1)));
+#endif
+	return (size_t)(i + (1 ^ RLC_NZ(a)));
+#else
+	dig_t b = 0, s;
+
+	/* Move to the upper half when the lower one is zero, by constant shifts. */
+	for (int k = RLC_DIG_LOG - 1; k >= 0; k--) {
+		s = 1 ^ RLC_NZ(a & (((dig_t)1 << (1 << k)) - 1));
+		b += s << k;
+		a ^= RLC_COND(s) & (a ^ (a >> (1 << k)));
+	}
+	return (size_t)(b + (1 ^ (a & 1)));
+#endif
+}
 
 /**
  * Compares two buffers in constant time.

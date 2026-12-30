@@ -35,9 +35,6 @@
 #include "relic_arch.h"
 #include "relic_core.h"
 
-#include "lzcnt.inc"
-#include "tzcnt.inc"
-
 /**
  * Renames the inline assembly macro to a prettier name.
  */
@@ -174,14 +171,6 @@ static void init_rdtsc(void) {
 /*============================================================================*/
 
 void arch_init(void) {
-	ctx_t *ctx = core_get();
-	if (ctx != NULL) {
-		core_get()->lzcnt_ptr =
-			(has_lzcnt_hard() ? lzcnt64_hard : lzcnt64_soft);
-		core_get()->tzcnt_ptr =
-			(has_tzcnt_hard() ? tzcnt64_hard : tzcnt64_soft);
-	}
-
 #if RLC_TIMER == RLC_CYCLE
 
 #if RLC_OPSYS == RLC_MACOSX
@@ -198,11 +187,6 @@ void arch_init(void) {
 }
 
 void arch_clean(void) {
-	ctx_t *ctx = core_get();
-	if (ctx != NULL) {
-		core_get()->lzcnt_ptr = NULL;
-		core_get()->tzcnt_ptr = NULL;
-	}
 }
 
 ull_t arch_cycles(void) {
@@ -231,12 +215,4 @@ ull_t arch_cycles(void) {
 #endif /* RLC_TIMER = RLC_CYCLE */
 
 	return value;
-}
-
-uint_t arch_lzcnt(dig_t x) {
-	return core_get()->lzcnt_ptr((ull_t)x) - (8 * sizeof(ull_t) - RLC_WSIZE);
-}
-
-uint_t arch_tzcnt(dig_t x) {
-	return core_get()->tzcnt_ptr(x);
 }

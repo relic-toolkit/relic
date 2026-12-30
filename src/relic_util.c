@@ -121,10 +121,6 @@ char util_conv_char(dig_t i) {
 #endif
 }
 
-size_t util_bits_dig(dig_t a) {
-    return RLC_DIG - arch_lzcnt(a);
-}
-
 int util_cmp_sec(const void *a, const void *b, size_t size) {
 	const uint8_t *_a = (const uint8_t *)a;
 	const uint8_t *_b = (const uint8_t *)b;
@@ -135,7 +131,9 @@ int util_cmp_sec(const void *a, const void *b, size_t size) {
 		result |= _a[i] ^ _b[i];
 	}
 
-	return (result == 0 ? RLC_EQ : RLC_NE);
+	/* RLC_NE times the nonzero bit of the differences, without comparisons that
+	 * compilers may turn into branches. */
+	return RLC_NE * (int)RLC_NZ(result);
 }
 
 void util_zero(void *a, size_t n) {

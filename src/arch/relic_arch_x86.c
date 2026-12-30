@@ -35,9 +35,6 @@
 #include "relic_arch.h"
 #include "relic_core.h"
 
-#include "lzcnt.inc"
-#include "tzcnt.inc"
-
 /**
  * Renames the inline assembly macro to a prettier name.
  */
@@ -48,13 +45,9 @@
 /*============================================================================*/
 
 void arch_init(void) {
-	core_get()->lzcnt_ptr = (has_lzcnt_hard() ? lzcnt32_hard : lzcnt32_soft);
-	core_get()->tzcnt_ptr = (has_tzcnt_hard() ? tzcnt32_hard : tzcnt32_soft);
 }
 
 void arch_clean(void) {
-	core_get()->lzcnt_ptr = NULL;
-	core_get()->tzcnt_ptr = NULL;
 }
 
 ull_t arch_cycles(void) {
@@ -66,12 +59,4 @@ ull_t arch_cycles(void) {
 	(void)b;
 	(void)d;
 	return ((ull_t) lo) | (((ull_t) hi) << 32);
-}
-
-uint_t arch_lzcnt(dig_t x) {
-	return core_get()->lzcnt_ptr((uint32_t)x) - (8 * sizeof(uint32_t) - RLC_WSIZE);
-}
-
-uint_t arch_tzcnt(dig_t x) {
-	return core_get()->tzcnt_ptr(x);
 }

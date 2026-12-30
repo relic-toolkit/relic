@@ -563,15 +563,6 @@ typedef struct _ctx_t {
 	/** Buffer for storing perf data, */
 	struct perf_event_mmap_page *perf_buf;
 #endif
-
-	/** Function pointer to underlying lznct implementation. */
-#if RLC_ARCH == RLC_X86
-	unsigned int (*lzcnt_ptr)(dig_t);
-	unsigned int (*tzcnt_ptr)(dig_t);
-#elif RLC_ARCH == RLC_X64 || RLC_ARCH == RLC_A64
-	unsigned int (*lzcnt_ptr)(ull_t);
-	unsigned int (*tzcnt_ptr)(ull_t);
-#endif
 } ctx_t;
 
 /*============================================================================*/

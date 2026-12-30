@@ -124,7 +124,7 @@ int bn_smb_jac(const bn_t a, const bn_t b) {
 						n = (n - d) >> 1;
 						t ^= d ^ (d >> 1);
 					} else {
-						z = arch_tzcnt(n);
+						z = (uint_t)util_trail_dig(n);
 						t ^= (d ^ (d >> 1)) & (z << 1);
 						n >>= z;
 					}
@@ -133,7 +133,8 @@ int bn_smb_jac(const bn_t a, const bn_t b) {
 				break;
 			}
 
-			z = RLC_MIN(arch_lzcnt(t0->dp[i - 1]), arch_lzcnt(t1->dp[i - 1]));
+			z = (uint_t)(RLC_DIG - RLC_MAX(util_bits_dig(t0->dp[i - 1]),
+					util_bits_dig(t1->dp[i - 1])));
 			n = t0->dp[i - 1] << z;
 			d = t1->dp[i - 1] << z;
 			if (z > (RLC_DIG >> 1)) {
@@ -160,7 +161,7 @@ int bn_smb_jac(const bn_t a, const bn_t b) {
 					t ^= d ^ (d >> 1);
 					i -= 1;
 				} else {
-					z = RLC_MIN(i, arch_tzcnt(n));
+					z = RLC_MIN(i, (uint_t)util_trail_dig(n));
 					t ^= (d ^ (d >> 1)) & (z << 1);
 					ci = (dig_t)ci << z;
 					di = (dig_t)di << z;

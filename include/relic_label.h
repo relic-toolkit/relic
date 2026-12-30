@@ -74,15 +74,11 @@
 #undef arch_init
 #undef arch_clean
 #undef arch_cycles
-#undef arch_lzcnt
-#undef arch_tzcnt
 #undef arch_copy_rom
 
 #define arch_init 	RLC_PREFIX(arch_init)
 #define arch_clean 	RLC_PREFIX(arch_clean)
 #define arch_cycles 	RLC_PREFIX(arch_cycles)
-#define arch_lzcnt 	RLC_PREFIX(arch_lzcnt)
-#define arch_tzcnt 	RLC_PREFIX(arch_tzcnt)
 #define arch_copy_rom 	RLC_PREFIX(arch_copy_rom)
 
 #undef bench_init
@@ -142,7 +138,6 @@
 #undef util_conv_char
 #undef util_write_uint32
 #undef util_write_size
-#undef util_bits_dig
 #undef util_cmp_sec
 #undef util_zero
 #undef util_perm
@@ -152,7 +147,6 @@
 #define util_conv_char 	RLC_PREFIX(util_conv_char)
 #define util_write_uint32 	RLC_PREFIX(util_write_uint32)
 #define util_write_size 	RLC_PREFIX(util_write_size)
-#define util_bits_dig 	RLC_PREFIX(util_bits_dig)
 #define util_cmp_sec 	RLC_PREFIX(util_cmp_sec)
 #define util_zero 	RLC_PREFIX(util_zero)
 #define util_perm 	RLC_PREFIX(util_perm)
