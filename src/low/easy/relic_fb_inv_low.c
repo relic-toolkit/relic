@@ -45,7 +45,7 @@ void fb_invn_low(dig_t *c, const dig_t *a) {
 	dig_t *t = NULL, *u = NULL, *v = NULL, *g1 = NULL, *g2 = NULL, carry;
 
 	/* The loop tests for u = 1 only after a step and would return 1 + f(z). */
-	if (fb_cmp_dig(a, 1) == RLC_EQ) {
+	if (a[0] == 1 && dv_is_zero(a + 1, RLC_FB_DIGS - 1)) {
 		fb_set_dig(c, 1);
 		return;
 	}

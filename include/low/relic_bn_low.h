@@ -217,9 +217,12 @@ dig_t bn_mul1_low(dig_t *c, const dig_t *a, dig_t digit, size_t size);
 void bn_muln_low(dig_t *c, const dig_t *a, const dig_t *b, size_t size);
 
 /**
- * Multiplies two digit vectors of different sizes, with sa > sb. Computes
- * c = a * b. This function outputs as result only the digits between low and
- * high, inclusive, with high > sa and low < sb.
+ * Multiplies two digit vectors of possibly different sizes, with sa >= sb.
+ * Computes at least the digits of c = a * b from low up to, but not
+ * including, high, with low < sb and high <= sa + sb, so that the low digits of
+ * a product can be computed alone. Backends may compute more digits, up to
+ * sa + sb, so c must have room for them, and for low > 0 the digits computed
+ * lack the carries from the digits below low.
  *
  * @param[out] c			- the result.
  * @param[in] a				- the first digit vector to multiply.
