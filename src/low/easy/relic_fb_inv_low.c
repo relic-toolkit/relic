@@ -30,6 +30,7 @@
  */
 
 #include <stdio.h>
+#include "relic_core.h"
 #include "relic_fb.h"
 #include "relic_fb_low.h"
 
@@ -42,6 +43,12 @@ void fb_invn_low(dig_t *c, const dig_t *a) {
 	rlc_align dig_t _u[2 * RLC_FB_DIGS], _v[2 * RLC_FB_DIGS];
 	rlc_align dig_t _g1[2 * RLC_FB_DIGS], _g2[2 * RLC_FB_DIGS];
 	dig_t *t = NULL, *u = NULL, *v = NULL, *g1 = NULL, *g2 = NULL, carry;
+
+	/* The loop tests for u = 1 only after a step and would return 1 + f(z). */
+	if (fb_cmp_dig(a, 1) == RLC_EQ) {
+		fb_set_dig(c, 1);
+		return;
+	}
 
 	dv_zero(_g1, RLC_FB_DIGS + 1);
 	dv_zero(_g2, RLC_FB_DIGS + 1);

@@ -773,6 +773,9 @@ static int inversion(void) {
 			fb_inv(b, a);
 			fb_inv_exgcd(c, a);
 			TEST_ASSERT(fb_cmp(b, c) == RLC_EQ, end);
+			fb_set_dig(a, 1);
+			fb_inv_exgcd(c, a);
+			TEST_ASSERT(fb_cmp_dig(c, 1) == RLC_EQ, end);
 		} TEST_END;
 #endif
 
@@ -806,6 +809,9 @@ static int inversion(void) {
 			fb_inv(b, a);
 			fb_inv_lower(c, a);
 			TEST_ASSERT(fb_cmp(b, c) == RLC_EQ, end);
+			fb_set_dig(a, 1);
+			fb_inv_lower(c, a);
+			TEST_ASSERT(fb_cmp_dig(c, 1) == RLC_EQ, end);
 		} TEST_END;
 #endif
 
