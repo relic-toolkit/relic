@@ -44,7 +44,7 @@
  * when the leading digits yield no trustworthy step and the caller must
  * fall back to one full-precision division.
  */
-static int lehmer_step(dis_t *m, const bn_t x, const bn_t y, bn_t u, bn_t v) {
+static int lehme_step(dis_t *m, const bn_t x, const bn_t y, bn_t u, bn_t v) {
 	dig_t X, Y, q, r, q2, r2;
 	dis_t a0 = 1, a1 = 0, b0 = 0, b1 = 1;
 	dis_t s0 = 1, s1 = 0, s2 = 0, s3 = 1, t;
@@ -213,37 +213,6 @@ static int gcd_ext_zero(bn_t c, bn_t d, bn_t e, const bn_t a, const bn_t b) {
 }
 
 /**
- * Multiplies two signed vectors, r = x * y, keeping the w least significant
- * digits of the product, which is exact when it fits, for x and y that fit in
- * wx and wy signed digits: only the products of those digits are computed.
- *
- * @param[out] r			- the result, of w digits.
- * @param[in] x				- the first factor, of w digits.
- * @param[in] wx			- the digits that hold x, at most w.
- * @param[in] y				- the second factor, of w digits.
- * @param[in] wy			- the digits that hold y, at most w.
- * @param[in] w				- the number of digits.
- */
-static void gcd_sec_mul(dig_t *r, const dig_t *x, int wx, const dig_t *y,
-		int wy, int w) {
-	dig_t ax[RLC_BN_SIZE + 1], ay[RLC_BN_SIZE + 1], t[2 * RLC_BN_SIZE + 2];
-	dig_t sx, sy;
-	int h = RLC_MIN(w, wx + wy);
-
-	sx = dv_abs(ax, x, wx);
-	sy = dv_abs(ay, y, wy);
-	/* One product of the public lengths, the longer operand first, which
-	 * computes at least the h lowest digits and at most wx + wy. */
-	if (wx >= wy) {
-		bn_muld_low(t, ax, wx, ay, wy, 0, h);
-	} else {
-		bn_muld_low(t, ay, wy, ax, wx, 0, h);
-	}
-	dv_zero(t + h, w - h);
-	bn_sneg_low(r, t, (sx ^ sy) & 1, w);
-}
-
-/**
  * Half-delta division steps in each jump of the extended greatest common
  * divisor, done in two halves so that each row of the transition matrix of a
  * half fits in a digit.
@@ -252,39 +221,6 @@ static void gcd_sec_mul(dig_t *r, const dig_t *x, int wx, const dig_t *y,
 
 /* Jumps of division steps as gcd_sec_div_steps() and gcd_sec_div_apply(). */
 TMPL_BN_JMPDS(gcd_sec_div, dis_t)
-
-/**
- * Divides a signed vector by an odd one that divides it, q = a / d, by
- * Jebelean's method modulo 2^(RLC_DIG w), with no sign handling: the
- * quotient is exact when it fits in w signed digits, even if a does not, so
- * a may be given modulo 2^(RLC_DIG w).
- *
- * @param[out] q			- the quotient.
- * @param[in] a				- the dividend, modulo 2^(RLC_DIG w).
- * @param[in] d				- the odd divisor.
- * @param[in] w				- the number of digits.
- */
-static void gcd_sec_div_odd(dig_t *q, const dig_t *a, const dig_t *d,
-		int w) {
-	dig_t t[RLC_BN_SIZE + 2], v = d[0];
-
-	dv_copy(t, a, w);
-	/* Newton iterations double the bits of v = d^-1, correct to 3 at first. */
-	for (int i = 0; i < 5; i++) {
-		v *= 2 - d[0] * v;
-	}
-	for (int i = 0; i < w; i++) {
-		dig_t qi = t[i] * v, c = 0, b = 0;
-		for (int j = 0; i + j < w; j++) {
-			dig_t ph, pl, cy = 0;
-			RLC_MUL_DIG(ph, pl, qi, d[j]);
-			RLC_ADD_DIG(cy, pl, pl, c);
-			c = ph + cy;
-			RLC_SUB_DIG(b, t[i + j], t[i + j], pl);
-		}
-		q[i] = qi;
-	}
-}
 
 /**
  * Computes the extended greatest common divisor on signed vectors of w
@@ -306,12 +242,12 @@ static void gcd_sec_div_odd(dig_t *q, const dig_t *a, const dig_t *d,
  * @param[in] w				- the number of digits.
  * @param[in] j				- the number of division steps.
  */
-static void gcd_sec_ext(dig_t *g, dig_t *x, dig_t *y, const dig_t *a,
+static void bn_gcd_ext_sec_impl(dig_t *g, dig_t *x, dig_t *y, const dig_t *a,
 		const dig_t *b, int w, int j) {
 	dig_t aa[RLC_BN_SIZE + 2], bb[RLC_BN_SIZE + 2], f[RLC_BN_SIZE + 2];
 	dig_t d[RLC_BN_SIZE + 2], t0[RLC_BN_SIZE + 2], t1[RLC_BN_SIZE + 2];
-	dig_t gg[RLC_BN_SIZE + 2], e[RLC_BN_SIZE + 2];
-	dig_t sa, sb, sw, z, rdc;
+	dig_t gg[RLC_BN_SIZE + 2], e[RLC_BN_SIZE + 2], p[2 * RLC_BN_SIZE + 4];
+	dig_t sa, sb, sw, z, v, rdc;
 	size_t t;
 	dis_t m[4], zeta = -1;
 
@@ -335,13 +271,15 @@ static void gcd_sec_ext(dig_t *g, dig_t *x, dig_t *y, const dig_t *a,
 	dv_rsh(aa, aa, w, t);
 	dv_rsh(bb, bb, w, t);
 	/* The odd one becomes the modulus M in aa, the other x0 in bb. */
-	sw = RLC_COND(1 ^ (aa[0] & 1));
-	dv_swap_sec(aa, bb, w, sw & 1);
-	rdc = aa[0] | 1;
+	sw = 1 ^ (aa[0] & 1);
+	dv_swap_sec(aa, bb, w, sw);
+	/* Newton iterations double the bits of v = M^-1, correct to 3 at first,
+	 * with M made odd for a = b = 0. */
+	v = aa[0] | 1;
 	for (int i = 0; i < 5; i++) {
-		rdc *= 2 - (aa[0] | 1) * rdc;
+		v *= 2 - (aa[0] | 1) * v;
 	}
-	rdc = -rdc;
+	rdc = -v;
 
 	/* (f, g) = (M, x0), with both below 2^bits as the bound on the steps
 	 * assumes, and x0 not reduced modulo M. */
@@ -371,14 +309,27 @@ static void gcd_sec_ext(dig_t *g, dig_t *x, dig_t *y, const dig_t *a,
 	}
 	bn_subn_low(t1, d, t0, w + 1);
 	dv_copy_sec(d, t1, w + 1, (dv_sign(t1, w + 1) & 1) ^ 1);
-	/* The cofactor of M is (gcd - c x0) / M. */
-	gcd_sec_mul(t0, d, w, bb, w, w);
-	bn_subn_low(t0, f, t0, w);
-	gcd_sec_div_odd(t1, t0, aa, w);
+	/* The cofactor of M is (gcd - c x0) / M, divided exactly by Jebelean's
+	 * method modulo 2^(RLC_DIG w), in t1: the quotient fits in w digits, so
+	 * the dividend is only needed modulo 2^(RLC_DIG w) and the low digits of
+	 * the product of c and x0, both non-negative, suffice. */
+	bn_muld_low(p, d, w, bb, w, 0, w);
+	bn_subn_low(t0, f, p, w);
+	for (int i = 0; i < w; i++) {
+		dig_t q = t0[i] * v, c = 0, br = 0;
+		for (int k = 0; i + k < w; k++) {
+			dig_t ph, pl, cy = 0;
+			RLC_MUL_DIG(ph, pl, q, aa[k]);
+			RLC_ADD_DIG(cy, pl, pl, c);
+			c = ph + cy;
+			RLC_SUB_DIG(br, t0[i + k], t0[i + k], pl);
+		}
+		t1[i] = q;
+	}
 	/* Back to (a, b), with the signs of a and b and the factor 2^t. */
 	dv_lsh(g, f, w, t, w);
 	dv_copy(t0, t1, w);
-	dv_copy_sec(t0, d, w, sw & 1);
+	dv_copy_sec(t0, d, w, sw);
 	bn_sneg_low(x, t0, sa & 1, w);
 	for (int i = 0; i < w; i++) {
 		g[i] &= ~z;
@@ -386,30 +337,12 @@ static void gcd_sec_ext(dig_t *g, dig_t *x, dig_t *y, const dig_t *a,
 	}
 	if (y != NULL) {
 		dv_copy(t0, d, w);
-		dv_copy_sec(t0, t1, w, sw & 1);
+		dv_copy_sec(t0, t1, w, sw);
 		bn_sneg_low(y, t0, sb & 1, w);
 		for (int i = 0; i < w; i++) {
 			y[i] &= ~z;
 		}
 	}
-}
-
-/**
- * Returns the number of digits and of division steps of the extended greatest
- * common divisor for operands of at most bits bits, with the proven bound
- * floor((45907 bits + 30179) / 19929) for half-delta division steps on
- * 0 <= f, g <= 2^bits from https://github.com/sipa/safegcd-bounds, which
- * does not need g < f. The digits hold the operands, the cofactors below them
- * and the values in (-2^(bits + 1), 2^bits) that gcd_sec_div_apply() keeps,
- * which has one more digit for signs.
- *
- * @param[out] w			- the number of digits.
- * @param[out] j			- the number of division steps.
- * @param[in] bits			- the bound on the operands.
- */
-static void gcd_sec_size(int *w, int *j, size_t bits) {
-	*w = (int)RLC_CEIL(bits + 2, RLC_DIG);
-	*j = (int)((45907 * bits + 30179) / 19929);
 }
 
 /*============================================================================*/
@@ -1084,8 +1017,8 @@ void bn_gcd_ext_par(bn_t c, bn_t d, bn_t u00, bn_t u01, bn_t u10, bn_t u11,
 				break;
 			}
 
-			steps = c_big ? lehmer_step(m, c, d, t0, t1)
-					: lehmer_step(m, d, c, t0, t1);
+			steps = c_big ? lehme_step(m, c, d, t0, t1)
+					: lehme_step(m, d, c, t0, t1);
 
 			if (steps > 0) {
 				/*
@@ -1379,16 +1312,22 @@ void bn_gcd_ext_sec(bn_t c, bn_t d, bn_t e, const bn_t a, const bn_t b,
 		size_t bits) {
 	dig_t aa[RLC_BN_SIZE + 1], bb[RLC_BN_SIZE + 1], gg[RLC_BN_SIZE + 1];
 	dig_t xx[RLC_BN_SIZE + 1], yy[RLC_BN_SIZE + 1];
-	int w, j;
+	/* The digits hold the operands, the cofactors below them and the values in
+	 * (-2^(bits + 1), 2^bits) that gcd_sec_div_apply() keeps, which has one
+	 * more digit for signs. The steps are the proven bound
+	 * floor((45907 bits + 30179) / 19929) for half-delta division steps on
+	 * 0 <= f, g <= 2^bits from https://github.com/sipa/safegcd-bounds, which
+	 * does not need g < f. */
+	int w = (int)RLC_CEIL(bits + 2, RLC_DIG);
+	int j = (int)((45907 * bits + 30179) / 19929);
 
-	gcd_sec_size(&w, &j, bits);
 	if (w > (int)RLC_BN_SIZE) {
 		RLC_THROW(ERR_NO_PRECI);
 		return;
 	}
 	bn_write_sgn(aa, w, a);
 	bn_write_sgn(bb, w, b);
-	gcd_sec_ext(gg, xx, (e != NULL ? yy : NULL), aa, bb, w, j);
+	bn_gcd_ext_sec_impl(gg, xx, (e != NULL ? yy : NULL), aa, bb, w, j);
 	bn_read_sgn(c, gg, w);
 	bn_read_sgn(d, xx, w);
 	if (e != NULL) {
