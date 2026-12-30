@@ -328,9 +328,7 @@
 																			\
 			for (int i = 0; i < (int)c; i++) {								\
 				C##_sub(q[1], r, q[i * g]);									\
-				F##_copy_sec(r->x, q[1]->x, even[i]);						\
-				F##_copy_sec(r->y, q[1]->y, even[i]);						\
-				F##_copy_sec(r->z, q[1]->z, even[i]);						\
+				C##_copy_sec(r, q[1], even[i]);								\
 			}																\
 																			\
 			/* Convert r to affine coordinates. */							\
