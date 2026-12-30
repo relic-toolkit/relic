@@ -308,8 +308,8 @@ static int64_t smb3_c3(uint64_t a) {
 /**
  * Returns the residue modulo 3 of a signed integer a below 2^62 in absolute
  * value, negated and up to a multiple of 3, from t = a * 3^-1 mod 2^64: t is
- * within 2^64 / 12 of 0, 2^64 * 2 / 3 or 2^64 / 3 for a = 0, 1 or 2 mod 3, so its
- * top two bits are 0 or 3, 2 or 1. This needs no division nor high
+ * within 2^64 / 12 of 0, 2^64 * 2 / 3 or 2^64 / 3 for a = 0, 1 or 2 mod 3, so
+ * its top two bits are 0 or 3, 2 or 1. This needs no division nor high
  * multiplication, so it takes constant time on any processor.
  *
  * @param[in] t				- the integer times the inverse of 3.
@@ -352,11 +352,14 @@ static void smb3_jhalf(int64_t r[4][2], uint64_t f[2], uint64_t g[2],
 	uint64_t f0 = f[0], f1 = f[1], g0 = g[0] * i3, g1 = g[1] * i3;
 	uint64_t nib, dv, r1, r2, sg, sw, j, ug0, ug1, h0, h1, mm = (uint64_t)*m;
 	/* 2 * delta in the high half and the negated exponent in the low one,
-	 * which stays below 2^32 and so never borrows from the high half. */
+	 * which grows by at most 15 per iteration, 2m or j(m + k) and then m for
+	 * m, k <= 3, so it stays below 2^32 and never borrows from the high
+	 * half. */
 	uint64_t de = (uint64_t)*d << 32;
 	/* The rows as packed coordinates, starting from the identity:
 	 * p = ((A.x, B.x), (A.y, B.y), (C.x, D.x), (C.y, D.y)). */
 	uint64_t p0 = 1, p1 = 0, p2 = (uint64_t)1 << 32, p3 = 0, tx, ty, ux, uy;
+	uint64_t p[4];
 
 	for (; len > 0; len--) {
 		/* -k mod 3, for f = (3m - 1) + 3k * w. */
@@ -426,12 +429,14 @@ static void smb3_jhalf(int64_t r[4][2], uint64_t f[2], uint64_t g[2],
 	*e += 2 * (int64_t)(de & 0xFFFFFFFF);
 	/* Unpack the signed entries, the high one with the borrow of the low one,
 	 * into the rows (A, B) and (C, D). */
-	{
-		uint64_t p[4] = { p0, p1, p2, p3 };
-		for (int i = 0; i < 4; i++) {
-			r[i & 2][i & 1] = (int64_t)(p[i] << 32) >> 32;
-			r[(i & 2) + 1][i & 1] = (int64_t)(p[i] - (uint64_t)r[i & 2][i & 1]) >> 32;
-		}
+	p[0] = p0;
+	p[1] = p1;
+	p[2] = p2;
+	p[3] = p3;
+	for (int i = 0; i < 4; i++) {
+		r[i & 2][i & 1] = (int64_t)(p[i] << 32) >> 32;
+		r[(i & 2) + 1][i & 1] =
+				(int64_t)(p[i] - (uint64_t)r[i & 2][i & 1]) >> 32;
 	}
 }
 
@@ -464,8 +469,8 @@ static inline void smb3_jump(dig_t c[4][FP_CUB_DIGS],
 	m = smb3_n3((f[0] + 1) * FP_CUB_I9);
 	smb3_jhalf(s, f, g, &m, d, e, n / 2);
 	smb3_jhalf(t, f, g, &m, d, e, n - n / 2);
-	/* The second matrix times the first, entry by entry, with
-	 * (a0 + a1 * w)(x0 + x1 * w) = (a0 x0 - a1 x1) + (a0 x1 + a1 x0 - a1 x1) w. */
+	/* The second matrix times the first, entry by entry, with (a0 + a1 * w) *
+	 * (x0 + x1 * w) = (a0 x0 - a1 x1) + (a0 x1 + a1 x0 - a1 x1) w. */
 	for (int i = 0; i < 4; i++) {
 		const int64_t *a = t[i & 2], *b = t[(i & 2) + 1];
 		const int64_t *x = s[i & 1], *y = s[(i & 1) + 2];
