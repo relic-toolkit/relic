@@ -121,13 +121,7 @@ void fb_set_bit(fb_t a, uint_t bit, int value) {
 }
 
 size_t fb_bits(const fb_t a) {
-	int i = RLC_FB_DIGS - 1;
-
-	while (i > 0 && a[i] == 0) {
-		i--;
-	}
-
-	return (i << RLC_DIG_LOG) + util_bits_dig(a[i]);
+	return dv_bits(a, RLC_FB_DIGS);
 }
 
 void fb_set_dig(fb_t c, dig_t a) {

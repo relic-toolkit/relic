@@ -184,6 +184,51 @@ static int zero(void) {
 	return code;
 }
 
+static int bits(void) {
+	dv_t a;
+	bn_t b;
+	int code = RLC_ERR;
+
+	dv_null(a);
+	bn_null(b);
+
+	RLC_TRY {
+		dv_new(a);
+		bn_new(b);
+
+		TEST_CASE("bit length is consistent") {
+			dv_zero(a, RLC_DV_DIGS);
+			TEST_ASSERT(dv_bits(a, RLC_DV_DIGS) == 0, end);
+			TEST_ASSERT(dv_bits(a, 0) == 0, end);
+			for (size_t j = 0; j < RLC_DIG; j++) {
+				a[0] = (dig_t)1 << j;
+				TEST_ASSERT(dv_bits(a, 1) == j + 1, end);
+				a[0] |= 1;
+				TEST_ASSERT(dv_bits(a, 1) == j + 1, end);
+			}
+		}
+		TEST_END;
+
+		TEST_CASE("bit length agrees with that of an integer") {
+			for (size_t k = 1; k <= RLC_BN_DIGS; k++) {
+				rand_bytes((uint8_t *)a, RLC_DV_DIGS * sizeof(dig_t));
+				/* Zero digits on top, as in a shorter value. */
+				dv_zero(a + k / 2, k - k / 2);
+				bn_read_raw(b, a, k);
+				TEST_ASSERT(dv_bits(a, k) == bn_bits(b), end);
+			}
+		}
+		TEST_END;
+	} RLC_CATCH_ANY {
+		RLC_ERROR(end);
+	}
+	code = RLC_OK;
+  end:
+	dv_free(a);
+	bn_free(b);
+	return code;
+}
+
 static int swap(void) {
 	dv_t a, b, c, d;
 	int code = RLC_ERR;
@@ -320,6 +365,11 @@ int main(void) {
 	}
 
 	if (zero() != RLC_OK) {
+		core_clean();
+		return 1;
+	}
+
+	if (bits() != RLC_OK) {
 		core_clean();
 		return 1;
 	}

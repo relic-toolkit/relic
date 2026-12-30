@@ -111,13 +111,7 @@ void fp_set_bit(fp_t a, uint_t bit, int value) {
 }
 
 size_t fp_bits(const fp_t a) {
-	int i = RLC_FP_DIGS - 1;
-
-	while (i > 0 && a[i] == 0) {
-		i--;
-	}
-
-	return (i << RLC_DIG_LOG) + util_bits_dig(a[i]);
+	return dv_bits(a, RLC_FP_DIGS);
 }
 
 void fp_set_dig(fp_t c, dig_t a) {
