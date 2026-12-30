@@ -259,14 +259,27 @@ static inline void dv_swap_sec(dig_t *c, dig_t *a, size_t digits, dig_t bit) {
 int dv_cmp(const dig_t *a, const dig_t *b, size_t size);
 
 /**
- * Compares two digit vectors in constant time.
+ * Compares two digit vectors in constant time. The call is inlined, as it
+ * often runs on short vectors inside loops.
  *
  * @param[in] a				- the first digit vector.
  * @param[in] b				- the second digit vector.
  * @param[in] size			- the length in digits of the vectors.
  * @return RLC_LT if a < b, RLC_EQ if a == b and RLC_GT if a > b.
  */
-int dv_cmp_sec(const dig_t *a, const dig_t *b, size_t size);
+static inline int dv_cmp_sec(const dig_t *a, const dig_t *b, size_t size) {
+	dig_t borrow = 0, diff = 0, t;
+
+	for (size_t i = 0; i < size; i++) {
+		/* The borrow of a - b, which is set exactly when a < b. */
+		RLC_SUB_DIG(borrow, t, a[i], b[i]);
+		diff |= a[i] ^ b[i];
+	}
+	(void)t;
+	/* Compute RLC_GT = 1 if different, minus 2 if less, from the nonzero bit
+	 * of diff, without comparisons that compilers may turn into branches. */
+	return (int)RLC_NZ(diff) - 2 * (int)borrow;
+}
 
 /**
  * Returns the result of a equality test between two digit vectors.

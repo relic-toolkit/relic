@@ -62,18 +62,6 @@ int dv_cmp(const dig_t *a, const dig_t *b, size_t size) {
 	return RLC_EQ;
 }
 
-int dv_cmp_sec(const dig_t *a, const dig_t *b, size_t size) {
-	dig_t borrow = 0, diff = 0;
-
-	for (size_t i = 0; i < size; i++) {
-		borrow = (dig_t)(a[i] < b[i]) | ((dig_t)(a[i] == b[i]) & borrow);
-		diff |= a[i] ^ b[i];
-	}
-	/* Compute RLC_GT = 1 if different, minus 2 if less, from the nonzero bit
-	 * of diff, without comparisons that compilers may turn into branches. */
-	return (int)RLC_NZ(diff) - 2 * (int)borrow;
-}
-
 int dv_equ(const dig_t *a, const dig_t *b, size_t size) {
 	for (size_t i = 0; i < size; i++) {
 		if (a[i] != b[i]) {

@@ -156,6 +156,58 @@ typedef __uint128_t dbl_t;
 #endif
 
 /**
+ * Adds two digits and a carry bit, R = A + B + C, setting C to the carry out.
+ * Without a double precision type, the carry is the top bit of the majority of
+ * A, B and the complement of R, which needs no comparisons.
+ *
+ * @param[in,out] C		- the carry bit.
+ * @param[out] R		- the sum.
+ * @param[in] A			- the first digit.
+ * @param[in] B			- the second digit.
+ */
+#ifdef RLC_NODBL
+#define RLC_ADD_DIG(C, R, A, B)												\
+	do {																	\
+		dig_t _a = (dig_t)(A), _b = (dig_t)(B), _s = _a + _b + (dig_t)(C);	\
+		(C) = ((_a & _b) | ((_a | _b) & ~_s)) >> (RLC_DIG - 1);				\
+		(R) = _s;															\
+	} while (0)
+#else
+#define RLC_ADD_DIG(C, R, A, B)												\
+	do {																	\
+		dbl_t _t = (dbl_t)(dig_t)(A) + (dig_t)(B) + (dig_t)(C);				\
+		(C) = (dig_t)(_t >> RLC_DIG);										\
+		(R) = (dig_t)_t;													\
+	} while (0)
+#endif
+
+/**
+ * Subtracts a digit and a borrow bit from a digit, R = A - B - C, setting C to
+ * the borrow out. Without a double precision type, the borrow is the top bit of
+ * the majority of the complement of A, B and R, which needs no comparisons.
+ *
+ * @param[in,out] C		- the borrow bit.
+ * @param[out] R		- the difference.
+ * @param[in] A			- the first digit.
+ * @param[in] B			- the second digit.
+ */
+#ifdef RLC_NODBL
+#define RLC_SUB_DIG(C, R, A, B)												\
+	do {																	\
+		dig_t _a = (dig_t)(A), _b = (dig_t)(B), _d = _a - _b - (dig_t)(C);	\
+		(C) = ((~_a & _b) | (~(_a ^ _b) & _d)) >> (RLC_DIG - 1);			\
+		(R) = _d;															\
+	} while (0)
+#else
+#define RLC_SUB_DIG(C, R, A, B)												\
+	do {																	\
+		dbl_t _t = (dbl_t)(dig_t)(A) - (dig_t)(B) - (dig_t)(C);				\
+		(C) = (dig_t)(_t >> RLC_DIG) & 1;									\
+		(R) = (dig_t)_t;													\
+	} while (0)
+#endif
+
+/**
  * Accumulates the product of a signed digit and a digit into a signed double
  * digit, correcting the unsigned high half of the product for both signs.
  *

@@ -215,6 +215,31 @@ static int bits(void) {
 		}
 		TEST_END;
 
+		TEST_CASE("digit additions and subtractions with carries agree") {
+			dig_t x, y, s, d, c, b, m = ~(dig_t)0;
+			for (int k = 0; k < 1000; k++) {
+				rand_bytes((uint8_t *)&x, sizeof(dig_t));
+				rand_bytes((uint8_t *)&y, sizeof(dig_t));
+				/* Every few steps an extreme value, which carries the most. */
+				if (k % 4 == 1) {
+					x = m;
+				}
+				if (k % 8 == 3) {
+					y = m;
+				}
+				b = c = (dig_t)(k & 1);
+				RLC_ADD_DIG(c, s, x, y);
+				/* The carry is set exactly when x + y + b exceeds m. */
+				TEST_ASSERT(c == (dig_t)((x > m - y) || (x == m - y && b)),
+						end);
+				/* Subtracting y and the carry in again gives back x, with a
+				 * borrow exactly when the addition carried. */
+				RLC_SUB_DIG(b, d, s, y);
+				TEST_ASSERT(d == x && b == c, end);
+			}
+		}
+		TEST_END;
+
 		TEST_CASE("bit length agrees with that of an integer") {
 			for (size_t k = 1; k <= RLC_BN_DIGS; k++) {
 				rand_bytes((uint8_t *)a, RLC_DV_DIGS * sizeof(dig_t));
