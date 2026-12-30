@@ -137,8 +137,8 @@ enum {
 	K16_330,
 	/** 381-bit prime for BLS curve of embedding degree 12 (SNARKs). */
 	B12_377,
-	/** 354-bit prime for KSS curve of embedding degree 18. */
-	K18_354,
+	/** 345-bit prime for KSS curve of embedding degree 18. */
+	K18_345,
 	/** 381-bit prime for BLS curve of embedding degree 12 (Zcash). */
 	B12_381,
 	/** 381-bit prime for supersingular curve over Fp^4 with k = 3. */

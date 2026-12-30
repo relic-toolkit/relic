@@ -444,17 +444,17 @@
 /** @} */
 #endif
 
-#if FP_PRIME == 354
+#if FP_PRIME == 345
 /**
- * Parameters for a 354-bit pairing-friendly prime curve.
+ * Parameters for a 345-bit pairing-friendly prime curve.
  */
 /** @{ */
-#define K18_P354_A		"0"
-#define K18_P354_B		"2"
-#define K18_P354_X		"2FF2367676645FED0C3D8ACD28BE62A86B5D4FA670073CF2ECC52B9C0605E22F3A160D93F4FFAD78C16662"
-#define K18_P354_Y		"34210146B78362C463D0AE93AC24EEA5DB23E938A2411E34BCD35DAC55BE7D05CE9C0321D8783772527649"
-#define K18_P354_R		"22D4230DB8342C5981301C8070000000BCA4DE1983DCC0000000000000000001"
-#define K18_P354_H		"942D1B947092D3F06AAAB1D"
+#define K18_P345_A		"0"
+#define K18_P345_B		"2"
+#define K18_P345_X		"2FF2367676645FED0C3D8ACD28BE62A86B5D4FA670073CF2ECC52B9C0605E22F3A160D93F4FFAD78C16662"
+#define K18_P345_Y		"34210146B78362C463D0AE93AC24EEA5DB23E938A2411E34BCD35DAC55BE7D05CE9C0321D8783772527649"
+#define K18_P345_R		"22D4230DB8342C5981301C8070000000BCA4DE1983DCC0000000000000000001"
+#define K18_P345_H		"942D1B947092D3F06AAAB1D"
 /** @} */
 #endif
 
@@ -1131,9 +1131,9 @@ int ep_param_set(int param) {
 				twist = RLC_EP_MTYPE;
 				break;
 #endif
-#if FP_PRIME == 354
-			case K18_P354:
-				EP_ASSIGN(K18_P354, K18_354);
+#if FP_PRIME == 345
+			case K18_P345:
+				EP_ASSIGN(K18_P345, K18_345);
 				endom = 1;
 				pairf = EP_K18;
 				twist = RLC_EP_DTYPE;
@@ -1631,8 +1631,8 @@ int ep_param_set_any_endom(void) {
 	r = ep_param_set(B24_P317);
 #elif FP_PRIME == 330
 	r = ep_param_set(K16_P330);
-#elif FP_PRIME == 354
-	r = ep_param_set(K18_P354);
+#elif FP_PRIME == 345
+	r = ep_param_set(K18_P345);
 #elif FP_PRIME == 377
 	r = ep_param_set(B12_P377);
 #elif FP_PRIME == 381
@@ -1717,8 +1717,8 @@ int ep_param_set_any_pairf(void) {
 	r = ep_param_set(SS3_P318);
 #elif FP_PRIME == 330
 	r = ep_param_set(K16_P330);
-#elif FP_PRIME == 354
-	r = ep_param_set(K18_P354);
+#elif FP_PRIME == 345
+	r = ep_param_set(K18_P345);
 #elif FP_PRIME == 377
 	r = ep_param_set(B12_P377);
 #elif FP_PRIME == 381
@@ -1844,8 +1844,8 @@ void ep_param_print(void) {
 		case K16_P330:
 			util_banner("Curve K16-P330:", 0);
 			break;
-		case K18_P354:
-			util_banner("Curve K18-P354:", 0);
+		case K18_P345:
+			util_banner("Curve K18-P345:", 0);
 			break;
 		case B12_P377:
 			util_banner("Curve B12-P377:", 0);
@@ -1978,7 +1978,7 @@ int ep_param_level(void) {
 			return 128;
 		case B24_P315:
 		case B24_P317:
-		case K18_P354:
+		case K18_P345:
 		case B12_P377:
 		case K16_P330:
 		case B12_P381:

@@ -41,7 +41,7 @@
 #define U0	0x9876AE34F480DCDB
 #define BAR	0xDEE640A79148522C
 #define BARS	9
-#elif FP_PRIME == 354
+#elif FP_PRIME == 345
 #define P0	0x470948C8C6AAAB1D
 #define P1	0x2E5DA80FED8491B9
 #define P2	0x8E6E049BE3926C48
@@ -102,7 +102,7 @@
 #define BAR	0xBFDC03EFA7869295
 #define BARS	62
 #else
-#error "x64-asm-6l supports only FP_PRIME = 330, 354, 377, 381, 382 or 383."
+#error "x64-asm-6l supports only FP_PRIME = 330, 345, 377, 381, 382 or 383."
 #endif
 
 #if defined(__APPLE__)
