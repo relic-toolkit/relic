@@ -311,7 +311,8 @@ static void gcd_sec_ext(dig_t *g, dig_t *x, dig_t *y, const dig_t *a,
 	dig_t aa[RLC_BN_SIZE + 2], bb[RLC_BN_SIZE + 2], f[RLC_BN_SIZE + 2];
 	dig_t d[RLC_BN_SIZE + 2], t0[RLC_BN_SIZE + 2], t1[RLC_BN_SIZE + 2];
 	dig_t gg[RLC_BN_SIZE + 2], e[RLC_BN_SIZE + 2];
-	dig_t sa, sb, sw, t, z, rdc;
+	dig_t sa, sb, sw, z, rdc;
+	size_t t;
 	dis_t m[4], zeta = -1;
 
 	/* Zeroed only so that the compiler sees them written. */

@@ -191,14 +191,15 @@ static inline int dv_is_zero(const dig_t *a, size_t digits) {
  * @return the position of the highest bit set plus one, or 0 for zero.
  */
 static inline size_t dv_bits(const dig_t *a, size_t digits) {
-	dig_t l = 0, t;
+	size_t l = 0, t;
 
 	for (size_t i = 0; i < digits; i++) {
-		/* Keep the length up to the highest nonzero digit. */
-		t = (dig_t)(i * RLC_DIG + util_bits_dig(a[i]));
-		l ^= RLC_COND(RLC_NZ(a[i])) & (l ^ t);
+		/* Keep the length up to the highest nonzero digit, in a size_t, as
+		 * lengths may not fit in a digit of 8 or 16 bits. */
+		t = i * RLC_DIG + util_bits_dig(a[i]);
+		l ^= ((size_t)0 - (size_t)RLC_NZ(a[i])) & (l ^ t);
 	}
-	return (size_t)l;
+	return l;
 }
 
 /**
@@ -415,8 +416,8 @@ static inline void dv_sext(dig_t *a, size_t size, size_t digits) {
  * @param[in] digits		- the public bound on the shift amount in digits.
  */
 static inline void dv_lsh(dig_t *c, const dig_t *a, size_t size,
-		dig_t bits, size_t digits) {
-	dig_t t[2 * RLC_DV_DIGS + 2], b = bits & (RLC_DIG - 1);
+		size_t bits, size_t digits) {
+	dig_t t[2 * RLC_DV_DIGS + 2], b = (dig_t)(bits & (RLC_DIG - 1));
 
 	/* a[i - 1] >> (RLC_DIG - b) as (a[i - 1] >> 1) >> (RLC_DIG - 1 - b). */
 	for (size_t i = size - 1; i > 0; i--) {
@@ -425,7 +426,7 @@ static inline void dv_lsh(dig_t *c, const dig_t *a, size_t size,
 	c[0] = a[0] << b;
 	for (size_t k = 0; ((size_t)1 << k) < digits; k++) {
 		size_t e = (size_t)1 << k;
-		dig_t m = (bits >> (RLC_DIG_LOG + k)) & 1;
+		dig_t m = (dig_t)((bits >> (RLC_DIG_LOG + k)) & 1);
 		for (size_t i = 0; i < size; i++) {
 			t[i] = (i >= e ? c[i - e] : 0);
 		}
@@ -443,8 +444,8 @@ static inline void dv_lsh(dig_t *c, const dig_t *a, size_t size,
  * @param[in] bits			- the shift amount in bits.
  */
 static inline void dv_rsh(dig_t *c, const dig_t *a, size_t size,
-		dig_t bits) {
-	dig_t t[RLC_DV_DIGS + 3], b = bits & (RLC_DIG - 1);
+		size_t bits) {
+	dig_t t[RLC_DV_DIGS + 3], b = (dig_t)(bits & (RLC_DIG - 1));
 
 	for (size_t i = 0; i + 1 < size; i++) {
 		c[i] = (a[i] >> b) | ((a[i + 1] << 1) << (RLC_DIG - 1 - b));
@@ -452,7 +453,7 @@ static inline void dv_rsh(dig_t *c, const dig_t *a, size_t size,
 	c[size - 1] = a[size - 1] >> b;
 	for (size_t k = 0; ((size_t)RLC_DIG << k) < (size_t)RLC_DIG * size; k++) {
 		size_t e = (size_t)1 << k;
-		dig_t m = (bits >> (RLC_DIG_LOG + k)) & 1;
+		dig_t m = (dig_t)((bits >> (RLC_DIG_LOG + k)) & 1);
 		for (size_t i = 0; i < size; i++) {
 			t[i] = (i + e < size ? c[i + e] : 0);
 		}

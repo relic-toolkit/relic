@@ -394,7 +394,7 @@ static int shifting(void) {
 		TEST_CASE("sign of a digit vector is consistent") {
 			rand_bytes((uint8_t *)a, RLC_DV_DIGS * sizeof(dig_t));
 			a[RLC_DV_DIGS - 1] |= (dig_t)1 << (RLC_DIG - 1);
-			TEST_ASSERT(dv_sign(a, RLC_DV_DIGS) == ~(dig_t)0, end);
+			TEST_ASSERT(dv_sign(a, RLC_DV_DIGS) == (dig_t)~(dig_t)0, end);
 			a[RLC_DV_DIGS - 1] ^= (dig_t)1 << (RLC_DIG - 1);
 			TEST_ASSERT(dv_sign(a, RLC_DV_DIGS) == 0, end);
 			TEST_ASSERT(dv_sign(a, 0) == 0, end);
