@@ -213,72 +213,14 @@ static int gcd_ext_zero(bn_t c, bn_t d, bn_t e, const bn_t a, const bn_t b) {
 }
 
 /**
- * Returns a mask of all ones if a signed vector is negative. The test on the
- * public width tells the compiler that x[w - 1] was written by the loops that
- * fill x.
- */
-static dig_t gcd_sec_sgn(const dig_t *x, int w) {
-	if (w <= 0) {
-		return 0;
-	}
-	return RLC_COND(x[w - 1] >> (RLC_DIG - 1));
-}
-
-/**
  * Computes the absolute value of a signed vector and returns the mask of its
  * sign.
  */
 static dig_t gcd_sec_abs(dig_t *r, const dig_t *x, int w) {
-	dig_t m = gcd_sec_sgn(x, w);
+	dig_t m = dv_sign(x, w);
 
 	bn_sneg_low(r, x, m & 1, w);
 	return m;
-}
-
-/**
- * Shifts a vector to the left by a secret s < RLC_DIG * v, v <= w: the bits
- * below RLC_DIG in one pass, as shifts of a digit by a variable count take the
- * same time for every count, and whole digits with one masked pass per bit of
- * the digit count below v, for w up to twice the precision.
- */
-static void gcd_sec_lsh(dig_t *r, const dig_t *x, dig_t s, int w,
-		int v) {
-	dig_t t[2 * RLC_BN_SIZE + 2], b = s & (RLC_DIG - 1);
-
-	/* x[i - 1] >> (RLC_DIG - b) as (x[i - 1] >> 1) >> (RLC_DIG - 1 - b). */
-	for (int i = w - 1; i > 0; i--) {
-		r[i] = (x[i] << b) | ((x[i - 1] >> 1) >> (RLC_DIG - 1 - b));
-	}
-	r[0] = x[0] << b;
-	for (int k = 0; (1 << k) < v; k++) {
-		int e = 1 << k;
-		dig_t m = (s >> (RLC_DIG_LOG + k)) & 1;
-		for (int i = 0; i < w; i++) {
-			t[i] = (i >= e ? r[i - e] : 0);
-		}
-		dv_copy_sec(r, t, w, m);
-	}
-}
-
-/**
- * Shifts an unsigned vector to the right by a secret s < RLC_DIG * w, as
- * gcd_sec_lsh() does, for w up to two digits beyond the precision.
- */
-static void gcd_sec_rsh(dig_t *r, const dig_t *x, dig_t s, int w) {
-	dig_t t[RLC_BN_SIZE + 3], b = s & (RLC_DIG - 1);
-
-	for (int i = 0; i < w - 1; i++) {
-		r[i] = (x[i] >> b) | ((x[i + 1] << 1) << (RLC_DIG - 1 - b));
-	}
-	r[w - 1] = x[w - 1] >> b;
-	for (int k = 0; (RLC_DIG << k) < RLC_DIG * w; k++) {
-		int e = 1 << k;
-		dig_t m = RLC_COND((s >> (RLC_DIG_LOG + k)) & 1);
-		for (int i = 0; i < w; i++) {
-			t[i] = (i + e < w ? r[i + e] : 0);
-		}
-		dv_copy_sec(r, t, w, m & 1);
-	}
 }
 
 /**
@@ -400,8 +342,8 @@ static void gcd_sec_ext(dig_t *g, dig_t *x, dig_t *y, const dig_t *a,
 		t1[i] ^= t0[i];
 	}
 	t = dv_bits(t1, w) - 1;
-	gcd_sec_rsh(aa, aa, t, w);
-	gcd_sec_rsh(bb, bb, t, w);
+	dv_rsh(aa, aa, w, t);
+	dv_rsh(bb, bb, w, t);
 	/* The odd one becomes the modulus M in aa, the other x0 in bb. */
 	sw = RLC_COND(1 ^ (aa[0] & 1));
 	dv_swap_sec(aa, bb, w, sw & 1);
@@ -426,25 +368,25 @@ static void gcd_sec_ext(dig_t *g, dig_t *x, dig_t *y, const dig_t *a,
 	}
 
 	/* c = d mod M for f > 0 and -d mod M for f < 0, as d is in (-2M, M). */
-	dig_t sf = gcd_sec_sgn(f, w + 1);
+	dig_t sf = dv_sign(f, w + 1);
 	bn_sneg_low(f, f, sf & 1, w + 1);
 	bn_sneg_low(d, d, sf & 1, w + 1);
 	dv_copy(t0, aa, w);
 	t0[w] = 0;
 	for (int k = 0; k < 2; k++) {
 		for (int i = 0; i <= w; i++) {
-			t1[i] = t0[i] & gcd_sec_sgn(d, w + 1);
+			t1[i] = t0[i] & dv_sign(d, w + 1);
 		}
 		bn_addn_low(d, d, t1, w + 1);
 	}
 	bn_subn_low(t1, d, t0, w + 1);
-	dv_copy_sec(d, t1, w + 1, (gcd_sec_sgn(t1, w + 1) & 1) ^ 1);
+	dv_copy_sec(d, t1, w + 1, (dv_sign(t1, w + 1) & 1) ^ 1);
 	/* The cofactor of M is (gcd - c x0) / M. */
 	gcd_sec_mul(t0, d, w, bb, w, w);
 	bn_subn_low(t0, f, t0, w);
 	gcd_sec_div_odd(t1, t0, aa, w);
 	/* Back to (a, b), with the signs of a and b and the factor 2^t. */
-	gcd_sec_lsh(g, f, t, w, w);
+	dv_lsh(g, f, w, t, w);
 	dv_copy(t0, t1, w);
 	dv_copy_sec(t0, d, w, sw & 1);
 	bn_sneg_low(x, t0, sa & 1, w);

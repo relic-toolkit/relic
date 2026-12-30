@@ -347,4 +347,81 @@ void dv_lshd(dig_t *c, const dig_t *a, size_t size, uint_t digits);
  */
 void dv_rshd(dig_t *c, const dig_t *a, size_t size, uint_t digits);
 
+/**
+ * Returns a mask of all ones if a digit vector, read as a signed integer in
+ * two's complement, is negative, in constant time. The test on the public
+ * size tells the compiler that a[size - 1] was written by the loops that fill
+ * a.
+ *
+ * @param[in] a				- the digit vector.
+ * @param[in] size			- the length of the vector in digits.
+ * @return the mask of the sign.
+ */
+static inline dig_t dv_sign(const dig_t *a, size_t size) {
+	if (size == 0) {
+		return 0;
+	}
+	return RLC_COND(a[size - 1] >> (RLC_DIG - 1));
+}
+
+/**
+ * Shifts a digit vector to the left by a number of bits that may be secret,
+ * below RLC_DIG * digits for digits <= size, keeping size digits, in constant
+ * time: the bits below RLC_DIG in one pass, as shifts of a digit by a variable
+ * count take the same time for every count, and whole digits with one masked
+ * pass per bit of the digit count below digits. The call is inlined, as it
+ * often runs on short vectors inside loops.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the digit vector to shift.
+ * @param[in] size			- the length of the vectors in digits.
+ * @param[in] bits			- the shift amount in bits.
+ * @param[in] digits		- the public bound on the shift amount in digits.
+ */
+static inline void dv_lsh(dig_t *c, const dig_t *a, size_t size,
+		dig_t bits, size_t digits) {
+	dig_t t[2 * RLC_DV_DIGS + 2], b = bits & (RLC_DIG - 1);
+
+	/* a[i - 1] >> (RLC_DIG - b) as (a[i - 1] >> 1) >> (RLC_DIG - 1 - b). */
+	for (size_t i = size - 1; i > 0; i--) {
+		c[i] = (a[i] << b) | ((a[i - 1] >> 1) >> (RLC_DIG - 1 - b));
+	}
+	c[0] = a[0] << b;
+	for (size_t k = 0; ((size_t)1 << k) < digits; k++) {
+		size_t e = (size_t)1 << k;
+		dig_t m = (bits >> (RLC_DIG_LOG + k)) & 1;
+		for (size_t i = 0; i < size; i++) {
+			t[i] = (i >= e ? c[i - e] : 0);
+		}
+		dv_copy_sec(c, t, size, m);
+	}
+}
+
+/**
+ * Shifts a digit vector to the right by a number of bits that may be secret,
+ * below RLC_DIG * size, in constant time, as dv_lsh() does.
+ *
+ * @param[out] c			- the result.
+ * @param[in] a				- the digit vector to shift.
+ * @param[in] size			- the length of the vectors in digits.
+ * @param[in] bits			- the shift amount in bits.
+ */
+static inline void dv_rsh(dig_t *c, const dig_t *a, size_t size,
+		dig_t bits) {
+	dig_t t[RLC_DV_DIGS + 3], b = bits & (RLC_DIG - 1);
+
+	for (size_t i = 0; i + 1 < size; i++) {
+		c[i] = (a[i] >> b) | ((a[i + 1] << 1) << (RLC_DIG - 1 - b));
+	}
+	c[size - 1] = a[size - 1] >> b;
+	for (size_t k = 0; ((size_t)RLC_DIG << k) < (size_t)RLC_DIG * size; k++) {
+		size_t e = (size_t)1 << k;
+		dig_t m = (bits >> (RLC_DIG_LOG + k)) & 1;
+		for (size_t i = 0; i < size; i++) {
+			t[i] = (i + e < size ? c[i + e] : 0);
+		}
+		dv_copy_sec(c, t, size, m);
+	}
+}
+
 #endif /* !RLC_DV_H */

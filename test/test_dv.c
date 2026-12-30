@@ -324,15 +324,18 @@ static int swap(void) {
 static int shifting(void) {
 	int code = RLC_ERR;
 	dv_t a, b, c;
+	bn_t x;
 
 	dv_null(a);
 	dv_null(b);
 	dv_null(c);
+	bn_null(x);
 
 	RLC_TRY {
 		dv_new(a);
 		dv_new(b);
 		dv_new(c);
+		bn_new(x);
 
 		TEST_CASE("shifting by 1 digit is consistent") {
 			rand_bytes((uint8_t *)a, RLC_DV_DIGS * sizeof(dig_t));
@@ -365,6 +368,36 @@ static int shifting(void) {
 				TEST_ASSERT(dv_cmp(c, a, RLC_DV_DIGS) == RLC_EQ, end);
 			} TEST_END;
 		}
+
+		TEST_CASE("constant-time shifts agree with those of integers") {
+			size_t n = RLC_BN_DIGS;
+			for (int k = 0; k < 100; k++) {
+				dig_t bits;
+				rand_bytes((uint8_t *)a, n * sizeof(dig_t));
+				rand_bytes((uint8_t *)&bits, sizeof(dig_t));
+				bits %= (dig_t)RLC_DIG * n;
+				bn_read_raw(x, a, n);
+				bn_lsh(x, x, bits);
+				bn_mod_2b(x, x, RLC_DIG * n);
+				bn_write_raw(c, n, x);
+				dv_lsh(b, a, n, bits, n);
+				TEST_ASSERT(dv_cmp(b, c, n) == RLC_EQ, end);
+				bn_read_raw(x, a, n);
+				bn_rsh(x, x, bits);
+				bn_write_raw(c, n, x);
+				dv_rsh(b, a, n, bits);
+				TEST_ASSERT(dv_cmp(b, c, n) == RLC_EQ, end);
+			}
+		} TEST_END;
+
+		TEST_CASE("sign of a digit vector is consistent") {
+			rand_bytes((uint8_t *)a, RLC_DV_DIGS * sizeof(dig_t));
+			a[RLC_DV_DIGS - 1] |= (dig_t)1 << (RLC_DIG - 1);
+			TEST_ASSERT(dv_sign(a, RLC_DV_DIGS) == ~(dig_t)0, end);
+			a[RLC_DV_DIGS - 1] ^= (dig_t)1 << (RLC_DIG - 1);
+			TEST_ASSERT(dv_sign(a, RLC_DV_DIGS) == 0, end);
+			TEST_ASSERT(dv_sign(a, 0) == 0, end);
+		} TEST_END;
 	}
 	RLC_CATCH_ANY {
 		RLC_ERROR(end);
@@ -374,6 +407,7 @@ static int shifting(void) {
 	dv_free(a);
 	dv_free(b);
 	dv_free(c);
+	bn_free(x);
 	return code;
 }
 
