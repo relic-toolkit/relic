@@ -219,8 +219,8 @@ static int gcd_ext_zero(bn_t c, bn_t d, bn_t e, const bn_t a, const bn_t b) {
  */
 #define GCD_SEC_DS		(RLC_DIG - 4)
 
-/* Jumps of division steps as gcd_sec_div_steps() and gcd_sec_div_apply(). */
-TMPL_BN_JMPDS(gcd_sec_div, dis_t)
+/* Jumps of division steps as gcd_sec_steps() and gcd_sec_apply(). */
+TMPL_BN_JMPDS(gcd_sec, dis_t)
 
 /**
  * Computes the extended greatest common divisor on signed vectors of w
@@ -291,8 +291,8 @@ static void bn_gcd_ext_sec_impl(dig_t *g, dig_t *x, dig_t *y, const dig_t *a,
 	e[0] = 1;
 	for (int i = 0, s; i < j; i += s) {
 		s = RLC_MIN(GCD_SEC_DS, j - i);
-		zeta = gcd_sec_div_steps(m, zeta, f[0], gg[0], s);
-		gcd_sec_div_apply(f, gg, d, e, m, s, aa, rdc, w);
+		zeta = gcd_sec_steps(m, zeta, f[0], gg[0], s);
+		gcd_sec_apply(f, gg, d, e, m, s, aa, rdc, w);
 	}
 
 	/* c = d mod M for f > 0 and -d mod M for f < 0, as d is in (-2M, M). */
@@ -1312,7 +1312,7 @@ void bn_gcd_ext_sec(bn_t c, bn_t d, bn_t e, const bn_t a, const bn_t b,
 	dig_t aa[RLC_BN_SIZE + 1], bb[RLC_BN_SIZE + 1], gg[RLC_BN_SIZE + 1];
 	dig_t xx[RLC_BN_SIZE + 1], yy[RLC_BN_SIZE + 1];
 	/* The digits hold the operands, the cofactors below them and the values in
-	 * (-2^(bits + 1), 2^bits) that gcd_sec_div_apply() keeps, which has one
+	 * (-2^(bits + 1), 2^bits) that gcd_sec_apply() keeps, which has one
 	 * more digit for signs. The steps are the proven bound
 	 * floor((45907 bits + 30179) / 19929) for half-delta division steps on
 	 * 0 <= f, g <= 2^bits from https://github.com/sipa/safegcd-bounds, which
