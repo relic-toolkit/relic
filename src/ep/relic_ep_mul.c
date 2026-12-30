@@ -218,9 +218,7 @@ static void ep_mul_reg_glv(ep_t r, const ep_t p, const bn_t k) {
 
 		/* t[0] has P0. */
 		ep_sub(u, r, t[0]);
-		fp_copy_sec(r->x, u->x, b);
-		fp_copy_sec(r->y, u->y, b);
-		fp_copy_sec(r->z, u->z, b);
+		ep_copy_sec(r, u, b);
 
 		/* Convert r to affine coordinates. */
 		ep_norm(r, r);
