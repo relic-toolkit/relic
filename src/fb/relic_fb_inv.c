@@ -201,6 +201,12 @@ void fb_inv_exgcd(fb_t c, const fb_t a) {
 		return;
 	}
 
+	/* The loop tests for u = 1 only after a step and would return 1 + f(z). */
+	if (fb_cmp_dig(a, 1) == RLC_EQ) {
+		fb_set_dig(c, 1);
+		return;
+	}
+
 	RLC_TRY {
 		dv_new_all(_u, _v, _g1, _g2);
 
