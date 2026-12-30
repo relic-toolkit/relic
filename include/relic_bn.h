@@ -1513,6 +1513,25 @@ void bn_gcd_ext_par(bn_t c, bn_t d, bn_t u00, bn_t u01, bn_t u10, bn_t u11,
 void bn_gcd_ext_dig(bn_t c, bn_t d, bn_t e, const bn_t a, dig_t b);
 
 /**
+ * Computes the extended greatest common divisor of two multiple precision
+ * integers in constant time, by the division steps of Bernstein and Yang.
+ * Computes c = gcd(a, b) and c = a * d + b * e, for a and b of at most bits
+ * bits in absolute value. The time depends only on bits, which is public, and
+ * on the number of digits of the outputs. Each cofactor is below the other
+ * operand in absolute value, though not necessarily the smallest one.
+ *
+ * @param[out] c			- the result.
+ * @param[out] d			- the cofactor of the first operand, cannot be NULL.
+ * @param[out] e			- the cofactor of the second operand, can be NULL.
+ * @param[in] a				- the first multiple precision integer.
+ * @param[in] b				- the second multiple precision integer.
+ * @param[in] bits			- the public bound on the bit lengths of a and b.
+ * @throw ERR_NO_PRECI		- if the bound does not fit in the precision.
+ */
+void bn_gcd_ext_sec(bn_t c, bn_t d, bn_t e, const bn_t a, const bn_t b,
+		size_t bits);
+
+/**
  * Computes the last common multiple of two multiple precision integers.
  * Computes c = lcm(a, b).
  *

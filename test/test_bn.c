@@ -2072,6 +2072,46 @@ static int gcd(void) {
 		TEST_END;
 #endif
 
+		TEST_CASE("constant-time extended greatest common divisor is correct") {
+			size_t bits = RLC_BN_BITS / 2 + 2;
+			for (int s = 0; s < 10; s++) {
+				bn_rand(a, (s & 1) ? RLC_NEG : RLC_POS, RLC_BN_BITS / 2);
+				bn_rand(b, (s & 2) ? RLC_NEG : RLC_POS, RLC_BN_BITS / 2);
+				switch (s) {
+					case 4:
+						bn_zero(b);
+						break;
+					case 5:
+						bn_copy(b, a);
+						break;
+					case 6:
+						/* The second operand divides the first. */
+						bn_mul_dig(a, b, 3);
+						break;
+					case 7:
+						bn_zero(a);
+						bn_zero(b);
+						break;
+				}
+				bn_gcd_ext_sec(c, d, e, a, b, bits);
+				bn_gcd(f, a, b);
+				bn_mul(g, d, a);
+				bn_mul(h, e, b);
+				bn_add(g, g, h);
+				TEST_ASSERT(bn_sign(c) == RLC_POS, end);
+				TEST_ASSERT(bn_cmp_abs(c, f) == RLC_EQ, end);
+				TEST_ASSERT(bn_cmp(c, g) == RLC_EQ, end);
+				/* Each cofactor stays below the other operand. */
+				if (!bn_is_zero(a) && !bn_is_zero(b)) {
+					TEST_ASSERT(bn_cmp_abs(d, b) != RLC_GT, end);
+					TEST_ASSERT(bn_cmp_abs(e, a) != RLC_GT, end);
+				}
+				/* The second cofactor is optional. */
+				bn_gcd_ext_sec(l, d, NULL, a, b, bits);
+				TEST_ASSERT(bn_cmp(c, l) == RLC_EQ, end);
+			}
+		} TEST_END;
+
 		TEST_CASE("midway extended greatest common divisor is correct") {
 			for (int k = 0; k < 3; k++) {
 				bn_rand(a, RLC_POS, RLC_BN_BITS);

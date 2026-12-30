@@ -289,6 +289,7 @@
 #undef bn_gcd_ext_mid
 #undef bn_gcd_ext_par
 #undef bn_gcd_ext_dig
+#undef bn_gcd_ext_sec
 #undef bn_lcm
 #undef bn_smb_leg
 #undef bn_smb_jac
@@ -429,6 +430,7 @@
 #define bn_gcd_ext_mid 	RLC_PREFIX(bn_gcd_ext_mid)
 #define bn_gcd_ext_par 	RLC_PREFIX(bn_gcd_ext_par)
 #define bn_gcd_ext_dig 	RLC_PREFIX(bn_gcd_ext_dig)
+#define bn_gcd_ext_sec 	RLC_PREFIX(bn_gcd_ext_sec)
 #define bn_lcm 	RLC_PREFIX(bn_lcm)
 #define bn_smb_leg 	RLC_PREFIX(bn_smb_leg)
 #define bn_smb_jac 	RLC_PREFIX(bn_smb_jac)

@@ -846,6 +846,13 @@ static void arith(void) {
 	}
 	BENCH_END;
 
+	BENCH_RUN("bn_gcd_ext_sec") {
+		bn_rand(a, RLC_POS, RLC_BN_BITS);
+		bn_rand(b, RLC_POS, RLC_BN_BITS);
+		BENCH_ADD(bn_gcd_ext_sec(c, d[0], d[1], a, b, RLC_BN_BITS));
+	}
+	BENCH_END;
+
 #if BN_GCD == BN_BASIC || !defined(RLC_STRIP)
 	BENCH_RUN("bn_gcd_ext_basic") {
 		bn_rand(a, RLC_POS, RLC_BN_BITS);
