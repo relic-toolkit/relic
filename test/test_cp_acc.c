@@ -35,7 +35,7 @@
 #include "relic_test.h"
 
 #define M	5			/* Number of server messages (larger). */
-#define N	2			/* Number of client messages. */
+#define N	4			/* Number of client messages. */
 
 static int psi(void) {
 	int result, code = RLC_ERR;
@@ -215,12 +215,13 @@ static int psi(void) {
 						end);
 					TEST_ASSERT(l == k, end);
 				}
-				/* A single element found twice is reported once. */
+				/* A single element found twice is reported once, here with a
+				 * set too small for a table of G_T. */
 				bn_copy(y[0], x[0]);
 				bn_copy(y[1], x[0]);
 				TEST_ASSERT(cp_pbpsi_ask(d, r, x, s, 1) == RLC_OK, end);
-				TEST_ASSERT(cp_pbpsi_ans(t, u, ss, d[0], y, N) == RLC_OK, end);
-				TEST_ASSERT(cp_pbpsi_int(z, &l, d, x, 1, t, u, N) == RLC_OK,
+				TEST_ASSERT(cp_pbpsi_ans(t, u, ss, d[0], y, 2) == RLC_OK, end);
+				TEST_ASSERT(cp_pbpsi_int(z, &l, d, x, 1, t, u, 2) == RLC_OK,
 					end);
 				TEST_ASSERT(l == 1 && bn_cmp(z[0], x[0]) == RLC_EQ, end);
 			} TEST_END;

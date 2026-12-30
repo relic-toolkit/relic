@@ -130,7 +130,7 @@ int cp_pbpsi_ans(gt_t *t, g1_t *u, const g1_t ss, const g2_t d,
 	size_t i, j;
 	bn_t q, tj, k;
 	g1_t g1, tab[RLC_G1_TABLE];
-	gt_t e;
+	gt_t e, te[RLC_GT_TABLE];
 	uint_t *shuffle = RLC_ALLOCA(uint_t, n);
 
 	bn_null(q);
@@ -141,6 +141,9 @@ int cp_pbpsi_ans(gt_t *t, g1_t *u, const g1_t ss, const g2_t d,
 	for (i = 0; i < RLC_G1_TABLE; i++) {
 		g1_null(tab[i]);
 	}
+	for (i = 0; i < RLC_GT_TABLE; i++) {
+		gt_null(te[i]);
+	}
 
 	RLC_TRY {
 		bn_new(q);
@@ -150,6 +153,9 @@ int cp_pbpsi_ans(gt_t *t, g1_t *u, const g1_t ss, const g2_t d,
 		gt_new(e);
 		for (i = 0; i < RLC_G1_TABLE; i++) {
 			g1_new(tab[i]);
+		}
+		for (i = 0; i < RLC_GT_TABLE; i++) {
+			gt_new(te[i]);
 		}
 
 		util_perm(shuffle, n);
@@ -162,10 +168,18 @@ int cp_pbpsi_ans(gt_t *t, g1_t *u, const g1_t ss, const g2_t d,
 		pc_map(e, g1, d);
 
 		pc_get_ord(q);
+		/* The exponents are secret, so exponentiate in constant time, with a
+		 * table of e that pays for itself from four elements. */
+		if (n > 3) {
+			gt_exp_pre(te, e, bn_bits(q));
+		}
 		for (j = 0; j < n; j++) {
 			bn_rand_mod(tj, q);
-			/* The exponent is secret, so exponentiate in constant time. */
-			gt_exp_sec(t[j], e, tj);
+			if (n > 3) {
+				gt_exp_fix_sec(t[j], (const gt_t *)te, tj, bn_bits(q));
+			} else {
+				gt_exp_sec(t[j], e, tj);
+			}
 			/* u_j = tj * (ss - y_j * G_1), with both bases fixed. */
 			bn_mul(k, tj, y[shuffle[j]]);
 			bn_mod(k, k, q);
@@ -185,6 +199,9 @@ int cp_pbpsi_ans(gt_t *t, g1_t *u, const g1_t ss, const g2_t d,
 		gt_free(e);
 		for (i = 0; i < RLC_G1_TABLE; i++) {
 			g1_free(tab[i]);
+		}
+		for (i = 0; i < RLC_GT_TABLE; i++) {
+			gt_free(te[i]);
 		}
 		RLC_FREE(shuffle);
 	}

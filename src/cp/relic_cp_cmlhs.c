@@ -122,7 +122,7 @@ int cp_cmlhs_init(g1_t h) {
 
 int cp_cmlhs_gen(bn_t x[], gt_t hs[], size_t len, uint8_t prf[], size_t plen,
 		bn_t sk, g2_t pk, bn_t d, g2_t y, int bls) {
-	gt_t gt;
+	gt_t gt, t[RLC_GT_TABLE];
 	bn_t n;
 	int result = RLC_OK;
 #ifdef CMLHS_ECDSA
@@ -134,9 +134,15 @@ int cp_cmlhs_gen(bn_t x[], gt_t hs[], size_t len, uint8_t prf[], size_t plen,
 
 	gt_null(gt);
 	bn_null(n);
+	for (size_t i = 0; i < RLC_GT_TABLE; i++) {
+		gt_null(t[i]);
+	}
 
 	RLC_TRY {
 		bn_new(n);
+		for (size_t i = 0; i < RLC_GT_TABLE; i++) {
+			gt_new(t[i]);
+		}
 #ifdef CMLHS_ECDSA
 		g1_new(g1);
 #endif
@@ -150,10 +156,18 @@ int cp_cmlhs_gen(bn_t x[], gt_t hs[], size_t len, uint8_t prf[], size_t plen,
 		bn_rand_mod(d, n);
 		g2_mul_gen(y, d);
 
-		/* Generate elements for n tags. */
+		/* Generate elements for n tags, with secret exponents of a fixed
+		 * base, so a table pays for itself from four of them. */
+		if (len > 3) {
+			gt_exp_pre(t, gt, bn_bits(n));
+		}
 		for (size_t i = 0; i < len; i++) {
 			bn_rand_mod(x[i], n);
-			gt_exp_sec(hs[i], gt, x[i]);
+			if (len > 3) {
+				gt_exp_fix_sec(hs[i], (const gt_t *)t, x[i], bn_bits(n));
+			} else {
+				gt_exp_sec(hs[i], gt, x[i]);
+			}
 		}
 
 		if (bls) {
@@ -180,6 +194,9 @@ int cp_cmlhs_gen(bn_t x[], gt_t hs[], size_t len, uint8_t prf[], size_t plen,
 #endif
 		gt_free(gt);
 		bn_free(n);
+		for (size_t i = 0; i < RLC_GT_TABLE; i++) {
+			gt_free(t[i]);
+		}
 	}
 	return result;
 }
