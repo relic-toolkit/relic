@@ -241,6 +241,56 @@ static int bits(void) {
 		}
 		TEST_END;
 
+		TEST_CASE("digit multiplication and addition agree") {
+			dig_t x, y, z, h, l, p, q, c, m = ~(dig_t)0;
+			for (int k = 0; k < 1000; k++) {
+				rand_bytes((uint8_t *)&x, sizeof(dig_t));
+				rand_bytes((uint8_t *)&y, sizeof(dig_t));
+				rand_bytes((uint8_t *)&z, sizeof(dig_t));
+				/* All three at the maximum give the largest sum, 2^(2 w) - 2^w. */
+				if (k % 4 == 1) {
+					x = y = z = m;
+				}
+				RLC_MAD_DIG(h, l, x, y, z);
+				RLC_MUL_DIG(p, q, x, y);
+				c = 0;
+				RLC_ADD_DIG(c, q, q, z);
+				TEST_ASSERT(l == q && h == p + c, end);
+			}
+		}
+		TEST_END;
+
+		TEST_CASE("signed digit products accumulate correctly") {
+			dig_t x, y, sb, c1, c0, e1, e0, p1, p0, ux, uy, n, c, m = ~(dig_t)0;
+			for (int k = 0; k < 1000; k++) {
+				rand_bytes((uint8_t *)&x, sizeof(dig_t));
+				rand_bytes((uint8_t *)&y, sizeof(dig_t));
+				rand_bytes((uint8_t *)&c0, sizeof(dig_t));
+				rand_bytes((uint8_t *)&c1, sizeof(dig_t));
+				if (k % 4 == 1) {
+					x = (dig_t)1 << (RLC_DIG - 1);
+					y = m;
+				}
+				/* y is unsigned for even k and signed for odd k. */
+				sb = (k & 1) ? (dig_t)0 - RLC_SIGN(y) : 0;
+				/* The product from the magnitudes, negated for unlike signs. */
+				ux = (RLC_SIGN(x) ? 0 - x : x);
+				uy = (sb ? 0 - y : y);
+				RLC_MUL_DIG(p1, p0, ux, uy);
+				n = RLC_SIGN(x) ^ (sb & 1);
+				if (n) {
+					p1 = ~p1 + (p0 == 0);
+					p0 = 0 - p0;
+				}
+				c = 0;
+				RLC_ADD_DIG(c, e0, c0, p0);
+				e1 = c1 + p1 + c;
+				RLC_MAC_DIG(c1, c0, x, y, sb);
+				TEST_ASSERT(c0 == e0 && c1 == e1, end);
+			}
+		}
+		TEST_END;
+
 		TEST_CASE("bit length agrees with that of an integer") {
 			for (size_t k = 1; k <= RLC_BN_DIGS; k++) {
 				rand_bytes((uint8_t *)a, RLC_DV_DIGS * sizeof(dig_t));

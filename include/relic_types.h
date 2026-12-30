@@ -211,20 +211,47 @@ typedef __uint128_t dbl_t;
  * Accumulates the product of a signed digit and a digit into a signed double
  * digit, correcting the unsigned high half of the product for both signs.
  *
- * @param[in,out] C1		- most significant word of the accumulator.
- * @param[in,out] C0		- least significant word of the accumulator.
- * @param[in] A				- the signed digit.
- * @param[in] B				- the digit.
- * @param[in] SB			- the sign mask of B, zero if it is unsigned.
+ * @param[in,out] H		- the higher half of the accumulator.
+ * @param[in,out] L		- the lower half of the accumulator.
+ * @param[in] A			- the signed digit.
+ * @param[in] B			- the digit.
+ * @param[in] SB		- the sign mask of B, zero if it is unsigned.
  */
-#define RLC_MAC_DIG(C1, C0, A, B, SB)										\
+#define RLC_MAC_DIG(H, L, A, B, SB)											\
 	do {																	\
-		dig_t _h, _l;														\
+		dig_t _h, _l, _c = 0;												\
 		RLC_MUL_DIG(_h, _l, (dig_t)(A), (B));								\
 		_h -= ((B) & -RLC_SIGN(A)) + ((dig_t)(A) & (SB));					\
-		(C0) += _l;															\
-		(C1) += _h + ((C0) < _l);											\
+		RLC_ADD_DIG(_c, L, L, _l);											\
+		(H) += _h + _c;														\
 	} while (0)
+
+/**
+ * Multiplies two digits and adds a third, (H, L) = A * B + C, which always fits
+ * in two digits.
+ *
+ * @param[out] H		- the higher half of the result.
+ * @param[out] L		- the lower half of the result.
+ * @param[in] A			- the first digit to multiply.
+ * @param[in] B			- the second digit to multiply.
+ * @param[in] C			- the digit to add.
+ */
+#ifdef RLC_NODBL
+#define RLC_MAD_DIG(H, L, A, B, C)											\
+	do {																	\
+		dig_t _c = 0, _x = (dig_t)(C);										\
+		RLC_MUL_DIG(H, L, A, B);											\
+		RLC_ADD_DIG(_c, L, L, _x);											\
+		(H) += _c;															\
+	} while (0)
+#else
+#define RLC_MAD_DIG(H, L, A, B, C)											\
+	do {																	\
+		dbl_t _p = (dbl_t)(A) * (dbl_t)(B) + (dig_t)(C);					\
+		H = (dig_t)(_p >> RLC_DIG);											\
+		L = (dig_t)_p;														\
+	} while (0)
+#endif
 
 /**
  * Divides a double-digit by a digit, setting quotient and remainder.

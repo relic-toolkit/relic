@@ -318,10 +318,9 @@ static void bn_gcd_ext_sec_impl(dig_t *g, dig_t *x, dig_t *y, const dig_t *a,
 	for (int i = 0; i < w; i++) {
 		dig_t q = t0[i] * v, c = 0, br = 0;
 		for (int k = 0; i + k < w; k++) {
-			dig_t ph, pl, cy = 0;
-			RLC_MUL_DIG(ph, pl, q, aa[k]);
-			RLC_ADD_DIG(cy, pl, pl, c);
-			c = ph + cy;
+			dig_t ph, pl;
+			RLC_MAD_DIG(ph, pl, q, aa[k], c);
+			c = ph;
 			RLC_SUB_DIG(br, t0[i + k], t0[i + k], pl);
 		}
 		t1[i] = q;
