@@ -111,6 +111,12 @@ int cp_ecies_enc(ec_t r, uint8_t *out, size_t *out_len, const uint8_t *in,
 		result = RLC_ERR;
 	}
 	RLC_FINALLY {
+		/* Erase the shared secret and the keys derived from it. */
+		util_zero(_x, sizeof(_x));
+		util_zero(key, sizeof(key));
+		util_zero(k->dp, k->alloc * sizeof(dig_t));
+		util_zero(x->dp, x->alloc * sizeof(dig_t));
+		util_zero(p, sizeof(*p));
 		bn_free(k);
 		bn_free(n);
 		bn_free(x);
@@ -173,6 +179,11 @@ int cp_ecies_dec(uint8_t *out, size_t *out_len, const ec_t r, const uint8_t *in,
 		result = RLC_ERR;
 	}
 	RLC_FINALLY {
+		/* Erase the shared secret and the keys derived from it. */
+		util_zero(_x, sizeof(_x));
+		util_zero(key, sizeof(key));
+		util_zero(x->dp, x->alloc * sizeof(dig_t));
+		util_zero(p, sizeof(*p));
 		bn_free(x);
 		ec_free(p);
 	}

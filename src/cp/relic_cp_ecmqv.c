@@ -131,6 +131,11 @@ int cp_ecmqv_key(uint8_t *key, size_t key_len, const bn_t d1, const bn_t d2,
 		result = RLC_ERR;
 	}
 	RLC_FINALLY {
+		/* Erase the shared secret, as bytes, as an integer and as a point. */
+		util_zero(_x, sizeof(_x));
+		util_zero(x->dp, x->alloc * sizeof(dig_t));
+		util_zero(s->dp, s->alloc * sizeof(dig_t));
+		util_zero(p, sizeof(*p));
 		ec_free(p);
 		bn_free(x);
 		bn_free(n);
