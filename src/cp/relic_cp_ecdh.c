@@ -106,6 +106,10 @@ int cp_ecdh_key(uint8_t *key, size_t key_len, const bn_t d, const ec_t q) {
 		RLC_THROW(ERR_CAUGHT);
 	}
 	RLC_FINALLY {
+		/* Erase the shared secret, as bytes, as an integer and as a point. */
+		util_zero(_x, sizeof(_x));
+		util_zero(x->dp, x->alloc * sizeof(dig_t));
+		util_zero(p, sizeof(*p));
 		ec_free(p);
 		bn_free(x);
 		bn_free(h);

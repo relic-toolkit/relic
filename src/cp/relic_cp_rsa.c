@@ -97,6 +97,8 @@ static int rsa_exp_prv(bn_t c, const bn_t a, const rsa_t prv) {
 		result = RLC_ERR;
 	}
 	RLC_FINALLY {
+		/* The result of decryption can be recovered from s. */
+		util_zero(s->dp, s->alloc * sizeof(dig_t));
 		bn_free_all(r, s, t, u);
 	}
 	return result;
@@ -366,6 +368,7 @@ static int oaep_enc(uint8_t *em, size_t k, const uint8_t *m, size_t m_len) {
 		seed[i] ^= mask[i];
 	}
 
+	util_zero(mask, db_len);
 	RLC_FREE(mask);
 	return RLC_OK;
 }
@@ -394,6 +397,7 @@ static int oaep_dec(uint8_t *m, size_t *m_len, uint8_t *em, size_t k) {
 	for (size_t i = 0; i < db_len; i++) {
 		db[i] ^= mask[i];
 	}
+	util_zero(mask, db_len);
 	RLC_FREE(mask);
 
 	md_map(h, NULL, 0);
@@ -467,6 +471,8 @@ static int oaepp_enc(uint8_t *em, size_t k, const uint8_t *m, size_t m_len) {
 		t[i] ^= r[i];
 	}
 
+	util_zero(r, sizeof(r));
+	util_zero(buf, k);
 	RLC_FREE(buf);
 	return RLC_OK;
 }
@@ -508,6 +514,8 @@ static int oaepp_dec(uint8_t *m, size_t *m_len, uint8_t *em, size_t k) {
 	memcpy(buf + 1, r, RLC_MD_LEN);
 	memcpy(buf + 1 + RLC_MD_LEN, s, x_len);
 	md_map(h, buf, 1 + RLC_MD_LEN + x_len);
+	util_zero(r, sizeof(r));
+	util_zero(buf, k);
 	RLC_FREE(buf);
 	for (size_t i = 0; i < RLC_MD_LEN; i++) {
 		diff |= h[i] ^ s[x_len + i];
@@ -672,6 +680,9 @@ static int rsa_enc(uint8_t *out, size_t *out_len, const uint8_t *in,
 			bn_write_bin(out, k, m);
 			*out_len = k;
 		}
+		/* Erase the encoded plaintext. */
+		util_zero(em, k);
+		util_zero(m->dp, m->alloc * sizeof(dig_t));
 		bn_free(m);
 		RLC_FREE(em);
 	}
@@ -728,6 +739,9 @@ static int rsa_dec(uint8_t *out, size_t *out_len, const uint8_t *in,
 		result = RLC_ERR;
 	}
 	RLC_FINALLY {
+		/* Erase the encoded plaintext. */
+		util_zero(em, k);
+		util_zero(m->dp, m->alloc * sizeof(dig_t));
 		bn_free(m);
 		RLC_FREE(em);
 	}

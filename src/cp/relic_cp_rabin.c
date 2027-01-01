@@ -151,6 +151,9 @@ int cp_rabin_enc(uint8_t *out, size_t *out_len, const uint8_t *in,
 		result = RLC_ERR;
 	}
 	RLC_FINALLY {
+		/* Erase the encoded plaintext. */
+		util_zero(buf, size - 1);
+		util_zero(m->dp, m->alloc * sizeof(dig_t));
 		bn_free(m);
 		RLC_FREE(buf);
 	}
@@ -269,6 +272,13 @@ int cp_rabin_dec(uint8_t *out, size_t *out_len, const uint8_t *in,
 		result = RLC_ERR;
 	}
 	RLC_FINALLY {
+		/* Erase the encoded plaintext and the square roots, as two of them that
+		 * are not opposite reveal the factors of n. */
+		util_zero(buf, size);
+		util_zero(m->dp, m->alloc * sizeof(dig_t));
+		util_zero(m0->dp, m0->alloc * sizeof(dig_t));
+		util_zero(m1->dp, m1->alloc * sizeof(dig_t));
+		util_zero(t->dp, t->alloc * sizeof(dig_t));
 		bn_free(m);
 		bn_free(m0);
 		bn_free(m1);
