@@ -135,6 +135,11 @@ int cp_sokaka_key(uint8_t *key, size_t key_len, const char *id1,
 		result = RLC_ERR;
 	}
 	RLC_FINALLY {
+		/* Erase the shared pairing value, as bytes and as an element of G_T. */
+		util_zero(buf, RLC_GT_EMBED * RLC_FP_BYTES);
+		for (size_t i = 0; i < RLC_GT_EMBED; i++) {
+			util_zero(((fp_t *)&e)[i], RLC_FP_DIGS * sizeof(dig_t));
+		}
 		g1_free(p);
 		g2_free(q);
 		gt_free(e);

@@ -132,6 +132,13 @@ int cp_ibe_enc(uint8_t *out, size_t *out_len, const uint8_t *in, size_t in_len,
 		result = RLC_ERR;
 	}
 	RLC_FINALLY {
+		/* Erase the scalar, the pairing value and the mask they give. */
+		util_zero(buf, RLC_GT_EMBED * RLC_FP_BYTES);
+		util_zero(h, sizeof(h));
+		util_zero(r->dp, r->alloc * sizeof(dig_t));
+		for (size_t i = 0; i < RLC_GT_EMBED; i++) {
+			util_zero(((fp_t *)&e)[i], RLC_FP_DIGS * sizeof(dig_t));
+		}
 		bn_free(n);
 		bn_free(r);
 		g1_free(p);
@@ -190,6 +197,12 @@ int cp_ibe_dec(uint8_t *out, size_t *out_len, const uint8_t *in, size_t in_len,
 		result = RLC_ERR;
 	}
 	RLC_FINALLY {
+		/* Erase the pairing value and the mask derived from it. */
+		util_zero(buf, RLC_GT_EMBED * RLC_FP_BYTES);
+		util_zero(h, sizeof(h));
+		for (size_t i = 0; i < RLC_GT_EMBED; i++) {
+			util_zero(((fp_t *)&e)[i], RLC_FP_DIGS * sizeof(dig_t));
+		}
 		g1_free(p);
 		gt_free(e);
 		RLC_FREE(buf);

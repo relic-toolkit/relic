@@ -292,6 +292,8 @@ int cp_cmlhs_sig(g1_t sig, g2_t z, g1_t a, g1_t c, g1_t r, g2_t s,
 		result = RLC_ERR;
 	}
 	RLC_FINALLY {
+		/* Erase the output of the PRF, which gives the secret exponent z. */
+		util_zero(mac, sizeof(mac));
 		bn_free(k);
 		bn_free(m);
 		bn_free(n);
